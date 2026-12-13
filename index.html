@@ -3280,7 +3280,7 @@ function drawLootT() {
   if (side) drawGunSlots(x0 + gw1 + 10, y0, true); // 銃セット（ドラッグで装備）
   else drawGunSlots(((VW - 112) / 2) | 0, iy + 42, false);
   const ky = side ? Math.max(iy + 40, VH - 26) : iy + 78;
-  gridButtons(side ? x0 - 6 : 6, Math.min(ky, VH - 24));
+  gridButtons(side ? x0 - 6 : 6, Math.min(ky, VH - 32), side ? 99 : Math.max(3, Math.floor((VW - 12) / 32))); // 縦持ちはボタン列を折り返す
   drawFlyingItems(); drawDrag();
 }
 function drawLoot() {
@@ -3452,8 +3452,8 @@ function drawCustomT() {
   } else {
     gx0 = 4; gy0 = 4; gdx = 0; gdy = 32;
     wx = 104; wy = 32; sx = 66; sy = wy + 80;
-    bx = VW - G.inv.w * CELL - 6; by = 22; ix = Math.max(240, bx - 100); iy = by + G.inv.h * CELL + 6; iw = VW - ix - 4; kx = ix; ky = Math.max(iy + 40, VH - 26); kc = 99;
-    if (ky + 22 > VH) { kx = 4; ky = 72; kc = 2; }
+    bx = VW - G.inv.w * CELL - 6; by = 22; ix = Math.max(240, bx - 100); iy = by + G.inv.h * CELL + 6; iw = VW - ix - 4; kx = ix; ky = Math.max(iy + 40, VH - 32); kc = 99;
+    if (ky + 28 > VH) { kx = 4; ky = 72; kc = 2; }
   }
   drawGunSlots(gx0, gy0, !port); // 持っている銃（ドラッグでセット／戻す）
   // 作業台：2倍の銃と5つのスロット
@@ -3697,12 +3697,12 @@ function restart() { G.phase = 'play'; newRun(); }
 function openScreen(s) {
   if (G.queue.length || cur) return;
   G.sel = null; G.selSlot = null;
-  G.info = null; G.gridTip = false;
+  G.info = null; G.gridTip = false; G.tipDetail = false; G.detailItem = null;
   if (s === 'custom') { G.phase = 'custom'; G.kbCursor = { tag: 'inv', x: 0, y: 0 }; markSeen('custom'); }
   else if (s === 'help') { G.prevPhase = G.phase; G.phase = 'help'; G.helpPage = 1; }
 }
 function closeScreen() {
-  G.gridTip = false; G.helpPage = 1;
+  G.gridTip = false; G.tipDetail = false; G.detailItem = null; G.helpPage = 1;
   if (G.phase === 'loot') { G.phase = 'play'; G.lootC = null; G.drag = null; syncAll(); }
   else if (G.phase === 'custom') { G.phase = 'play'; G.drag = null; syncAll(); }
   else if (G.phase === 'help') G.phase = G.prevPhase === 'help' ? 'play' : (G.prevPhase || 'play');
@@ -4051,7 +4051,7 @@ function exFrame() {
       if (it && !it.hidden && (it.kind === 'part' || it.kind === 'gun') && !SEEN.autotip) { G.gridTip = true; G.gridTipUntil = NOW + 4000; markSeen('autotip'); }
       if (!it && !sl) G.gridTip = false;
       if (G.gridTip) { tip = it && !it.hidden ? exItemTip(it, from) : sl ? exSlotTip(sl) : null; ta = G.rInfo || { x: 4, y: VH - 40, w: VW - 8, h: 36 }; tmode = 'above'; }
-      else if (!SEEN.itemtip && G.rInfo) { hint = it || sl ? '? で説明（手番は使わない）' : '物やスロットをタップで選ぶと、? で説明が出る'; ha = G.rQ || G.rInfo; }
+      else if (!SEEN.itemtip && G.rInfo) { hint = it || sl ? '武器を押すと詳細（手番は使わない）' : '武器をタップすると詳細が出る'; ha = G.rQ || G.rInfo; }
     } else {
       if (it && !it.hidden) tip = exItemTip(it, from); else if (sl) tip = exSlotTip(sl);
       ta = G.rTipBox; tmode = 'box';
@@ -4072,7 +4072,7 @@ EX.guide.addEventListener('click', e => { const b = e.target.closest('button'); 
 function exToggleGun() { if (G.phase !== 'play') return; if (G.info && G.info.kind === 'gun' && !G.info.detail) { G.info.detail = true; G.info.until = NOW + 8000; } else if (G.info && G.info.kind === 'gun') G.info = null; else G.info = { kind: 'gun', turn: G.turn, until: NOW + 4000 }; }
 function exToggleEnemy(e) { if (G.phase !== 'play') return; if (G.info && G.info.e === e && !G.info.detail) { G.info.detail = true; G.info.until = NOW + 8000; } else if (G.info && G.info.e === e) G.info = null; else G.info = { kind: 'enemy', e, turn: G.turn, until: NOW + 4000 }; }
 // タッチ：札が開いているときのタップは「閉じる」だけ（誤射・誤操作をしない）
-function exTouchEat() { if (!(G.info || G.gridTip)) return false; G.info = null; G.gridTip = false; return true; }
+function exTouchEat() { if (G.phase === 'loot' || G.phase === 'custom') return false; if (!(G.info || G.gridTip)) return false; G.info = null; G.gridTip = false; return true; }
 
 // ---- src/66_v06.js ----
 // ===== v0.6：レアリティ・入手演出・味方へ渡す・捨てる・段階解放 =====
@@ -4887,8 +4887,10 @@ addEventListener('mouseup', e => {
   dropDrag(d, m);
 });
 function dropDrag(d, m) {
-  if (!d.started) { // クリック：すばやく移す・使う
+  if (!d.started) { // クリック：武器・パーツは1回目で詳細、2回目で移す・使う（ドラッグは従来どおり）
     if (d.fromEquip !== undefined) { if (G.player.gi !== d.fromEquip) swapGun(); return; }
+    if ((d.item.kind === 'gun' || d.item.kind === 'part') && G.detailItem !== d.item) { G.detailItem = d.item; G.tipDetail = true; return; }
+    G.detailItem = null; G.tipDetail = false;
     if (G.phase === 'loot') transfer(d.item, d.from, d.from === G.inv ? G.lootC : G.inv);
     else if (G.phase === 'custom') useItem(d.item);
     return;
@@ -4945,13 +4947,15 @@ function setTouch(on) {
 }
 // 画面の割り付け（毎フレーム。縦持ち・横持ちで変える）
 function touchLayout() {
-  const port = VH > VW, r = 18, C = port ? 20 : 18;
-  const L = { port, r, C, px0: 5, py0: VH - 5 - C * 3, fx: VW - 10 - r, fy: VH - 10 - r };
-  if (port) { L.gunX = 3; L.gunY = L.py0 - 40; L.cy = (34 + L.gunY - 18) / 2; }
+  const port = VH > VW, r = port ? 23 : 22, C = port ? 24 : 22; // 指で押しやすい大きさ（旧: r18・C20/18）
+  const L = { port, r, C, px0: 3, py0: VH - 4 - C * 3, fx: VW - 8 - r, fy: VH - 8 - r };
+  if (port) { L.gunX = 3; L.gunY = L.py0 - 64; L.cy = (34 + L.gunY - 18) / 2; }
   else { L.gunX = L.px0 + C * 3 + 8; L.gunY = VH - 37; L.cy = (32 + VH) / 2; }
   L.cx = port ? VW / 2 + 6 : VW / 2;
   // 撃つボタンのまわり（半径46の円弧に30度ずつ）。無いときは出さない
-  L.arc = { reload: [-46, 0], wait: [-40, -23], ctx: [-23, -40], heal: [0, -46], stance: [-72, 0], special: [-64, -40] };
+  L.arc = port
+    ? { reload: [-56, 0], wait: [-48, -28], ctx: [-28, -48], heal: [0, -56], stance: [-80, -60], special: [-14, -88] } // 縦持ちは構えを北へ（方向パッドと重ならない）
+    : { reload: [-56, 0], wait: [-48, -28], ctx: [-28, -48], heal: [0, -56], stance: [-84, -28], special: [-56, -56] };
   return L;
 }
 // ---- ドットの円（ベクター図形を使わず、1ドットずつ） ----
@@ -4988,13 +4992,13 @@ function tbtn(x, y, w, h, ic, click, o = {}) {
   hot(x, y, w, h, { click, tb: 1, ic: o.name || (typeof ic === 'string' ? ic : '') });
 }
 function drawTouchUtil(right, y) {
-  const b = 18, h = 16; let x = right - b;
-  tbtn(x, y, b, h, () => text(ctx, '?', x + 8, y + 6, 8), () => openScreen('help'), { name: 'help' }); x -= b + 2;
-  tbtn(x, y, b, h, 'full', toggleFull); x -= 22 + 2;
+  const b = 24, h = 22; let x = right - b;
+  tbtn(x, y, b, h, () => text(ctx, '?', x + 10, y + 8, 8), () => openScreen('help'), { name: 'help' }); x -= b + 4;
+  tbtn(x, y, b, h, 'full', toggleFull, { z: 2 }); x -= 28 + 4;
   const spd = 'X' + S.animSpeed.toFixed(S.animSpeed % 1 ? 1 : 0), xx = x;
-  tbtn(xx, y, 22, h, () => text(ctx, spd, xx + ((22 - textW(spd)) >> 1) + 1, y + 6, 31), cycleSpeed, { name: 'speed' }); x -= b + 2;
-  tbtn(x, y, b, h, () => text(ctx, '+', x + 8, y + 6, 8), () => setZoom(1), { name: 'zoomIn', hl: S.zoom >= ZOOMS.length - 1 ? 0 : 31 }); x -= b + 2;
-  tbtn(x, y, b, h, () => text(ctx, '-', x + 8, y + 6, 8), () => setZoom(-1), { name: 'zoomOut', hl: S.zoom <= 0 ? 0 : 31 });
+  tbtn(xx, y, 28, h, () => text(ctx, spd, xx + ((28 - textW(spd)) >> 1) + 1, y + 8, 31), cycleSpeed, { name: 'speed' }); x -= b + 4;
+  tbtn(x, y, b, h, () => text(ctx, '+', x + 10, y + 8, 8), () => setZoom(1), { name: 'zoomIn', hl: S.zoom >= ZOOMS.length - 1 ? 0 : 31 }); x -= b + 4;
+  tbtn(x, y, b, h, () => text(ctx, '-', x + 10, y + 8, 8), () => setZoom(-1), { name: 'zoomOut', hl: S.zoom <= 0 ? 0 : 31 });
 }
 function toggleFull() {
   try {
@@ -5026,14 +5030,14 @@ function drawGunPanelT(T) {
   if (p.reload > 0) segBar(bx + 24, y0 + 27, st.rel - p.reload, st.rel, 31, 3, 1, 3);
   if (G.denyT && NOW - G.denyT < 300) rect(ctx, x0, y0, w, h, 17);
   hot(x0, y0, w, h, { click: () => openScreen('custom'), tb: 1 });
-  { const qx = x0 + w + 2, on = !!(G.info && G.info.kind === 'gun'); tbtn(qx, y0, 16, 16, 'quest', exToggleGun, { name: 'info', hl: on ? 31 : 0 }); G.rInfoBtn = { x: qx, y: y0, w: 16, h: 16 }; }
+  { const qx = x0 + w + 2, on = !!(G.info && G.info.kind === 'gun'); tbtn(qx, y0, 22, 22, 'quest', exToggleGun, { name: 'info', hl: on ? 31 : 0, z: 2 }); G.rInfoBtn = { x: qx, y: y0, w: 22, h: 22 }; }
   if (p.guns.length > 1) {
-    const o = p.guns[(p.gi + 1) % p.guns.length], sy = y0 - 17, dn = pressed(x0, sy);
-    plate(x0, sy + (dn ? 1 : 0), w, 15, dn ? 4 : 2);
-    ctx.drawImage(gun2D(o), 6, 6, 36, 14, x0 + 4, sy + 1, 36, 14);
-    drawIcon(ctx, 'swap', x0 + 46, sy + 4);
-    text(ctx, o.ammo, x0 + 56, sy + 5, 6);
-    hot(x0, sy, w, 15, { click: () => swapGun(), tb: 1 });
+    const o = p.guns[(p.gi + 1) % p.guns.length], sy = y0 - 22, dn = pressed(x0, sy);
+    plate(x0, sy + (dn ? 1 : 0), w, 20, dn ? 4 : 2);
+    ctx.drawImage(gun2D(o), 6, 6, 36, 14, x0 + 4, sy + 3, 36, 14);
+    drawIcon(ctx, 'swap', x0 + 46, sy + 7);
+    text(ctx, o.ammo, x0 + 56, sy + 8, 6);
+    hot(x0, sy, w, 20, { click: () => swapGun(), tb: 1 });
   }
 }
 // ---- 方向パッド・撃つボタン・まわりのボタン ----
@@ -5045,9 +5049,9 @@ function padDirAt(T, m) { // パッド上の位置 -> 方向（-1=中央、null=
 }
 function drawArrow(cx, cy, d, col) { // 向きの矢印（ドットで）
   const [dx, dy] = DIRS[d];
-  for (let i = -4; i <= 4; i++) px(ctx, cx + dx * i, cy + dy * i, col);
+  for (let i = -6; i <= 6; i++) px(ctx, cx + dx * i, cy + dy * i, col);
   for (const sgn of [-1, 1]) { const pxv = -dy * sgn, pyv = dx * sgn;
-    px(ctx, cx + dx * 3 + pxv, cy + dy * 3 + pyv, col); px(ctx, cx + dx * 2 + pxv * 2, cy + dy * 2 + pyv * 2, col); }
+    px(ctx, cx + dx * 5 + pxv, cy + dy * 5 + pyv, col); px(ctx, cx + dx * 4 + pxv * 2, cy + dy * 4 + pyv * 2, col); px(ctx, cx + dx * 3 + pxv * 3, cy + dy * 3 + pyv * 3, col); }
 }
 function drawPad(T) {
   const aiming = !!(TCH.fire || G.stance), held = TCH.pad ? TCH.pad.dir : null;
@@ -5070,10 +5074,10 @@ function drawTouchControls(T) {
   const f = TCH.fire, dn = !!f, rel = p.reload > 0, empty = g.ammo <= 0;
   drawCircle(T.fx, T.fy + (dn ? 1 : 0), T.r, rel ? 2 : (dn ? 15 : 16), rel ? 4 : 17, false);
   if (rel) { const st = gunStats(g), k = ((NOW / 100) | 0) % 2; ctx.drawImage(icon('reload', k ? 31 : 32), T.fx - 6, T.fy - 7, 12, 12); segBar(T.fx - 8, T.fy + 7, st.rel - p.reload, st.rel, 31, 3, 1, 2); }
-  else { const b = icon('bullet', empty ? 4 : undefined); ctx.drawImage(b, T.fx - 3, T.fy - 6 + (dn ? 1 : 0), 6, 12); }
+  else { const b = icon('bullet', empty ? 4 : undefined); ctx.drawImage(b, T.fx - 4, T.fy - 8 + (dn ? 1 : 0), 8, 16); }
   if (f) dirTicks(T.fx, T.fy, T.r + 6, p.dir, 20);
   // まわりのボタン（必要なときだけ）
-  const A = T.arc, B = 20, at = ([ox, oy]) => [T.fx + ox - B / 2, T.fy + oy - B / 2];
+  const A = T.arc, B = 27, at = ([ox, oy]) => [T.fx + ox - B / 2, T.fy + oy - B / 2];
   { const [x, y] = at(A.reload), need = empty && !rel && (reserve() > 0 || S.infAmmo);
     tbtn(x, y, B, B, 'reload', () => playerAct({ t: 'reload' }), { z: 2, col: need && ((NOW / 300) | 0) % 2 ? 21 : 31, hl: need ? 20 : rel ? 31 : 0 }); }
   { const [x, y] = at(A.wait); tbtn(x, y, B, B, 'wait', () => playerAct({ t: 'wait' }), { z: 2 }); }
@@ -5081,11 +5085,11 @@ function drawTouchControls(T) {
   const onStairs = p.x === G.M.stairs.x && p.y === G.M.stairs.y, lt = !onStairs && lootTarget();
   if (onStairs || lt) {
     const [x, y] = at(A.ctx), blink = ((NOW / 400) | 0) % 2;
-    tbtn(x, y, B, B, onStairs ? (X, Y) => ctx.drawImage(icon('stairsUp'), X + 4, Y + 4, 12, 12) : 'hand', () => playerAct({ t: onStairs ? 'stairs' : 'loot' }), { z: 2, hl: blink ? 20 : 0, col: onStairs ? undefined : 8, name: 'ctx' });
+    tbtn(x, y, B, B, onStairs ? (X, Y) => ctx.drawImage(icon('stairsUp'), X + 7, Y + 7, 12, 12) : 'hand', () => playerAct({ t: onStairs ? 'stairs' : 'loot' }), { z: 2, hl: blink ? 20 : 0, col: onStairs ? undefined : 8, name: 'ctx' });
   }
   const sb = G.inv.items.find(i => i.kind === 'sbullet' && sbCompat(g, i)) || G.inv.items.find(i => i.kind === 'sbullet');
   if (sb || g.special) { const [x, y] = at(A.special); const so = g.special || sb;
-    tbtn(x, y, B, B, (X, Y) => { drawIcon(ctx, 'bullet', X + 3, Y + 4); drawIcon(ctx, sbIcon(so), X + 9, Y + 4); if (g.special) text(ctx, g.special.left, X + 13, Y + 12, 20); }, () => playerAct({ t: 'special' }), { z: 1, hl: g.special ? 20 : 0, name: 'special' }); }
+    tbtn(x, y, B, B, (X, Y) => { drawIcon(ctx, 'bullet', X + 6, Y + 8); drawIcon(ctx, sbIcon(so), X + 13, Y + 8); if (g.special) text(ctx, g.special.left, X + 18, Y + 17, 20); }, () => playerAct({ t: 'special' }), { z: 1, hl: g.special ? 20 : 0, name: 'special' }); }
   const heals = G.inv.items.filter(i => i.kind === 'heal').length;
   if (heals && p.hp < p.maxhp) { const [x, y] = at(A.heal); tbtn(x, y, B, B, 'heal', () => playerAct({ t: 'heal' }), { z: 2, hl: p.hp <= p.maxhp / 3 && ((NOW / 400) | 0) % 2 ? 25 : 0 }); }
   // 押しっぱなしの作戦の切り替えなどの押下表示
@@ -5231,9 +5235,10 @@ function gridEnd(m, cancel) {
     if (G.player.gi !== r.gunSlot && G.player.guns[r.gunSlot]) swapGun();
     return;
   }
-  if (g.item) { // 物をタップ
-    if (selItem() === g.item) { G.sel = null; quickAct(g.item, g.from); }
-    else { G.sel = { item: g.item, from: g.from }; G.selSlot = null; }
+  if (g.item) { // 物をタップ：選ぶ＋武器・パーツは詳細をその場で出す。もう一度タップで移す／使う（従来どおり）
+    if (selItem() === g.item) { G.sel = null; G.gridTip = false; G.tipDetail = false; quickAct(g.item, g.from); }
+    else { G.sel = { item: g.item, from: g.from }; G.selSlot = null;
+      if (g.item.kind === 'gun' || g.item.kind === 'part') { G.gridTip = true; G.tipDetail = true; G.gridTipUntil = NOW + 9000; } }
     return;
   }
   if (r && r.grid) { // 空きマスをタップ：選んでいる物をそこへ
@@ -5248,7 +5253,7 @@ function gridEnd(m, cancel) {
     return;
   }
   if (r && r.partner) { const it = selItem(); if (it) { if (giveToPartner(it, G.sel.from)) G.sel = null; } else if (r.click) r.click(); return; }
-  G.sel = null; G.selSlot = null; // 何もない所をタップ：選ぶのをやめる（ドラッグで枠外へ出して離せば地面に置かれる）
+  G.sel = null; G.selSlot = null; G.gridTip = false; G.tipDetail = false; // 何もない所をタップ：選ぶのをやめる・詳細を閉じる（ドラッグで枠外へ出して離せば地面に置かれる）
 }
 function quickAct(it, from) {
   if (G.phase === 'loot') return transfer(it, from, from === G.inv ? G.lootC : G.inv);
@@ -5273,7 +5278,7 @@ function drawSelMark(c, x0, y0) {
 }
 // あさり・カスタムの下のボタン（タッチ）
 function gridButtons(x, y, cols = 99) {
-  const B = 22, list = [], it = selItem();
+  const B = 28, list = [], it = selItem();
   if (it) {
     if (G.phase === 'loot') list.push([G.sel.from === G.inv ? 'swap' : 'hand', () => { const s = G.sel; G.sel = null; quickAct(s.item, s.from); }]);
     else if (it.kind !== 'ammo') list.push([it.kind === 'heal' ? 'heal' : it.kind === 'food' ? 'food' : it.kind === 'sbullet' ? 'bullet' : 'swap', () => { const s = G.sel; if (useItem(s.item)) G.sel = null; }]);
@@ -5287,8 +5292,8 @@ function gridButtons(x, y, cols = 99) {
   if (G.phase === 'loot') list.push(['sparkle', () => { for (const i2 of G.lootC.items.slice()) if (!i2.hidden) transfer(i2, G.lootC, G.inv); G.sel = null; }]);
   if (G.phase === 'custom' && G.player.guns.length > 1) list.push(['wheel', () => swapGun()]);
   list.push(['cross', () => { G.sel = null; G.selSlot = null; closeScreen(); }]);
-  list.forEach(([ic, fn], i) => { const X = x + (i % cols) * (B + 3), Y = y + ((i / cols) | 0) * (B + 3); tbtn(X, Y, B, B, ic, fn, { z: icon(ic).width <= 7 ? 2 : 1, hl: ic === 'quest' && G.gridTip ? 31 : 0 }); if (ic === 'quest') G.rQ = { x: X, y: Y, w: B, h: B }; });
-  return list.length * (B + 3);
+  list.forEach(([ic, fn], i) => { const X = x + (i % cols) * (B + 4), Y = y + ((i / cols) | 0) * (B + 4); tbtn(X, Y, B, B, ic, fn, { z: icon(ic).width <= 7 ? 2 : 1, hl: ic === 'quest' && G.gridTip ? 31 : 0 }); if (ic === 'quest') G.rQ = { x: X, y: Y, w: B, h: B }; });
+  return list.length * (B + 4);
 }
 
 // ===== ヘルプ（タッチ版）：画面のボタンそのものの小さな絵＋結果のアイコン =====
@@ -5330,10 +5335,10 @@ function drawHelpTouch() {
   if (lx + 24 > x0 + W) { lx = x0 + 8; ly += 15; }
   drawIconO(ctx, 'sparkle', lx, ly + 2); drawIconO(ctx, 'arrowUp', lx + 9, ly + 2, 20);
   // 開発者コンソールと閉じる
-  const by = y0 + H - 24;
-  tbtn(x0 + 6, by, 20, 20, 'gear', toggleDev);
-  tbtn(x0 + W - 26, by, 20, 20, 'cross', closeScreen, { z: 2 });
-  { const gx = x0 + ((W - 30) >> 1); tbtn(gx, by, 30, 20, X => { drawIcon(ctx, 'gunI', X + 4, by + 8); drawIcon(ctx, 'sMag', X + 13, by + 7); drawIcon(ctx, 'quest', X + 22, by + 7); }, () => { G.helpPage = 2; }, { name: 'guide', hl: 20 }); G.rGuideBtn = { x: gx, y: by, w: 30, h: 20 }; }
+  const by = y0 + H - 30;
+  tbtn(x0 + 6, by, 26, 26, 'gear', toggleDev, { z: 2 });
+  tbtn(x0 + W - 32, by, 26, 26, 'cross', closeScreen, { z: 2 });
+  { const gx = x0 + ((W - 30) >> 1); tbtn(gx, by, 36, 26, X => { drawIcon(ctx, 'gunI', X + 6, by + 11); drawIcon(ctx, 'sMag', X + 15, by + 10); drawIcon(ctx, 'quest', X + 24, by + 10); }, () => { G.helpPage = 2; }, { name: 'guide', hl: 20 }); G.rGuideBtn = { x: gx, y: by, w: 36, h: 26 }; }
 }
 function miniPad(x, on) { for (let gy = 0; gy < 3; gy++) for (let gx = 0; gx < 3; gx++) { const X = x + gx * 6, Y = gy * 6, d = (gx === 1 && gy === 1) ? -1 : dirOf(gx - 1, gy - 1); plate(X, Y, 5, 5, d === on ? 4 : 2); if (d >= 0) px(ctx, X + 2 + DIRS[d][0], Y + 2 + DIRS[d][1], d === on ? 21 : 6); } }
 function miniFire(x, drag) { drawCircle(x + 8, 8, 7, 16, 17, false); ctx.drawImage(icon('bullet'), x + 7, 5, 3, 6); if (drag) { for (let i = 0; i < 8; i += 2) px(ctx, x + 15 + i, 8 - (i >> 1), 20); drawCircle(x + 25, 4, 2, 20, 8, false); } }
