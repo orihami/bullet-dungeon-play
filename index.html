@@ -1392,6 +1392,45 @@ function fire(e) {
   return true;
 }
 
+// ---- ホーミングの曲がり方（実軌道と予告で同じ計算を使う） ----
+function homingTurn(x, y, dir, team) { // 近くの敵のほうへ1段階だけ曲がる
+  let best = null, bd = 99;
+  for (const o of G.ents) if (alive(o) && o.team !== team) { const dd = Math.max(Math.abs(o.x - x), Math.abs(o.y - y)); if (dd < bd && dd <= 5) { bd = dd; best = o; } }
+  if (!best || bd === 0) return dir;
+  const want = dirOf(best.x - x, best.y - y), diff = ((want - dir + 12) % 8) - 4;
+  return diff ? (dir + Math.sign(diff) + 8) % 8 : dir;
+}
+function bulletPath(b, steps) { // 次に通るマスを実軌道どおりに予測（ホーミングの曲がり込み）
+  const M = G.M, out = [];
+  let x = b.x, y = b.y, dir = b.dir, left = b.left, age = b.age || 0, returned = b.returned;
+  for (let s = 0; s < steps && left > 0; s++) {
+    if (b.homing) dir = homingTurn(x, y, dir, b.team);
+    if (b.boom && !returned && age >= 3) { returned = true; dir = (dir + 4) % 8; left = Math.max(left, 3); }
+    if (blockedDiag(M, x, y, dir)) break;
+    const nx = x + DIRS[dir][0], ny = y + DIRS[dir][1];
+    if (opaque(M, nx, ny)) break;
+    x = nx; y = ny; left--; age++; out.push([x, y, dir]);
+    const tgt = entAt(x, y); if (tgt && tgt.team !== b.team && !(b.pierce > 0)) break; // 当たるマスで止まる
+    if (M.cover[y * M.w + x] >= 0 && !b.lob && !b.drill) break;
+  }
+  return out;
+}
+function homingReach(b, steps) { // 曲がりうる範囲（相手が動くと追う先が変わる分）。予告の弱い表示用
+  const M = G.M, seen = new Set(); let cur = [{ x: b.x, y: b.y, dir: b.dir }];
+  for (let s = 0; s < steps; s++) {
+    const nxt = [];
+    for (const c of cur) for (const dd of [(c.dir + 7) % 8, c.dir, (c.dir + 1) % 8]) {
+      if (blockedDiag(M, c.x, c.y, dd)) continue;
+      const nx = c.x + DIRS[dd][0], ny = c.y + DIRS[dd][1];
+      if (opaque(M, nx, ny)) continue;
+      seen.add(ny * M.w + nx);
+      if (!(M.cover[ny * M.w + nx] >= 0 && !b.lob && !b.drill)) nxt.push({ x: nx, y: ny, dir: dd });
+    }
+    cur = nxt; if (!cur.length) break;
+  }
+  return seen;
+}
+
 // ---- 弾が1マスずつ進む ----
 function bulletPhase() {
   const M = G.M; let maxS = 0; for (const b of G.bullets) if (b.alive) maxS = Math.max(maxS, b.spd);
@@ -1399,14 +1438,10 @@ function bulletPhase() {
     const steps = [], hits = [];
     for (const b of G.bullets) {
       if (!b.alive || b.spd < s) continue;
-      if (b.homing) { // 追尾：近くの敵のほうへ少し曲がる
-        let best = null, bd = 99;
-        for (const o of G.ents) if (alive(o) && o.team !== b.team) { const dd = Math.max(Math.abs(o.x - b.x), Math.abs(o.y - b.y)); if (dd < bd && dd <= 5) { bd = dd; best = o; } }
-        if (best) { const want = dirOf(best.x - b.x, best.y - b.y); const diff = ((want - b.dir + 12) % 8) - 4; if (diff) b.dir = (b.dir + Math.sign(diff) + 8) % 8; }
-      }
+      if (b.homing) b.dir = homingTurn(b.x, b.y, b.dir, b.team); // 追尾：近くの敵のほうへ少し曲がる
       if (b.boom && !b.returned && (b.age || 0) >= 3) { b.returned = true; b.dir = (b.dir + 4) % 8; b.left = Math.max(b.left, 3); }
       const fx = b.x, fy = b.y, [dx, dy] = DIRS[b.dir];
-      if (blockedDiag(M, b.x, b.y, b.dir)) { b.alive = false; steps.push({ id: b.id, fx, fy, tx: fx, ty: fy, end: 'wall', wx: fx + dx, wy: fy + dy }); continue; }
+      if (blockedDiag(M, b.x, b.y, b.dir)) { b.alive = false; steps.push({ id: b.id, fx, fy, tx: fx, ty: fy, dir: b.dir, end: 'wall', wx: fx + dx, wy: fy + dy }); continue; }
       const nx = b.x + dx, ny = b.y + dy, i = ny * M.w + nx;
       if (opaque(M, nx, ny)) {
         if (b.bounce > 0) { // 跳弾：壁で向きを変える
@@ -1426,7 +1461,7 @@ function bulletPhase() {
         // ドリル：遮蔽を壊しながら突き進む
       }
       b.x = nx; b.y = ny; b.left--; b.age = (b.age || 0) + 1; if (b.gas) leaveGas(b, nx, ny); if (b.pull) pullAround(b, nx, ny);
-      const st = { id: b.id, fx, fy, tx: nx, ty: ny, end: '', _b: b }; steps.push(st);
+      const st = { id: b.id, fx, fy, tx: nx, ty: ny, dir: b.dir, end: '', _b: b }; steps.push(st);
       const tgt = entAt(nx, ny); if (tgt && tgt.team !== b.team) hits.push([b, tgt]);
       if (b.alive && b.left <= 0) {
         if (b.timer && !b.fuse) { b.fuse = 1; b.spd = 0; st.end = ''; }
@@ -1549,7 +1584,9 @@ function computeDanger() {
   for (const b of G.bullets) {
     if (!b.alive) continue; const arr = b.team === 'e' ? G.dangerE : G.dangerP;
     arr[b.y * M.w + b.x] = 2;
-    for (const [x, y, w] of lineTiles(b.x, b.y, b.dir, Math.min(b.spd, b.left), b.lob)) { if (w === 'wall') break; arr[y * M.w + x] = 2; if (w) break; }
+    const steps = Math.min(b.spd, b.left);
+    for (const [x, y] of bulletPath(b, steps)) arr[y * M.w + x] = 2; // ホーミングは曲がった先まで最強の危険
+    if (b.homing) for (const i of homingReach(b, steps)) if (!arr[i]) arr[i] = 1; // 相手が動くと曲がりうる範囲は弱い警告
   }
   for (const b of G.bullets) if (b.alive && b.fuse) { const arr = b.team === 'e' ? G.dangerE : G.dangerP; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = b.x + dx, y = b.y + dy; if (x >= 0 && y >= 0 && x < M.w && y < M.h) arr[y * M.w + x] = 2; } }
   for (const e of G.ents) { // 自爆：導火線がついたら爆発範囲（周り1マス）を最強の危険で出す
@@ -1568,7 +1605,14 @@ function computeDanger() {
   for (const e of G.ents) {
     if (e.team !== 'e' || !alive(e) || e.aim < 0) continue;
     const st = gunStats(gun(e)), dirs = st.pat === 'spread' ? [(e.aim + 7) % 8, e.aim, (e.aim + 1) % 8] : [e.aim];
-    for (const d of dirs) for (const [x, y, w] of lineTiles(e.x, e.y, d, st.rng, st.elem === 'toxic')) { if (w === 'wall') break; const i = y * M.w + x; if (!G.dangerE[i]) G.dangerE[i] = 1; if (w) break; }
+    for (const d of dirs) {
+      if (st.homing) { // ホーミング照準：曲がって追う軌道をそのまま予告に出す
+        const fake = { x: e.x, y: e.y, dir: d, left: st.rng, homing: 1, lob: st.elem === 'toxic', team: 'e' };
+        for (const [x, y] of bulletPath(fake, st.rng)) { const i = y * M.w + x; if (!G.dangerE[i]) G.dangerE[i] = 1; }
+        continue;
+      }
+      for (const [x, y, w] of lineTiles(e.x, e.y, d, st.rng, st.elem === 'toxic')) { if (w === 'wall') break; const i = y * M.w + x; if (!G.dangerE[i]) G.dangerE[i] = 1; if (w) break; }
+    }
   }
 }
 
@@ -2304,7 +2348,7 @@ function evEnd(e) {
     case 'bstep': {
       for (const s of e.steps) {
         const b = G.dbul.get(s.id); if (!b) continue;
-        b.x = s.tx; b.y = s.ty; b.fx = b.tx = undefined;
+        b.x = s.tx; b.y = s.ty; if (s.dir !== undefined) b.dir = s.dir; b.fx = b.tx = undefined;
         const X = s.tx * TS + 8, Y = s.ty * TS + 8;
         if (s.end === 'wall') {
           const W = WALLSTYLE[G.M.zone.key];
@@ -2573,7 +2617,9 @@ function drawAimLine(e, d, hostile) {
   const st = gunStats(gun(e)), D = e.disp;
   const dirs = st.pat === 'spread' ? [(d + 7) % 8, d, (d + 1) % 8] : [d];
   for (const dd of dirs) {
-    const tiles = lineTiles(D.x, D.y, dd, st.rng, st.elem === 'toxic');
+    const tiles = st.homing // ホーミング照準は曲がって追う軌道そのものを線で出す
+      ? bulletPath({ x: D.x, y: D.y, dir: dd, left: st.rng, homing: 1, lob: st.elem === 'toxic', team: e.team }, st.rng).map(([x, y]) => [x, y, G.M.cover[y * G.M.w + x] >= 0 && st.elem !== 'toxic' ? 'cover' : ''])
+      : lineTiles(D.x, D.y, dd, st.rng, st.elem === 'toxic');
     const sx = D.x * TS + 8 - camX, sy = D.y * TS + 8 - camY;
     let ex = sx, ey = sy, endKind = 'range', target = null;
     const pts = [];
@@ -2587,7 +2633,15 @@ function drawAimLine(e, d, hostile) {
     const len = Math.hypot(ex - sx, ey - sy), n = Math.floor(len);
     const ux = (ex - sx) / (len || 1), uy = (ey - sy) / (len || 1);
     const st0 = (dd & 1) ? 12 : 9; // 自分のマスの外から描く（足元に点が残って見えない）
-    if (hostile) {
+    if (st.homing && pts.length) { // 曲線の点線（マス中心を結ぶ）＋ホーミング印
+      const all = [[sx, sy], ...pts.map(([x, y]) => [x, y])];
+      const ph = ((NOW / 60) | 0) % 6; let acc = 0;
+      for (let k = 0; k < all.length - 1; k++) {
+        const [ax, ay] = all[k], [bx2, by2] = all[k + 1], seg = Math.hypot(bx2 - ax, by2 - ay);
+        for (let i = k ? 0 : st0; i < seg; i++, acc++) { if (hostile ? ((acc + 6 - ph) % 6) < 3 : acc % 3 === 0) px(ctx, ax + (bx2 - ax) * i / seg, ay + (by2 - ay) * i / seg, hostile ? ((acc & 1) ? 19 : 17) : 31); }
+      }
+      drawIconO(ctx, 'homing', sx - 2, sy - 14, 21); // 「ホーミングするよ」の印
+    } else if (hostile) {
       const ph = ((NOW / 60) | 0) % 6;
       for (let i = st0; i < n; i++) { if (((i + 6 - ph) % 6) < 3) px(ctx, sx + ux * i, sy + uy * i, (i & 1) ? 19 : 17); }
     } else {
@@ -2633,8 +2687,13 @@ function drawBullets() {
       const oc = ownerCol(b.owner);
       const bx = Math.round(pos.x - camX), by = Math.round(pos.y - 5 - camY), r = 5 + (((NOW / 160) | 0) % 2);
       for (const [ox, oy] of [[-r,0],[r,0],[0,-r],[0,r],[-r+1,-r+1],[r-1,-r+1],[-r+1,r-1],[r-1,r-1]]) px(ctx, bx + ox, by + oy, oc, 2, 2);
-      const nx = b.x + DIRS[b.dir][0], ny = b.y + DIRS[b.dir][1];
-      if (visible(nx, ny)) { const mx = nx * TS - camX, my = ny * TS - camY; for (const [cx, cy, sx2, sy2] of [[1,1,1,1],[14,1,-1,1],[1,14,1,-1],[14,14,-1,-1]]) { px(ctx, mx + cx, my + cy, oc); px(ctx, mx + cx + sx2, my + cy, oc); px(ctx, mx + cx, my + cy + sy2, oc); } }
+      // 次に通るマス全部に角印。ホーミングは曲がった先まで（実軌道の予測）
+      for (const [nx, ny] of bulletPath(b, Math.min(b.spd, b.left))) {
+        if (!visible(nx, ny)) continue;
+        const mx = nx * TS - camX, my = ny * TS - camY;
+        for (const [cx, cy, sx2, sy2] of [[1,1,1,1],[14,1,-1,1],[1,14,1,-1],[14,14,-1,-1]]) { px(ctx, mx + cx, my + cy, oc); px(ctx, mx + cx + sx2, my + cy, oc); px(ctx, mx + cx, my + cy + sy2, oc); }
+      }
+      if (b.homing) drawIconO(ctx, 'homing', bx - 2, by - 12, 21); // ホーミング弾の印
     }
     if (vst >= 1) { // ボルテージ弾：光の輪＋大きく描く
       const bx = Math.round(pos.x - camX), by = Math.round(pos.y - 5 - camY), r = 4 + vst + (((NOW / 120) | 0) % 2);
