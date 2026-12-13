@@ -2122,14 +2122,16 @@ function bulletSprite(elem, kind, dir, team) {
   for (const [x, y, col] of pts) px(c.x, x, y, col);
   return bulCache[k] = c;
 }
-// 危険マスの斜線
+// 危険マスの斜線。マス中央の帯だけに描く：南の壁の天面（持ち上がり6px）が
+// 床マスの下部を覆うため、全面に描くと通路では帯が細く、部屋では全面になって
+// 境目で段差が出る。壁に覆われない範囲（y=2..9）に収めればどこでも同じ高さで見える
 const hatchCache = {};
 function hatch(col, strong) {
   const k = col + '' + strong; if (hatchCache[k]) return hatchCache[k];
   const c = mkCanvas(16, 16);
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if ((x + y) % (strong ? 3 : 4) === 0) px(c.x, x, y, col);
-  for (const [x, y] of [[0, 0], [15, 0], [0, 15], [15, 15]]) { px(c.x, x, y, col); }
-  px(c.x, 1, 0, col); px(c.x, 0, 1, col); px(c.x, 14, 0, col); px(c.x, 15, 1, col); px(c.x, 0, 14, col); px(c.x, 1, 15, col); px(c.x, 15, 14, col); px(c.x, 14, 15, col);
+  for (let y = 2; y <= 9; y++) for (let x = 0; x < 16; x++) if ((x + y) % (strong ? 3 : 4) === 0) px(c.x, x, y, col);
+  for (const [x, y] of [[0, 2], [15, 2], [0, 9], [15, 9]]) { px(c.x, x, y, col); }
+  px(c.x, 1, 2, col); px(c.x, 0, 3, col); px(c.x, 14, 2, col); px(c.x, 15, 3, col); px(c.x, 0, 8, col); px(c.x, 1, 9, col); px(c.x, 15, 8, col); px(c.x, 14, 9, col);
   return hatchCache[k] = c;
 }
 
