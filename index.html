@@ -757,7 +757,7 @@ const DEF_SETTINGS = {
   animSpeed: 1.0, diagMs: 70, holdMs: 230, sightR: 9, lightMin: 0.62, memDim: 0.3, dither: true,
   wallH: 8, wallCut: 3, showDanger: true, showAim: true, enemyAim: 1, enemyMul: 1, enemyHpMul: 1, enemyDmgMul: 1,
   searchMs: 300, god: false, infAmmo: false, scale: 0, shake: true, playerHp: 24, bulletSpdMul: 1,
-  touchShort: 160, stickDead: 6, stickStep: 11, stickWait: 50, stickRepeat: 260, fireDead: 8,
+  touchShort: 160, stickDead: 6, stickStep: 11, stickWait: 50, stickRepeat: 260, fireDead: 8, zoom: 2,
 };
 let S = Object.assign({}, DEF_SETTINGS);
 try { Object.assign(S, JSON.parse(localStorage.getItem('bd_settings') || '{}')); } catch (e) { }
@@ -1880,6 +1880,19 @@ function resize() {
 addEventListener('resize', resize);
 if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 const TS = 16;
+// ---- ズーム（画面のアップ具合）：ワールドだけを拡大縮小し、HUD・あさり・カスタムは固定 ----
+const ZOOMS = [0.6, 0.8, 1, 1.4, 2];
+let viewCx = 240, viewCy = 135; // ズームの中心（画面座標。毎フレーム更新）
+const zoomF = () => ZOOMS[clamp(S.zoom | 0, 0, ZOOMS.length - 1)] || 1;
+function setZoom(d) {
+  const n = clamp((S.zoom | 0) + d, 0, ZOOMS.length - 1);
+  if (n === S.zoom) return false;
+  S.zoom = n; saveSettings();
+  if (window.SFX) SFX.play('swap');
+  return true;
+}
+// 画面座標 -> ワールド描画座標（マウス照準・敵ホバー・タップ用）
+function screenToDraw(m) { const z = zoomF(); return { x: viewCx + (m.x - viewCx) / z, y: viewCy + (m.y - viewCy) / z }; }
 let cam = { x: 0, y: 0 }, floorCv = null, lightCv = null, lightDirty = true, wallHoles = new Map();
 let NOW = 0;
 
@@ -2343,10 +2356,16 @@ function renderWorld() {
   camX = Math.round(cam.x); camY = Math.round(cam.y);
   if (FX.shakeT > 0 && S.shake) { camX += ((Math.random() * 3) | 0) - 1; camY += ((Math.random() * 3) | 0) - 1; }
   ctx.fillStyle = PALHEX[INK]; ctx.fillRect(0, 0, VW, VH);
+  // ズーム：プレイヤーの画面位置を中心にワールドだけを拡大縮小（HUD等はこの外で描く）
+  const z = zoomF();
+  viewCx = L ? L.cx : VW / 2; viewCy = L ? L.cy : VH / 2;
+  ctx.save();
+  ctx.translate(viewCx, viewCy); ctx.scale(z, z); ctx.translate(-viewCx, -viewCy);
   ctx.drawImage(floorCv, -camX, -camY);
   const idle = !G.queue.length && !cur && G.phase === 'play';
-  const x0 = Math.max(0, Math.floor(camX / TS) - 1), x1 = Math.min(M.w - 1, Math.ceil((camX + VW) / TS) + 1);
-  const y0 = Math.max(0, Math.floor(camY / TS) - 1), y1 = Math.min(M.h - 1, Math.ceil((camY + VH) / TS) + 2);
+  const dl = viewCx - viewCx / z, dr = viewCx + (VW - viewCx) / z, dt2 = viewCy - viewCy / z, db = viewCy + (VH - viewCy) / z;
+  const x0 = Math.max(0, Math.floor((camX + dl) / TS) - 1), x1 = Math.min(M.w - 1, Math.ceil((camX + dr) / TS) + 1);
+  const y0 = Math.max(0, Math.floor((camY + dt2) / TS) - 1), y1 = Math.min(M.h - 1, Math.ceil((camY + db) / TS) + 2);
   // ---- 床の上の情報：危険マス・照準線 ----
   if (idle && S.showDanger && G.dangerE) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -2424,6 +2443,7 @@ function renderWorld() {
   drawFX();
   for (const e of G.ents) drawMarkers(e, idle);
   drawWorldHints(idle);
+  ctx.restore();
 }
 function spriteItem(sp, x, y, k) {
   const sx = x * TS + 8 - sp.ax - camX, sy = y * TS + 8 - sp.ay - camY, fr = sp.frames[0];
@@ -2431,12 +2451,14 @@ function spriteItem(sp, x, y, k) {
 }
 let litCv = null;
 function litRedraw(it) { // 物を一時キャンバスに描き、その形の中だけに光（暗さ）を重ねてから画面へ
-  if (!litCv || litCv.width !== VW || litCv.height !== VH) litCv = mkCanvas(VW, VH);
-  const [bx0, by0, bw, bh] = it.b, x = Math.max(0, Math.floor(bx0)), y = Math.max(0, Math.floor(by0));
-  const w = Math.min(VW, Math.ceil(bx0 + bw)) - x, h = Math.min(VH, Math.ceil(by0 + bh)) - y; if (w <= 0 || h <= 0) return;
-  const c = litCv.x; c.clearRect(x, y, w, h); it.f(c);
+  const [bx0, by0, bw, bh] = it.b, x = Math.floor(bx0), y = Math.floor(by0);
+  const w = Math.ceil(bx0 + bw) - x, h = Math.ceil(by0 + bh) - y; if (w <= 0 || h <= 0) return;
+  if (!litCv || litCv.width < w || litCv.height < h) litCv = mkCanvas(Math.max(w, VW), Math.max(h, VH));
+  const c = litCv.x; c.clearRect(0, 0, w, h);
+  c.save(); c.translate(-x, -y); it.f(c);
   c.globalCompositeOperation = 'source-atop'; c.drawImage(lightCv, -camX, -camY); c.globalCompositeOperation = 'source-over';
-  ctx.drawImage(litCv, x, y, w, h, x, y, w, h);
+  c.restore();
+  ctx.drawImage(litCv, 0, 0, w, h, x, y, w, h);
 }
 // ---- 足元の印：影はマスの中心、枠はマスいっぱい（1ドット内側）。移動中は元のマス（点線）と行き先のマス（実線） ----
 const TEAMCOL = { p: 8, partner: 26, e: 17, ghost: 16 }; // 主人公=白・相棒=緑・敵=赤
@@ -3515,7 +3537,7 @@ function drawHelp() {
   plate(x0, y0, W, H);
   const rows = [
     [['W', 'A', 'S', 'D'], ['arrows']], [['MOUSE'], ['scope']], [['CLICK', 'SPACE', 'F'], ['bullet']], [['F~', 'J'], ['stance']],
-    [['R'], ['reload']], [['E'], ['hand', 'stairsUp']], [['Q', 'H'], ['wait']], [['WHEEL', 'U'], ['swap']], [['K'], ['rotate']],
+    [['R'], ['reload']], [['E'], ['hand', 'stairsUp']], [['Q', 'H'], ['wait']], [['WHEEL', 'U', '+', '-'], ['swap', 'eye']], [['K'], ['rotate']],
     [['T'], ['tFollow', 'tAttack', 'tHold', 'tHide']], [['C', 'TAB'], ['gunI', 'strip']], [['X'], ['heal']], [['?'], ['quest']], [['`'], ['gear']],
   ];
   rows.forEach((r, i) => {
@@ -4539,6 +4561,8 @@ addEventListener('keydown', e => {
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'F1', 'F2', 'Backquote'].includes(c) || c.startsWith('Key') || c.startsWith('Numpad')) e.preventDefault();
   const rep = e.repeat; KEYS.add(c);
   if (c === 'Backquote' || c === 'F2') { if (!rep) toggleDev(); return; }
+  if (c === 'Equal' || c === 'NumpadAdd') { setZoom(1); return; } // ズーム（アップ）
+  if (c === 'Minus' || c === 'NumpadSubtract') { setZoom(-1); return; }
   if (c === 'KeyM') { if (!rep && window.SFX) SFX.toggleMute(); return; } // 音のオン/オフ（どの画面でも）
   if (G.phase === 'dead') { if ((c === 'Enter' || c === 'Space' || c === 'KeyR') && NOW - G.deadT > 600) restart(); return; }
   if (G.phase === 'lineup') { if (rep) return; const L = lineupLayout(); if (c === 'ArrowRight' || c === 'Tab') G.linePage = (G.linePage + 1) % L.pages; else if (c === 'ArrowLeft') G.linePage = (G.linePage + L.pages - 1) % L.pages; else if (c === 'Escape' || c === 'Enter' || c === 'Space') closeLineup(); return; }
@@ -4595,7 +4619,7 @@ function inputTick() {
   // マウス照準（手番のときだけ向きを変える）
   if (aimMode === 'mouse' && !G.queue.length && !cur && mouse.x >= 0 && !G.stance) {
     const p = G.player, pp = entPos(p), sx = pp.x - camX, sy = pp.y - camY - 6;
-    const dx = mouse.x - sx, dy = mouse.y - sy;
+    const md = screenToDraw(mouse), dx = md.x - sx, dy = md.y - sy;
     if (dx * dx + dy * dy > 16) { const d = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8; p.dir = d; p.disp.dir = d; }
   }
   if (TOUCH) touchTick();
@@ -4641,7 +4665,7 @@ cv.addEventListener('mousemove', e => {
   // カードの上・カードへ向かう途中（1秒）は消さない（カードにカーソルを移すと敵の銃の説明が出る）
   const prevE = G.hoverEnt, onCard = G.rCard && G.rCard.e && inR(G.rCard, m.x, m.y);
   let he = null;
-  if (G.phase === 'play' && G.M) { const tx = Math.floor((m.x + camX) / TS), ty = Math.floor((m.y + camY + 6) / TS); he = G.ents.find(o => o.team === 'e' && !o.disp.dead && o.disp.x === tx && o.disp.y === ty) || null; }
+  if (G.phase === 'play' && G.M) { const md = screenToDraw(m), tx = Math.floor((md.x + camX) / TS), ty = Math.floor((md.y + camY + 6) / TS); he = G.ents.find(o => o.team === 'e' && !o.disp.dead && o.disp.x === tx && o.disp.y === ty) || null; }
   if (he) { G.hoverEnt = he; G.hoverT = NOW; }
   else if (onCard) { G.hoverEnt = G.rCard.e; G.hoverT = NOW; }
   else G.hoverEnt = prevE && !prevE.disp.dead && NOW - (G.hoverT || 0) < 1000 ? prevE : null;
@@ -4714,7 +4738,7 @@ function dropDrag(d, m) {
   dropItem(d.item, d.from);
 }
 cv.addEventListener('contextmenu', e => e.preventDefault());
-cv.addEventListener('wheel', e => { e.preventDefault(); if (NOW - wheelT < 150) return; wheelT = NOW; if (G.phase === 'play' || G.phase === 'custom') swapGun(); }, { passive: false });
+cv.addEventListener('wheel', e => { e.preventDefault(); if (NOW - wheelT < 150) return; wheelT = NOW; if (e.ctrlKey || e.metaKey) { setZoom(e.deltaY < 0 ? 1 : -1); return; } if (G.phase === 'play' || G.phase === 'custom') swapGun(); }, { passive: false });
 
 // ---- src/75_touch.js ----
 // ===== タッチ操作（スマホ）：左下の方向パッド（3×3・8方向）・右下の撃つボタン・必要なときだけ出るボタン =====
@@ -4776,7 +4800,9 @@ function drawTouchUtil(right, y) {
   tbtn(x, y, b, h, () => text(ctx, '?', x + 8, y + 6, 8), () => openScreen('help'), { name: 'help' }); x -= b + 2;
   tbtn(x, y, b, h, 'full', toggleFull); x -= 22 + 2;
   const spd = 'X' + S.animSpeed.toFixed(S.animSpeed % 1 ? 1 : 0), xx = x;
-  tbtn(xx, y, 22, h, () => text(ctx, spd, xx + ((22 - textW(spd)) >> 1) + 1, y + 6, 31), cycleSpeed, { name: 'speed' });
+  tbtn(xx, y, 22, h, () => text(ctx, spd, xx + ((22 - textW(spd)) >> 1) + 1, y + 6, 31), cycleSpeed, { name: 'speed' }); x -= b + 2;
+  tbtn(x, y, b, h, () => text(ctx, '+', x + 8, y + 6, 8), () => setZoom(1), { name: 'zoomIn', hl: S.zoom >= ZOOMS.length - 1 ? 0 : 31 }); x -= b + 2;
+  tbtn(x, y, b, h, () => text(ctx, '-', x + 8, y + 6, 8), () => setZoom(-1), { name: 'zoomOut', hl: S.zoom <= 0 ? 0 : 31 });
 }
 function toggleFull() {
   try {
@@ -4892,15 +4918,26 @@ function touchMove(d) { if (G.phase !== 'play') return; G.touchEnt = null; playe
 function faceIdle(d) { const p = G.player; if (G.queue.length || cur || d < 0) return; p.dir = d; p.disp.dir = d; }
 // ---- タッチの入口 ----
 function tLocal(t) { return toLocal(t); }
+let pinch = null; // 2本指ピンチでズーム（盤面の上だけ。あさり・カスタムでは使わない）
+const pinchDist = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
 cv.addEventListener('touchstart', e => {
   e.preventDefault(); TCH.lastT = performance.now(); setTouch(true);
+  if (e.touches.length === 2 && G.phase === 'play') { pinch = { d: pinchDist(e), z: S.zoom }; TCH.pad = TCH.fire = TCH.tap = null; return; }
+  if (pinch) return;
   for (const t of e.changedTouches) tStart(t.identifier, tLocal(t));
 }, { passive: false });
 cv.addEventListener('touchmove', e => {
   e.preventDefault(); TCH.lastT = performance.now();
+  if (pinch && e.touches.length >= 2) {
+    const r = pinchDist(e) / pinch.d, step = r > 1.35 ? 2 : r > 1.15 ? 1 : r < 0.74 ? -2 : r < 0.87 ? -1 : 0;
+    const want = clamp(pinch.z + step, 0, ZOOMS.length - 1);
+    if (want !== S.zoom) { S.zoom = want; saveSettings(); if (window.SFX) SFX.play('swap'); }
+    return;
+  }
+  if (pinch) return;
   for (const t of e.changedTouches) tMove(t.identifier, tLocal(t));
 }, { passive: false });
-const tEndEv = e => { e.preventDefault(); TCH.lastT = performance.now(); for (const t of e.changedTouches) tEnd(t.identifier, tLocal(t), e.type === 'touchcancel'); };
+const tEndEv = e => { e.preventDefault(); TCH.lastT = performance.now(); if (pinch) { if (e.touches.length < 2) pinch = null; return; } for (const t of e.changedTouches) tEnd(t.identifier, tLocal(t), e.type === 'touchcancel'); };
 cv.addEventListener('touchend', tEndEv, { passive: false });
 cv.addEventListener('touchcancel', tEndEv, { passive: false });
 
@@ -4962,7 +4999,7 @@ function tEnd(id, m, cancel) {
 }
 // 盤面をタップ：そちらを向く（手番は使わない）。敵なら情報を出す
 function mapTap(m) {
-  const p = G.player, tx = Math.floor((m.x + camX) / TS), ty = Math.floor((m.y + camY + 6) / TS);
+  const p = G.player, md = screenToDraw(m), tx = Math.floor((md.x + camX) / TS), ty = Math.floor((md.y + camY + 6) / TS);
   const e = G.ents.find(o => o.team === 'e' && !o.disp.dead && o.disp.x === tx && o.disp.y === ty && visible(tx, ty));
   G.touchEnt = e || null;
   const dx = tx - p.x, dy = ty - p.y;
