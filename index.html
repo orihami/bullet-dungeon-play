@@ -1108,22 +1108,31 @@ function wallFaceColor(zone, x, z, H) {
   if (zone.key === 'yankee') { const row = z >> 1, off = row % 2 ? 4 : 0; if ((z & 1) === 0 && z > 0) return s.face[1]; return ((x + off) % 8 === 0) ? s.face[1] : s.face[0]; }
   return s.face[0];
 }
-// 壁タイル：16x16 の水平断面を H 層積む。mask は四方の「壁でない」ビット（N1 E2 S4 W8）
+// 壁タイル：16x16 の水平断面を H 層積む。mask は四方の「壁でない」ビット（N1 E2 S4 W8）、
+// adj は四方の「床」ビット（N1 E2 S4 W8）。天面の明るさは床との位置関係で決める：
+// 奥の壁（南に床）は明るい天面＋側面、手前の壁（北に床）は暗い天面＋明るい縁だけ、
+// 横の壁は床に近い側だけ中間の明るさ。全面が同じ明るさだと分厚い塊に見えてしまうため。
 const wallCache = {};
-function wallSprite(zone, H, mask) {
-  const k = zone.key + H + '|' + mask; if (wallCache[k]) return wallCache[k];
+function wallSprite(zone, H, mask, adj = 15) {
+  const k = zone.key + H + '|' + mask + '|' + adj; if (wallCache[k]) return wallCache[k];
   const st = WALLSTYLE[zone.key], cv = mkCanvas(16, 16 + H - 1);
+  const back = !!(adj & 4), front = !!(adj & 1) && !back, sideE = !!(adj & 2), sideW = !!(adj & 8);
   for (let z = 0; z < H; z++) {
     const oy = H - 1 - z, top = z === H - 1;
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
       let c;
       if (top) {
-        c = st.top;
+        c = st.base; // 影になった天面（壁の厚みとして読める暗さ）
+        if (((x * 5 + y * 3) % 23) === 0) c = st.face[1]; // 影の中の質感
+        if (back && y >= 7) c = st.top; // 奥の壁：側面の上の天面だけ明るい
+        else if (front && y >= 12) c = y === 12 ? st.top : st.face[0]; // 手前の壁：低い縁だけ明るい
+        else if (!back && !front && ((sideE && x >= 9) || (sideW && x <= 6))) c = st.topEdge; // 横の壁：床側だけ
+        if (back && y === 7) c = st.topEdge;
+        if (!back && !front && ((sideE && x === 9) || (sideW && x === 6))) c = st.top;
         const edgeN = (mask & 1) && y === 0, edgeS = (mask & 4) && y === 15, edgeE = (mask & 2) && x === 15, edgeW = (mask & 8) && x === 0;
-        if (edgeN || edgeE || edgeW) c = INK; else if (edgeS) c = st.topEdge;
-        else if (((mask & 1) && y === 1) || ((mask & 8) && x === 1) || ((mask & 2) && x === 14)) c = st.topEdge;
+        if (edgeN || edgeE || edgeW) c = INK; else if (edgeS && back) c = st.topEdge;
       } else {
-        if (y !== 15) continue; // 外周（手前の列）だけが側面として見える
+        if (y !== 15 || !(back || front)) continue; // 側面は南から見える壁だけ
         c = wallFaceColor(zone, x, z, H);
         if (((mask & 8) && x === 0) || ((mask & 2) && x === 15)) c = INK;
       }
@@ -1253,6 +1262,14 @@ function computeFOV() {
   // 廊下の入口の部屋にいるときは、廊下の入口も見える
   G.vis = vis;
   for (let i = 0; i < vis.length; i++) if (vis[i]) M.seen[i] = 1;
+  // 見えている床に隣接する壁は必ず「見たことにする」。そうしないと探索境界で壁の列が途中で途切れて見える
+  for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) {
+    if (!vis[y * M.w + x] || M.t[y * M.w + x] !== T_FLOOR) continue;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx >= 0 && yy >= 0 && xx < M.w && yy < M.h && M.t[yy * M.w + xx] === T_WALL) M.seen[yy * M.w + xx] = 1;
+    }
+  }
   return vis;
 }
 const visible = (x, y) => G.visShown && G.visShown[y * G.M.w + x];
@@ -1881,9 +1898,20 @@ function buildLight() {
       L[i] = clamp(l, S.lightMin * 0.75, 1);
     } else if (M.seen[i]) L[i] = S.memDim;
   }
-  // 壁の天面は北のマスに描かれるので、北のマスは壁の明るさを受け継ぐ
+  // 壁は隣の床の明るさを受け継ぐ。壁だけ探索済みの暗さ（memDim）になると、
+  // 位置によって壁の列が途切れたり浮いたりして見えるため
   const L2 = L.slice();
-  for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (M.t[i] !== T_FLOOR && M.t[i + W] === T_WALL) L2[i] = Math.max(L2[i], L[i + W]); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; if (M.t[i] !== T_WALL) continue;
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      const xx = x + dx, yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+      const j = yy * W + xx;
+      if (M.t[j] === T_FLOOR) L2[i] = Math.max(L2[i], L[j] * 0.95);
+    }
+  }
+  // 壁の天面は北のマスに描かれるので、北のマスは壁の明るさを受け継ぐ
+  for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (M.t[i] !== T_FLOOR && M.t[i + W] === T_WALL) L2[i] = Math.max(L2[i], L2[i + W]); }
   const CW = W + 1, Cn = new Float32Array(CW * (H + 1));
   const g = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : L2[y * W + x];
   for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) Cn[y * CW + x] = (g(x - 1, y - 1) + g(x, y - 1) + g(x - 1, y) + g(x, y)) / 4;
@@ -2329,9 +2357,11 @@ function renderWorld() {
     const i = y * M.w + x; if (!M.seen[i]) continue;
     const t = M.t[i];
     if (t === T_WALL) {
-      const cut = M.t[i - M.w] === T_FLOOR; // 手前の壁は切り落とす（奥の床を隠さない）
+      const isF = (xx, yy) => xx >= 0 && yy >= 0 && xx < M.w && yy < M.h && M.t[yy * M.w + xx] === T_FLOOR;
+      const adj = (isF(x, y - 1) ? 1 : 0) | (isF(x + 1, y) ? 2 : 0) | (isF(x, y + 1) ? 4 : 0) | (isF(x - 1, y) ? 8 : 0);
+      const cut = (adj & 1) && !(adj & 4); // 手前の壁だけ切り落とす（奥の床を隠さない。南にも床があれば側面を見せる）
       const h = cut ? C : H, mask = (isW(x, y - 1) ? 0 : 1) | (isW(x + 1, y) ? 0 : 2) | (isW(x, y + 1) ? 0 : 4) | (isW(x - 1, y) ? 0 : 8);
-      const ws = wallSprite(M.zone, h, mask), wx = x * TS - camX, wy = y * TS - (h - 1) - camY;
+      const ws = wallSprite(M.zone, h, mask, adj), wx = x * TS - camX, wy = y * TS - (h - 1) - camY;
       list.push({ k: y * TS + 8, b: [wx, wy, ws.width, ws.height], f: c => {
         c.drawImage(ws, wx, wy);
         const holes = wallHoles.get(i);
