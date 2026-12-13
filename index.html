@@ -2998,7 +2998,7 @@ function drawHUD() {
   drawTurnStrip(T);
   // 右上の小ボタン：速度・ヘルプ（タッチは全画面も）
   const by = mmY + 2 + MM.h + 4;
-  if (T) drawTouchUtil(VW - 3, by);
+  if (T) drawTouchUtil(VW - 3, by, T.port);
   else {
     const bx = VW - 3 - 11;
     const sw = drawKey(ctx, '?', bx, by); hot(bx, by, sw, 10, { click: () => openScreen('help') });
@@ -4991,11 +4991,24 @@ function tbtn(x, y, w, h, ic, click, o = {}) {
   if (o.hl) rect(ctx, x, y + (dn ? 1 : 0), w, h, o.hl);
   hot(x, y, w, h, { click, tb: 1, ic: o.name || (typeof ic === 'string' ? ic : '') });
 }
-function drawTouchUtil(right, y) {
-  const b = 16, h = 14; let x = right - b; // 上部の小ボタンは邪魔にならない大きさ（旧拡大版24×22は廃止）
+function drawTouchUtil(right, y, port) {
+  const b = 16, h = 14; // 上部の小ボタンは邪魔にならない大きさ（旧拡大版24×22は廃止）
+  const spd = 'X' + S.animSpeed.toFixed(S.animSpeed % 1 ? 1 : 0);
+  if (port) {
+    // 縦持ち：小地図の下に置くと探索が広がるほど下へ押し出されキャラと重なるため、
+    // 左端（手番の列の右）に固定の縦列で置く。キャラは画面中央なので重ならない
+    let yy = 33; const x = 26;
+    tbtn(x, yy, b, h, () => text(ctx, '-', x + 6, yy + 4, 8), () => setZoom(-1), { name: 'zoomOut', hl: S.zoom <= 0 ? 0 : 31 }); yy += h + 2;
+    tbtn(x, yy, b, h, () => text(ctx, '+', x + 6, yy + 4, 8), () => setZoom(1), { name: 'zoomIn', hl: S.zoom >= ZOOMS.length - 1 ? 0 : 31 }); yy += h + 2;
+    tbtn(x, yy, 20, h, () => text(ctx, spd, x + ((20 - textW(spd)) >> 1) + 1, yy + 4, 31), cycleSpeed, { name: 'speed' }); yy += h + 2;
+    tbtn(x, yy, b, h, 'full', toggleFull); yy += h + 2;
+    tbtn(x, yy, b, h, () => text(ctx, '?', x + 6, yy + 4, 8), () => openScreen('help'), { name: 'help' });
+    return;
+  }
+  let x = right - b;
   tbtn(x, y, b, h, () => text(ctx, '?', x + 6, y + 4, 8), () => openScreen('help'), { name: 'help' }); x -= b + 2;
   tbtn(x, y, b, h, 'full', toggleFull); x -= 20 + 2;
-  const spd = 'X' + S.animSpeed.toFixed(S.animSpeed % 1 ? 1 : 0), xx = x;
+  const xx = x;
   tbtn(xx, y, 20, h, () => text(ctx, spd, xx + ((20 - textW(spd)) >> 1) + 1, y + 4, 31), cycleSpeed, { name: 'speed' }); x -= b + 2;
   tbtn(x, y, b, h, () => text(ctx, '+', x + 6, y + 4, 8), () => setZoom(1), { name: 'zoomIn', hl: S.zoom >= ZOOMS.length - 1 ? 0 : 31 }); x -= b + 2;
   tbtn(x, y, b, h, () => text(ctx, '-', x + 6, y + 4, 8), () => setZoom(-1), { name: 'zoomOut', hl: S.zoom <= 0 ? 0 : 31 });
