@@ -180,6 +180,7 @@ const ICON_SRC = {
   sleep: ['cccc', '..c.', '.c..', 'cccc'],
   stance: ['..r..', '..r..', 'rr.rr', '..r..', '..r..'],
   heal: ['.ww.', 'gGGg', 'gYgg', 'gggg', '.gg.'],
+  food: ['...w...', '..www..', '.wwwww.', 'wwwwwww', 'wwwrwww', 'wwkkkww', 'wwkkkww'],
   ammoBox: ['nnnnn', 'nyYyn', 'nNNNn', 'nNNNn'],
   pack: ['.nnn.', 'nNNNn', 'nnenn', 'nNNNn', 'nnnnn'],
   sBarrel: ['.......', 'lllllll', 'mmmmmmm', '.......'],
@@ -2365,7 +2366,7 @@ function drawHUD() {
   drawGunPanel(T);
   // カーソル下・照準先の敵の情報
   drawEnemyCard(T);
-  drawIcon(ctx,'heart',50,34,20); px(ctx,58,35,2,30,3); px(ctx,58,35,(G.hunger??100)<25?17:25,Math.round((G.hunger??100)/100*30),3);
+  drawIcon(ctx,'food',50,34); px(ctx,58,35,2,30,3); px(ctx,58,35,(G.hunger??100)<25?17:25,Math.round((G.hunger??100)/100*30),3);
   if (T) drawTouchControls(T);
   else if (!document.hasFocus() && G.phase === 'play') { drawIcon(ctx, 'mouse', VW / 2 - 3, VH / 2 + 30); }
 }
@@ -2537,7 +2538,7 @@ function drawItem(it, x, y, opt = {}) {
   }
   if (it.kind === 'ammo') { drawIcon(ctx, 'bullet', x + 3, y + 3); drawIcon(ctx, 'bullet', x + 7, y + 2); text(ctx, it.n, x + w - textW(String(it.n)) - 1, y + h - 6, 8, INK); }
   if (it.kind === 'heal') { ctx.drawImage(icon('heal'), x + 4, y + 3, 8, 10); }
-  if (it.kind === 'food') { drawIcon(ctx,'heart',x+5,y+4,19); drawIcon(ctx,'heart',x+6,y+9,12); }
+  if (it.kind === 'food') { ctx.drawImage(icon('food'), x + 1, y + 1, 14, 14); }
   if (it.kind === 'part') { drawIcon(ctx, SLOT_ICON[it.part.slot], x + 2, y + h - 6, 6); if (it.part.slot === 'core') drawIcon(ctx, 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[it.part.kind], x + w - 6, y + 2); }
   if (tier > 1) for (let i = 0; i < tier; i++) drawIcon(ctx,'sparkle',x+w-7-i*6,y+h-7,TIER_COL[tier]);
   if (it.kind === 'gun' && it.gun.parts.core) drawIcon(ctx, 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[it.gun.parts.core.kind], x + 2, y + 2);
@@ -2673,6 +2674,7 @@ function drawItemInfo(it, x, y, w) {
     statRow(gunStats(alt), x + 50, y + 4, now);
   } else if (it.kind === 'ammo') { drawIcon(ctx, 'ammoBox', x + 6, y + 10); text(ctx, it.n, x + 14, y + 10, 8); }
   else if (it.kind === 'heal') { drawIcon(ctx, 'heal', x + 6, y + 10); drawIcon(ctx, 'heart', x + 14, y + 10); text(ctx, '+10', x + 23, y + 10, 25); }
+  else if (it.kind === 'food') { drawIcon(ctx, 'food', x + 6, y + 10); text(ctx, '+50', x + 15, y + 10, 25); }
 }
 // 狭い画面用：性能を3列×2段に
 function drawItemInfoC(it, x, y, w) {
@@ -2684,6 +2686,7 @@ function drawItemInfoC(it, x, y, w) {
     statGrid(gunStats(alt), x + 50, y + 4, now);
   } else if (it.kind === 'ammo') { drawIcon(ctx, 'ammoBox', x + 6, y + 14); text(ctx, it.n, x + 14, y + 14, 8); }
   else if (it.kind === 'heal') { drawIcon(ctx, 'heal', x + 6, y + 14); drawIcon(ctx, 'heart', x + 14, y + 14); text(ctx, '+10', x + 23, y + 14, 25); }
+  else if (it.kind === 'food') { drawIcon(ctx, 'food', x + 6, y + 14); text(ctx, '+50', x + 15, y + 14, 25); }
 }
 function statGrid(st, x, y, base) {
   const items = [['dmg', 'dmg'], ['spd', 'spd'], ['rng', 'rng'], ['mag', 'mag'], ['relt', 'rel'], ['crit', 'crit']].filter(([ic,k])=>statUnlocked(k));
@@ -2870,6 +2873,7 @@ function drawCustom() {
     if (it.kind === 'part') { ctx.drawImage(partArt(it.part, 30, 26), bx, iy + 2); drawIcon(ctx, SLOT_ICON[it.part.slot], bx + 34, iy + 4); drawKey(ctx, 'F', bx + 34, iy + 15); drawIcon(ctx, 'swap', bx + 46, iy + 17); }
     else if (it.kind === 'gun') { ctx.drawImage(gun2D(it.gun), bx, iy + 3); drawKey(ctx, 'F', bx + 48, iy + 4); drawIcon(ctx, 'swap', bx + 60, iy + 6); drawKey(ctx, 'X', bx + 48, iy + 16); drawIcon(ctx, 'strip', bx + 60, iy + 18); }
     else if (it.kind === 'heal') { drawIcon(ctx, 'heal', bx + 4, iy + 10); drawIcon(ctx, 'heart', bx + 12, iy + 10); text(ctx, '+10', bx + 21, iy + 10, 25); drawKey(ctx, 'F', bx + 40, iy + 9); }
+    else if (it.kind === 'food') { drawIcon(ctx, 'food', bx + 4, iy + 10); text(ctx, '+50', bx + 13, iy + 10, 25); drawKey(ctx, 'F', bx + 32, iy + 9); }
     else if (it.kind === 'ammo') { drawIcon(ctx, 'ammoBox', bx + 4, iy + 10); text(ctx, it.n, bx + 12, iy + 10, 8); }
   }
   let kx = x0 + 6, ky = y0 + H - 14;
@@ -3229,6 +3233,7 @@ function exItemTip(it, from) {
   }
   if (it.kind === 'ammo') return `<div class="hd">${exIc('ammoBox')}<b>予備の弾 ${it.n}発</b></div><div class="ln">リュックに入れておくと、リロードのときここから銃へ込める。どの銃でも使える</div>`;
   if (it.kind === 'heal') return `<div class="hd">${exIc('heal')}<b>回復薬</b></div><div class="ln">${exIc('heart')} 体力を10回復。${TOUCH ? '回復ボタン' : exKeyPC('X')}で使うと1手番${inLoot ? '' : '（カスタム画面で使えば手番を使わない）'}</div>`;
+  if (it.kind === 'food') return `<div class="hd">${exIc('food')}<b>食料</b></div><div class="ln">${exIc('food')} 満腹度が50回復する。満腹度は歩くと減り、0になると体力が削れていく。${TOUCH ? 'カスタム画面で選んで食べるボタン' : exKeyPC('B')}で食べると1手番${inLoot ? '' : '（カスタム画面で食べれば手番を使わない）'}</div>`;
   return '';
 }
 // カスタムのスロット
@@ -3359,7 +3364,7 @@ function drawGetFx() {
   for (let i = 0; i < 8; i++) { const a = NOW / 300 + i * Math.PI / 4; px(ctx, x + w / 2 + Math.cos(a) * (w / 2 - 4), y + h / 2 + Math.sin(a) * (h / 2 - 2), r.col, 2, 2); }
   if (it.kind === 'gun') ctx.drawImage(gun2D(it.gun), x + 8, y + 8);
   else if (it.kind === 'part') ctx.drawImage(partArt(it.part, 34, 24), x + 8, y + 8);
-  else drawIcon(ctx, it.kind === 'food' ? 'heart' : 'heal', x + 14, y + 10);
+  else drawIcon(ctx, it.kind === 'food' ? 'food' : 'heal', x + 14, y + 10);
   text(ctx, r.name, x + 56, y + 7, r.col);
   for (let i = 0; i < f.tier; i++) drawIcon(ctx, 'sparkle', x + 56 + i * 8, y + 16, r.col);
   if (it.kind === 'gun') { const st = gunStats(it.gun); drawIcon(ctx, 'dmg', x + 56, y + 27); text(ctx, st.dmg, x + 64, y + 28, 8);
@@ -3907,7 +3912,7 @@ function gridButtons(x, y, cols = 99) {
   const B = 22, list = [], it = selItem();
   if (it) {
     if (G.phase === 'loot') list.push([G.sel.from === G.inv ? 'swap' : 'hand', () => { const s = G.sel; G.sel = null; quickAct(s.item, s.from); }]);
-    else if (it.kind !== 'ammo') list.push([it.kind === 'heal' ? 'heal' : 'swap', () => { const s = G.sel; if (useItem(s.item)) G.sel = null; }]);
+    else if (it.kind !== 'ammo') list.push([it.kind === 'heal' ? 'heal' : it.kind === 'food' ? 'food' : 'swap', () => { const s = G.sel; if (useItem(s.item)) G.sel = null; }]);
     if (it.kind === 'gun') list.push(['strip', () => { const s = G.sel; if (stripGun(s.from, s.item)) G.sel = null; }]);
     if (itemW(it) !== itemH(it)) list.push(['rotate', rotateSel]);
     list.push(['down', () => { const s = G.sel; if (dropItem(s.item, s.from)) G.sel = null; }]);
