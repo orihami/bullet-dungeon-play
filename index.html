@@ -4992,13 +4992,13 @@ function tbtn(x, y, w, h, ic, click, o = {}) {
   hot(x, y, w, h, { click, tb: 1, ic: o.name || (typeof ic === 'string' ? ic : '') });
 }
 function drawTouchUtil(right, y) {
-  const b = 24, h = 22; let x = right - b;
-  tbtn(x, y, b, h, () => text(ctx, '?', x + 10, y + 8, 8), () => openScreen('help'), { name: 'help' }); x -= b + 4;
-  tbtn(x, y, b, h, 'full', toggleFull, { z: 2 }); x -= 28 + 4;
+  const b = 16, h = 14; let x = right - b; // 上部の小ボタンは邪魔にならない大きさ（旧拡大版24×22は廃止）
+  tbtn(x, y, b, h, () => text(ctx, '?', x + 6, y + 4, 8), () => openScreen('help'), { name: 'help' }); x -= b + 2;
+  tbtn(x, y, b, h, 'full', toggleFull); x -= 20 + 2;
   const spd = 'X' + S.animSpeed.toFixed(S.animSpeed % 1 ? 1 : 0), xx = x;
-  tbtn(xx, y, 28, h, () => text(ctx, spd, xx + ((28 - textW(spd)) >> 1) + 1, y + 8, 31), cycleSpeed, { name: 'speed' }); x -= b + 4;
-  tbtn(x, y, b, h, () => text(ctx, '+', x + 10, y + 8, 8), () => setZoom(1), { name: 'zoomIn', hl: S.zoom >= ZOOMS.length - 1 ? 0 : 31 }); x -= b + 4;
-  tbtn(x, y, b, h, () => text(ctx, '-', x + 10, y + 8, 8), () => setZoom(-1), { name: 'zoomOut', hl: S.zoom <= 0 ? 0 : 31 });
+  tbtn(xx, y, 20, h, () => text(ctx, spd, xx + ((20 - textW(spd)) >> 1) + 1, y + 4, 31), cycleSpeed, { name: 'speed' }); x -= b + 2;
+  tbtn(x, y, b, h, () => text(ctx, '+', x + 6, y + 4, 8), () => setZoom(1), { name: 'zoomIn', hl: S.zoom >= ZOOMS.length - 1 ? 0 : 31 }); x -= b + 2;
+  tbtn(x, y, b, h, () => text(ctx, '-', x + 6, y + 4, 8), () => setZoom(-1), { name: 'zoomOut', hl: S.zoom <= 0 ? 0 : 31 });
 }
 function toggleFull() {
   try {
