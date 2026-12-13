@@ -813,6 +813,28 @@ const SBULLET = {
   homing: { name: '追尾弾', line: '次の3発、敵のほうへ曲がって追う', guns: ['long', 'twin', 'boomer', 'gravity', 'chain'] },
 };
 const barrelKind = g => g.parts.barrel ? g.parts.barrel.kind : 'short';
+// ===== 銃の見た目：本体＋銃口セットの固有デザイン（分類は銃種、見た目は縛られない） =====
+// 各銃種に3デザイン。arch=本体の形、pal=素材の色、acc=差し色、name=見た目の名前（接頭辞）
+const GUN_LOOKS = {
+  short: [['chunky', 'gray', 19, 'ずんぐり'], ['revolver', 'brass', 17, '回転式'], ['mech', 'blue', 31, '試作機']],
+  long: [['sleek', 'steel', 13, '細身'], ['woodstock', 'wood', 20, '木製'], ['brass', 'brass', 21, '真鍮配管']],
+  shot: [['cannon', 'olive', 19, '大砲'], ['twinTube', 'gray', 18, '二つ口'], ['woodchunk', 'wood', 17, '猟師']],
+  twin: [['twinTube', 'purple', 37, '双子'], ['winged', 'teal', 32, '翼付き'], ['organic', 'green', 26, '蔦巻き']],
+  rail: [['mech', 'blue', 32, '試作機'], ['crystal', 'purple', 37, '結晶'], ['tank', 'gray', 31, '電池背負い']],
+  smg: [['chunky', 'teal', 26, 'ずんぐり'], ['sleek', 'gray', 20, '細身'], ['mech', 'olive', 21, '軍用']],
+  frost: [['crystal', 'blue', 32, '氷結晶'], ['tank', 'blue', 32, '冷蔵タンク'], ['winged', 'blue', 37, '雪の翼']],
+  gas: [['tank', 'green', 26, '毒タンク'], ['organic', 'green', 20, '胞子'], ['brass', 'brass', 25, '配管']],
+  grenade: [['cannon', 'olive', 18, '大砲'], ['tank', 'gray', 19, '背負い'], ['chunky', 'red', 20, 'ずんぐり']],
+  boomer: [['limbs', 'wood', 20, '弓形'], ['winged', 'brass', 21, '翼付き'], ['organic', 'teal', 26, '蔦巻き']],
+  chain: [['crystal', 'purple', 21, '雷結晶'], ['brass', 'brass', 21, 'コイル'], ['mech', 'purple', 32, '試作機']],
+  laser: [['sleek', 'gray', 32, '細身'], ['crystal', 'blue', 32, '結晶'], ['mech', 'teal', 32, '試作機']],
+  sniper: [['sleek', 'gray', 17, '細身'], ['woodstock', 'wood', 13, '木製'], ['mech', 'gray', 17, '軍用']],
+  gravity: [['ring', 'purple', 37, '輪っか'], ['tank', 'purple', 36, '背負い'], ['organic', 'purple', 26, '触手']],
+  drill: [['cannon', 'brass', 20, '大砲'], ['brass', 'brass', 14, '配管'], ['mech', 'olive', 20, '工事用']],
+  turret: [['boxLegs', 'teal', 42, '箱型'], ['tank', 'gray', 42, '背負い'], ['mech', 'teal', 32, '試作機']],
+  timer: [['bombBody', 'gray', 18, '爆弾型'], ['brass', 'brass', 20, '時計仕掛け'], ['chunky', 'red', 21, 'ずんぐり']],
+};
+function lookOf(g) { const L = GUN_LOOKS[barrelKind(g)] || GUN_LOOKS.short; return L[((g.look || 0) % L.length + L.length) % L.length]; }
 const SB_ICON = { spread: 'pellet', pierce: 'pierce', blast: 'bomb', homing: 'homing' };
 const sbIcon = o => o.shape ? SB_ICON[o.shape] : 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[o.elem];
 function sbCompat(g, it) { return !it.shape || SBULLET[it.shape].guns.includes(barrelKind(g)) || (g.parts.stock && g.parts.stock.kind === 'adapter'); } // アダプター付きは形の弾を全部使える
@@ -820,8 +842,8 @@ function randSBullet(rng, floor) { // 形の弾は3階から（序盤は属性�
   if (floor >= 3 && rng.chance(0.5)) return itemOf('sbullet', { shape: rng.pick(Object.keys(SBULLET)) });
   return itemOf('sbullet', rng.pick(['fire', 'ice', 'shock', 'toxic']));
 }
-function mkGun(parts) { const g = { uid: UID++, parts: Object.assign({ barrel: null, mag: null, sight: null, core: null, stock: null }, parts), ammo: 0, trait: null, xp: 0, lv: 0, evo: [], special: null }; g.ammo = gunStats(g).mag; return g; }
-function gunKey(g) { return SLOTS.map(s => g.parts[s] ? g.parts[s].kind : '-').join('.') + '|' + (g.trait || '') + '|' + Math.max(0, ...SLOTS.map(s => g.parts[s] ? g.parts[s].tier : 0)); }
+function mkGun(parts) { const g = { uid: UID++, parts: Object.assign({ barrel: null, mag: null, sight: null, core: null, stock: null }, parts), ammo: 0, trait: null, xp: 0, lv: 0, evo: [], special: null, look: 0 }; g.look = (g.uid * 2654435761 >>> 8) % 3; g.ammo = gunStats(g).mag; return g; }
+function gunKey(g) { return SLOTS.map(s => g.parts[s] ? g.parts[s].kind : '-').join('.') + '|' + (g.trait || '') + '|' + (g.look || 0) + '|' + Math.max(0, ...SLOTS.map(s => g.parts[s] ? g.parts[s].tier : 0)); }
 function gunStats(g) {
   const st = { dmg: 3, spd: 2, rng: 7, mag: 6, rel: 2, crit: 5, pat: 'single', elem: 'none', pierce: 0, knock: 0, stance: 0, thermal: 0, bounce: 0, homing: 0, blast: 0, lob: 0, chain: 0, gas: 0, pull: 0, boom: 0, drill: 0, timer: 0, freeze: 0 };
   const p = g.parts;
@@ -873,6 +895,7 @@ function randGun(rng, zone, floor, opt = {}) {
   const ck = floor >= 3 ? wpick(rng, zone.cores) : 'none'; if (ck !== 'none' && rng.chance(0.55)) parts.core = mkPart('core', ck, tierFor(rng, floor));
   if (floor >= 4 && rng.chance(0.1)) parts.stock = mkPart('stock', wpick(rng, { light: 2, wood: 2, impact: 1, adapter: floor >= 5 ? 1 : 0 }), tierFor(rng, floor));
   const g = mkGun(parts);
+  g.look = rng.int(0, 2); // 見た目デザインは銃ごとにランダム（分類とは別）
   // 名前付きは深い階・強い敵・宝箱に寄せる（序盤は出ない）
   const namedP = (floor <= 2 ? 0 : floor <= 5 ? 0.08 : floor <= 9 ? 0.18 : 0.3) + (opt.strong ? 0.2 : 0) + (opt.chest ? 0.25 : 0);
   if (rng.chance(namedP)) {
@@ -1838,65 +1861,132 @@ function buildLight() {
 }
 function isRoomWall(M, x, y, rid) { const r = M.rooms[rid]; return x >= r.x - 1 && x <= r.x + r.w && y >= r.y - 1 && y <= r.y + r.h; }
 
-// ---- 銃の横向きドット絵（パーツで見た目が変わる） ----
+// ---- 銃の横向きドット絵：本体＋銃口セットの固有デザイン（分類は銃種、見た目は縛られない） ----
 const gunCache = {};
 function gun2D(g) {
   const k = gunKey(g); if (gunCache[k]) return gunCache[k];
   const c = mkCanvas(44, 24), x = c.x, O = (X, Y, col, w = 1, h = 1) => px(x, X + 2, Y + 2, col, w, h);
-  const P = g.parts, el = P.core ? P.core.kind : 'none';
-  // ストック
+  const P = g.parts, el = P.core ? P.core.kind : 'none', bk = P.barrel ? P.barrel.kind : 'short';
+  const [arch, pal, acc] = lookOf(g);
+  const sh = l => rc(pal, l), DK = sh(1), MD = sh(2), LT = sh(3), HI = sh(4);
+  const circ = (cx, cy, r, col) => { for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) if (xx * xx + yy * yy <= r * r + r * 0.4) O(cx + xx, cy + yy, col); };
+  const ring = (cx, cy, r, col, w2 = 1) => { for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) { const d = Math.hypot(xx, yy); if (d <= r && d > r - w2 - 0.4) O(cx + xx, cy + yy, col); } };
+  const tri = (x0, y0, x1, y1, x2, y2, col) => { // 三角形（翼・棘・結晶）
+    const minx = Math.min(x0, x1, x2), maxx = Math.max(x0, x1, x2), miny = Math.min(y0, y1, y2), maxy = Math.max(y0, y1, y2);
+    const s = (ax, ay, bx, by, px2, py2) => (px2 - bx) * (ay - by) - (ax - bx) * (py2 - by);
+    for (let yy = miny; yy <= maxy; yy++) for (let xx = minx; xx <= maxx; xx++) {
+      const d1 = s(x0, y0, x1, y1, xx, yy), d2 = s(x1, y1, x2, y2, xx, yy), d3 = s(x2, y2, x0, y0, xx, yy);
+      if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) O(xx, yy, col);
+    }
+  };
+  const grip = (gx, gy, col = DK) => { for (let r = 0; r < 6; r++) O(gx - (r > 2 ? 1 : 0) - (r > 4 ? 1 : 0), gy + r, r < 2 ? col : 10, 4, 1); O(gx + 4, gy, DK, 3, 1); O(gx + 6, gy + 1, DK, 1, 1); };
+  // ストック（パーツ）：本体の後ろに付いた物として分かる程度に
   const sk = P.stock ? P.stock.kind : null;
-  if (sk === 'wood') { O(2, 7, 11, 10, 5); O(2, 7, 12, 10, 1); O(2, 11, 10, 10, 1); O(1, 7, 2, 1, 5); }
-  else if (sk === 'light') { O(3, 7, 4, 9, 1); O(3, 11, 4, 9, 1); O(3, 7, 4, 1, 5); O(4, 8, 2, 1, 3); }
-  else if (sk === 'impact') { O(2, 6, 3, 10, 6); O(2, 6, 4, 10, 1); O(1, 6, 17, 2, 6); O(1, 6, 18, 1, 1); }
-  else if (sk === 'adapter') { O(2, 7, 36, 10, 5); O(2, 7, 37, 10, 1); O(4, 9, 20, 3, 2); O(1, 7, 2, 1, 5); }
-  else { O(9, 8, 3, 3, 3); }
-  // 本体
-  O(12, 6, 3, 15, 6); O(12, 6, 5, 15, 1); O(12, 11, 2, 15, 1); O(13, 8, 2, 8, 1);
-  // グリップと用心金
-  for (let r = 0; r < 5; r++) O(14 - (r > 1 ? 1 : 0), 12 + r, r < 2 ? 2 : 10, 4, 1);
-  O(18, 12, 2, 3, 1); O(20, 13, 2, 1, 1);
-  // 銃身
-  const bk = P.barrel ? P.barrel.kind : 'short';
-  if (bk === 'short') { O(27, 7, 4, 7, 3); O(27, 7, 6, 7, 1); O(33, 6, 2, 1, 1); }
-  else if (bk === 'long') { O(27, 7, 4, 13, 2); O(27, 7, 6, 13, 1); O(38, 5, 3, 1, 2); O(30, 9, 2, 6, 1); }
-  else if (bk === 'shot') { O(27, 6, 4, 9, 2); O(27, 9, 4, 9, 2); O(27, 6, 6, 9, 1); O(27, 9, 5, 9, 1); O(30, 8, 2, 2, 1); O(35, 6, 1, 1, 5); }
-  else if (bk === 'twin') { O(27, 6, 4, 8, 2); O(27, 9, 4, 8, 2); O(27, 6, 6, 8, 1); O(27, 9, 6, 8, 1); }
-  else if (bk === 'rail') { O(27, 7, 3, 13, 3); O(27, 7, 5, 13, 1); for (let i = 28; i < 40; i += 3) O(i, 8, 31, 1, 1); O(39, 7, 32, 1, 3); }
-  else { const bd = PART.barrel[bk] || {}, col = bd.col || 6, len = bd.len || 8;
-    O(27, 7, 4, len, 3); O(27, 7, col, len, 1); O(27, 9, col, Math.max(2, len - 2), 1); O(26 + len, 6, col, 2, 5);
-    if (bk === 'smg') { O(29, 10, 2, 2, 3); O(33, 10, 2, 2, 2); }
-    else if (bk === 'frost') { O(30, 5, 32, 1, 2); O(34, 5, 32, 1, 2); O(32, 10, 30, 3, 1); }
-    else if (bk === 'gas') { O(28, 5, 25, 6, 2); O(30, 4, 26, 2, 1); }
-    else if (bk === 'grenade') { O(27, 6, 24, 8, 5); O(34, 7, 1, 2, 3); }
-    else if (bk === 'boomer') { O(31, 5, 20, 4, 1); O(34, 6, 20, 1, 3); O(31, 10, 20, 4, 1); }
-    else if (bk === 'chain') { for (let i = 28; i < 37; i += 2) O(i, i % 4 ? 5 : 10, 21, 1, 1); }
-    else if (bk === 'laser') { O(28, 8, 32, 10, 1); O(37, 6, 31, 1, 5); }
-    else if (bk === 'sniper') { O(30, 5, 2, 6, 2); O(35, 6, 17, 1, 1); }
-    else if (bk === 'gravity') { O(29, 5, 36, 6, 1); O(29, 10, 36, 6, 1); O(34, 6, 37, 1, 4); }
-    else if (bk === 'drill') { O(34, 6, 14, 2, 5); O(36, 7, 13, 2, 3); O(38, 8, 20, 2, 1); }
-    else if (bk === 'turret') { O(28, 10, 42, 5, 2); O(29, 12, 2, 1, 3); O(32, 12, 2, 1, 3); }
-    else if (bk === 'timer') { O(29, 5, 18, 5, 2); O(31, 4, 20, 1, 1); }
-  }
-  // マガジン
-  const mk = P.mag ? P.mag.kind : 'small';
-  if (mk === 'small') { O(19, 12, 4, 4, 5); O(19, 12, 5, 1, 5); }
-  else if (mk === 'big') { O(19, 12, 4, 4, 6); O(20, 18, 4, 4, 2); O(19, 12, 5, 1, 6); }
-  else if (mk === 'drum') { for (let yy = -4; yy <= 4; yy++) for (let xx = -4; xx <= 4; xx++) if (xx * xx + yy * yy <= 17) O(21 + xx, 15 + yy, (xx * xx + yy * yy <= 3) ? 2 : (yy < -1 ? 5 : 4)); }
-  else if (mk === 'quick') { O(19, 12, 4, 4, 4); O(19, 16, 20, 4, 1); O(19, 12, 5, 1, 4); }
-  // サイト
+  if (sk === 'wood') { O(0, 7, 11, 9, 5); O(0, 7, 12, 9, 1); O(0, 11, 10, 9, 1); }
+  else if (sk === 'light') { O(1, 6, 4, 8, 1); O(1, 11, 4, 8, 1); O(1, 6, 4, 1, 6); }
+  else if (sk === 'impact') { O(0, 6, 3, 9, 6); O(0, 6, 17, 2, 6); O(0, 6, 18, 1, 2); }
+  else if (sk === 'adapter') { O(0, 7, 36, 9, 5); O(0, 7, 37, 9, 1); O(2, 9, 20, 3, 2); }
+
+  // ===== 本体デザイン（形が主役。銃口の開始位置 mx を返す） =====
+  let mx = 26;
+  if (arch === 'chunky') { // ずんぐりした箱型
+    O(9, 5, MD, 18, 8); O(9, 5, HI, 18, 2); O(9, 11, DK, 18, 2); O(11, 7, DK, 6, 3); O(12, 8, acc, 4, 1);
+    O(22, 4, DK, 5, 1); O(9, 4, DK, 3, 1); grip(13, 13);
+  } else if (arch === 'revolver') { // 回転式：大きな円筒が主役
+    O(10, 6, MD, 17, 3); O(10, 6, HI, 17, 1); circ(19, 10, 5, MD); circ(19, 10, 3, DK); O(19, 10, acc);
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; O(19 + Math.round(Math.cos(a) * 4), 10 + Math.round(Math.sin(a) * 4), HI); }
+    O(8, 7, DK, 3, 4); grip(12, 12);
+  } else if (arch === 'mech') { // 試作機：角ばった装甲板と光るスリット
+    O(10, 6, MD, 16, 6); O(10, 6, HI, 16, 1); tri(10, 6, 16, 2, 20, 6, MD); tri(12, 12, 18, 16, 24, 12, DK);
+    O(13, 8, acc, 8, 1); O(13, 10, acc, 5, 1); O(24, 4, DK, 1, 3); O(24, 3, acc); O(8, 8, DK, 3, 3); grip(14, 13, MD);
+  } else if (arch === 'sleek') { // 細身：長く薄い
+    O(6, 8, MD, 22, 3); O(6, 8, HI, 22, 1); O(6, 10, DK, 22, 1); tri(6, 8, 6, 13, 14, 11, DK); O(16, 7, acc, 6, 1); grip(15, 11); mx = 28;
+  } else if (arch === 'woodstock') { // 木製：大きな木の銃床
+    tri(2, 6, 16, 8, 16, 12, 11); tri(2, 6, 2, 13, 16, 12, 10); O(3, 8, 12, 10, 1);
+    O(14, 6, MD, 13, 4); O(14, 6, HI, 13, 1); O(18, 8, acc, 4, 1); grip(15, 10, 11);
+  } else if (arch === 'woodchunk') { // 猟師の：太い木と鉄
+    O(4, 6, 11, 12, 7); O(4, 6, 12, 12, 2); O(4, 11, 10, 12, 2); O(14, 5, MD, 13, 5); O(14, 5, HI, 13, 1); O(20, 8, acc, 3, 1); grip(13, 13, 11);
+  } else if (arch === 'brass') { // 真鍮配管：パイプと圧力計
+    O(9, 7, MD, 18, 4); O(9, 7, HI, 18, 1); O(11, 4, LT, 12, 2); O(11, 4, DK, 2, 4); O(21, 4, DK, 2, 4);
+    circ(16, 4, 2, 14); O(16, 4, 17); O(13, 12, LT, 9, 2); O(13, 12, DK, 2, 3); grip(12, 12);
+  } else if (arch === 'cannon') { // 大砲：巨大な機関部と輪
+    O(8, 4, MD, 19, 9); O(8, 4, HI, 19, 2); O(8, 11, DK, 19, 2);
+    for (const rx of [12, 18, 24]) O(rx, 3, DK, 2, 11);
+    O(14, 7, acc, 4, 3); O(15, 8, 21); grip(12, 13);
+  } else if (arch === 'twinTube') { // 二つ口：平行な2本の筒
+    O(11, 4, MD, 16, 3); O(11, 4, HI, 16, 1); O(11, 10, MD, 16, 3); O(11, 10, HI, 16, 1);
+    O(13, 7, DK, 9, 3); O(16, 8, acc, 3, 1); O(8, 6, DK, 4, 6); grip(14, 13);
+  } else if (arch === 'winged') { // 翼付き：上下に大きな翼
+    tri(18, 7, 6, 0, 10, 7, MD); tri(18, 7, 8, 2, 12, 7, acc);
+    tri(18, 11, 7, 18, 11, 11, DK);
+    O(10, 6, MD, 17, 6); O(10, 6, HI, 17, 1); O(15, 8, acc, 5, 2); grip(13, 12);
+  } else if (arch === 'organic') { // 蔦・触手：丸い体と巻きつく蔓
+    circ(17, 9, 6, MD); circ(15, 7, 3, LT); O(10, 7, MD, 17, 4); O(10, 7, HI, 17, 1);
+    for (let i = 0; i < 8; i++) O(11 + i * 2, 5 + Math.round(Math.sin(i * 1.4) * 2), 24);
+    tri(12, 4, 9, 0, 15, 3, 25); tri(22, 13, 26, 17, 19, 14, 24); O(17, 9, acc, 2, 2); grip(13, 13, 23);
+  } else if (arch === 'crystal') { // 結晶：大きな結晶が突き出る
+    O(10, 8, DK, 17, 5); O(10, 8, MD, 17, 1);
+    tri(15, 8, 18, 0, 21, 8, acc); tri(15, 8, 18, 0, 18, 8, HI);
+    tri(11, 8, 12, 3, 15, 8, LT); tri(21, 8, 24, 4, 25, 8, LT);
+    O(17, 10, acc, 3, 2); grip(13, 13);
+  } else if (arch === 'tank') { // タンク背負い：大きな円筒とホース
+    O(5, 2, MD, 15, 6); O(5, 2, HI, 15, 2); O(5, 6, DK, 15, 2); O(8, 2, DK, 2, 6); O(16, 2, DK, 2, 6); O(11, 4, acc, 3, 2);
+    for (let i = 0; i < 5; i++) O(20 + i, 5 + i, DK);
+    O(11, 9, MD, 16, 4); O(11, 9, HI, 16, 1); grip(14, 13);
+  } else if (arch === 'limbs') { // 弓形：上下の弓の腕
+    O(11, 7, MD, 14, 4); O(11, 7, HI, 14, 1); O(15, 8, acc, 4, 2);
+    for (let i = 0; i <= 6; i++) { const yy = Math.round(Math.sin(i / 6 * Math.PI / 2) * 7); O(24 + Math.round(i * 0.8), 7 - yy, 11); O(24 + Math.round(i * 0.8), 11 + yy, 11); }
+    O(29, 0, acc); O(29, 18, acc); grip(13, 11); mx = 25;
+  } else if (arch === 'ring') { // 輪っか：大きな輪が主役
+    O(9, 7, MD, 15, 5); O(9, 7, HI, 15, 1); O(13, 9, acc, 5, 1); grip(12, 12);
+    ring(32, 9, 7, MD, 2); ring(32, 9, 7, HI, 1); O(32, 9, acc, 2, 2); mx = 24;
+  } else if (arch === 'boxLegs') { // 箱型：箱と脚
+    O(10, 4, MD, 17, 9); O(10, 4, HI, 17, 2); O(13, 7, DK, 8, 4); O(15, 8, acc, 4, 2);
+    O(12, 13, DK, 2, 5); O(23, 13, DK, 2, 5); O(11, 18, DK, 4, 1); O(22, 18, DK, 4, 1);
+  } else if (arch === 'bombBody') { // 爆弾型：丸い球体と導火線
+    circ(18, 9, 7, MD); circ(15, 6, 3, LT); O(17, 1, DK, 3, 2); O(19, 0, 20); O(20, 1, 21);
+    O(15, 8, acc, 5, 2); grip(12, 14);
+  } else { O(12, 6, MD, 15, 6); grip(14, 12); }
+
+  // ===== 銃口：分類で決まる大きな形（デザインで撃ち方が読める） =====
+  const MC = MD, MH = HI;
+  if (bk === 'short') { O(mx, 7, MC, 6, 4); O(mx, 7, MH, 6, 1); O(mx + 5, 6, DK, 1, 2); O(mx + 6, 8, acc, 1, 2); }
+  else if (bk === 'long') { O(mx, 7, MC, 12, 2); O(mx, 7, MH, 12, 1); O(mx + 10, 6, DK, 3, 4); O(mx + 12, 7, acc, 1, 2); }
+  else if (bk === 'shot') { O(mx, 5, MC, 9, 3); O(mx, 10, MC, 9, 3); O(mx, 5, MH, 9, 1); O(mx, 10, MH, 9, 1); O(mx + 8, 5, DK, 2, 8); O(mx + 9, 6, acc); O(mx + 9, 11, acc); }
+  else if (bk === 'twin') { O(mx, 5, MC, 9, 2); O(mx, 11, MC, 9, 2); O(mx, 5, MH, 9, 1); O(mx, 11, MH, 9, 1); O(mx + 8, 5, acc, 2, 2); O(mx + 8, 11, acc, 2, 2); }
+  else if (bk === 'rail') { O(mx, 6, DK, 12, 1); O(mx, 11, DK, 12, 1); for (let i = 0; i < 4; i++) O(mx + 1 + i * 3, 6, acc, 2, 6); O(mx + 11, 7, 32, 2, 4); }
+  else if (bk === 'smg') { O(mx, 6, MC, 8, 5); O(mx, 6, MH, 8, 1); for (let i = 0; i < 3; i++) O(mx + 2 + i * 2, 8, DK, 1, 2); O(mx + 8, 7, acc, 2, 3); }
+  else if (bk === 'frost') { tri(mx, 5, mx + 11, 9, mx, 13, 31); tri(mx, 5, mx + 11, 9, mx + 4, 9, 32); O(mx + 2, 3, 32, 1, 3); O(mx + 5, 13, 31, 1, 3); }
+  else if (bk === 'gas') { O(mx, 6, MC, 7, 6); circ(mx + 8, 9, 3, 25); O(mx + 8, 9, 26); O(mx + 3, 4, 25, 3, 2); }
+  else if (bk === 'grenade') { O(mx, 5, MC, 9, 8); O(mx, 5, MH, 9, 1); O(mx + 7, 6, DK, 3, 6); O(mx + 8, 8, acc, 1, 2); }
+  else if (bk === 'boomer') { tri(mx, 8, mx + 10, 3, mx + 11, 7, acc); tri(mx, 10, mx + 10, 15, mx + 11, 11, acc); O(mx, 8, MC, 7, 2); }
+  else if (bk === 'chain') { O(mx, 8, MC, 8, 2); for (let i = 0; i < 3; i++) ring(mx + 2 + i * 3, 9, 3, 21, 1); O(mx + 9, 6, 21, 1, 2); O(mx + 9, 11, 21, 1, 2); }
+  else if (bk === 'laser') { O(mx, 8, MC, 9, 2); tri(mx + 9, 5, mx + 13, 9, mx + 9, 13, 31); O(mx + 10, 8, 32, 2, 2); }
+  else if (bk === 'sniper') { O(mx, 7, MC, 12, 2); O(mx, 7, MH, 12, 1); O(mx + 9, 5, DK, 4, 6); O(mx + 12, 8, 17, 1, 2); O(mx + 4, 9, DK, 1, 4); }
+  else if (bk === 'gravity') { if (arch !== 'ring') { ring(mx + 5, 9, 5, MC, 2); O(mx + 5, 9, acc, 2, 2); } }
+  else if (bk === 'drill') { tri(mx, 4, mx + 13, 9, mx, 14, LT); for (let i = 0; i < 4; i++) O(mx + 2 + i * 3, 6 + (i % 2) * 4, DK, 2, 2); O(mx + 11, 8, 20, 2, 2); }
+  else if (bk === 'turret') { O(mx, 7, MC, 7, 4); O(mx + 6, 8, acc, 2, 2); O(mx + 2, 11, DK, 2, 5); O(mx + 1, 16, DK, 4, 1); }
+  else if (bk === 'timer') { O(mx, 6, MC, 6, 6); circ(mx + 8, 9, 3, DK); O(mx + 8, 9, 18); O(mx + 8, 6, 20); }
+  else { O(mx, 7, MC, 8, 3); O(mx, 7, MH, 8, 1); }
+
+  // ===== パーツ（付けた物が分かる程度に） =====
+  const mk2 = P.mag ? P.mag.kind : 'small';
+  if (mk2 === 'small') { O(20, 12, 4, 4, 5); O(20, 12, 5, 1, 5); }
+  else if (mk2 === 'big') { O(20, 12, 4, 4, 6); O(21, 18, 4, 4, 2); O(20, 12, 5, 1, 6); }
+  else if (mk2 === 'drum') { circ(22, 15, 4, 4); circ(22, 15, 2, 2); O(22, 15, 5); }
+  else if (mk2 === 'quick') { O(20, 12, 4, 4, 4); O(20, 16, 20, 4, 1); }
   const sg = P.sight ? P.sight.kind : null;
-  if (sg === 'dot') { O(17, 3, 2, 5, 3); O(18, 4, 33, 3, 1); O(19, 4, 17, 1, 1); O(19, 5, 2, 1, 1); }
-  else if (sg === 'scope') { O(14, 2, 2, 12, 3); O(14, 2, 4, 12, 1); O(14, 2, 31, 1, 3); O(25, 2, 31, 1, 3); O(18, 5, 2, 3, 1); }
-  else if (sg === 'thermal') { O(16, 1, 2, 7, 5); O(17, 2, 24, 5, 3); O(18, 3, 26, 1, 1); }
-  // 属性コア
+  if (sg === 'dot') { O(16, 1, 2, 6, 4); O(18, 2, 17, 2, 2); }
+  else if (sg === 'scope') { O(13, 1, 2, 13, 3); O(13, 1, 31, 1, 3); O(25, 1, 31, 1, 3); O(18, 4, 2, 3, 2); }
+  else if (sg === 'thermal') { O(15, 0, 2, 8, 5); O(16, 1, 24, 6, 3); O(18, 2, 26, 2, 1); }
   const [c0, c1] = ELEM_COL[el];
-  if (el === 'none') { O(23, 7, 4, 3, 3); O(24, 8, 5, 1, 1); }
-  else { O(23, 7, c0, 3, 3); O(24, 8, c1, 1, 1); O(23, 7, c1, 1, 1); }
-  // 色付き（青・紫・橙）は本体に色の帯、名前付きは金の印
+  if (el !== 'none') { circ(24, 9, 2, c0); O(24, 9, c1); O(23, 8, c1); }
+  // レアリティと名前付きは見た目にも出る（色・光・装飾）
   const tier = Math.max(0, ...SLOTS.map(s => P[s] ? P[s].tier : 0));
-  if (tier >= 2) { const tc = TIER_COL[tier]; O(12, 10, tc, 15, 1); O(27, 9, tc, 7, 1); }
-  if (g.trait) { O(15, 7, 20, 2, 2); O(15, 7, 21, 1, 1); }
+  if (tier >= 2) { const tc = TIER_COL[tier]; O(11, 12, tc, 5, 1); O(19, 12, tc, 5, 1); O(11, 5, tc, 3, 1); O(24, 5, tc, 3, 1); }
+  if (tier >= 3) { const tc = TIER_COL[tier]; tri(12, 5, 14, 1, 16, 5, tc); tri(20, 5, 22, 1, 24, 5, tc); O(17, 6, tc, 3, 2); }
+  if (tier >= 4) { O(10, 4, 20, 17, 1); O(10, 13, 20, 17, 1); O(18, 8, 21, 3, 3); O(28, 3, 21); O(32, 14, 21); O(8, 2, 21); }
+  if (g.trait) { O(15, 7, 20, 3, 3); O(16, 6, 21, 1, 5); O(14, 8, 21, 5, 1); }
   // 輪郭
   const id = x.getImageData(0, 0, 44, 24), D = id.data, A = new Uint8Array(44 * 24); for (let i = 0; i < A.length; i++) A[i] = D[i * 4 + 3];
   for (let yy = 0; yy < 24; yy++) for (let xx = 0; xx < 44; xx++) { if (A[yy * 44 + xx]) continue; const n = (xx > 0 && A[yy * 44 + xx - 1]) || (xx < 43 && A[yy * 44 + xx + 1]) || (yy > 0 && A[(yy - 1) * 44 + xx]) || (yy < 23 && A[(yy + 1) * 44 + xx]); if (n) { const p = (yy * 44 + xx) * 4; D[p] = RGB[INK][0]; D[p + 1] = RGB[INK][1]; D[p + 2] = RGB[INK][2]; D[p + 3] = 255; } }
@@ -2438,6 +2528,8 @@ function drawMarkers(e, idle) {
       drawIconO(ctx, 'sparkle', X + 7, top - 3, TIER_COL[gt]);
     }
     if (gun(e).trait) drawIconO(ctx, 'sparkle', X + 7, top + 4, 20);
+    // 持っている銃そのものを頭上に小さく出す（何を持っているか盤面で分かる）
+    ctx.drawImage(gun2D(gun(e)), X - 11, top - 13, 22, 12);
   }
   // 役割・中ボス／ボス・導火線・溜めの印（予兆は頭上にも出す）
   if (e.team === 'e' && D.aware === 2) {
@@ -3459,6 +3551,7 @@ const EX_PART = {
 const EX_PAT = { single: 'まっすぐ1発', spread: '3方向に散る', twin: '2発同時', burst: '同じ向きに3発連射', turret: '前に砲を設置' };
 const elIc = el => 'el' + ({ none: 'None', fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[el];
 const exGunName = g => EX_BARREL[g.parts.barrel ? g.parts.barrel.kind : 'short'].gun;
+const exGunTitle = g => lookOf(g)[3] + 'の' + exGunName(g); // 見た目の名前＋分類（例：氷結晶の凍結散弾銃）
 const sbName = o => o.shape ? SBULLET[o.shape].name : EX_ELEM[o.elem].name + 'の属性弾';
 const sbGuns = o => o.shape ? SBULLET[o.shape].guns.map(k => EX_BARREL[k].gun).join('・') : 'どの銃でも';
 const exPartName = p => EX_PART[p.slot][p.kind].name;
@@ -3524,8 +3617,8 @@ const exClone = g => JSON.parse(JSON.stringify(g));
 // ---- 銃の本体（名前・撃ち方・性能・属性・特殊） ----
 function exGunBody(g, base, opt = {}) {
   const st = exStats(g), el = EX_ELEM[st.elem], t = gunTier(g);
-  const title = g.trait ? `『${TRAITS[g.trait].name}』` : exGunName(g);
-  let h = `<div class="hd">${exImg(gun2D(g), TOUCH ? 2 : 3)}<div><b>${title}</b> ${t ? exStars(t) : ''}<div class="sub">${g.trait ? exGunName(g) + '・' : ''}${exIc(el.ic)} ${el.name}・${EX_BARREL[g.parts.barrel ? g.parts.barrel.kind : 'short'].how}</div></div></div>`;
+  const title = g.trait ? `『${TRAITS[g.trait].name}』` : exGunTitle(g);
+  let h = `<div class="hd">${exImg(gun2D(g), TOUCH ? 2 : 3)}<div><b>${title}</b> ${t ? exStars(t) : ''}<div class="sub">${exGunName(g)}・${exIc(el.ic)} ${el.name}・${EX_BARREL[g.parts.barrel ? g.parts.barrel.kind : 'short'].how}</div></div></div>`;
   if (g.trait) h += `<div class="ln" style="font-size:1.2em"><b>${TRAITS[g.trait].line}</b></div>`;
   for (const sk of st.syn || []) h += `<div class="ln y"><b>相乗効果「${SYNERGIES[sk].name}」</b>：${SYNERGIES[sk].line.split('：')[1]}</div>`;
   if ((g.evo || []).length) h += `<div class="ln">${g.evo.map(k => `<b>${EVOS[k].name}</b>`).join('・')} に進化済み</div>`;
@@ -3556,7 +3649,7 @@ function exOwnGunTip() {
 function exEnemyTip(e) {
   const g = gun(e), st = gunStats(g), D = e.disp, el = EX_ELEM[st.elem];
   const hit = Math.max(1, Math.round(st.dmg * S.enemyDmgMul));
-  let h = `<div class="hd">${exImg(miniPortrait(e.type), TOUCH ? 2 : 3)}${exImg(gun2D(g), 2)}<div><b>敵の${exGunName(g)}</b><div class="sub">${exIc('heart')} 体力 ${Math.max(0, D.hp)}/${e.maxhp}</div></div></div>`;
+  let h = `<div class="hd">${exImg(miniPortrait(e.type), TOUCH ? 2 : 3)}${exImg(gun2D(g), 2)}<div><b>敵の${exGunTitle(g)}</b><div class="sub">${exIc('heart')} 体力 ${Math.max(0, D.hp)}/${e.maxhp}</div></div></div>`;
   const state = D.reload > 0 ? `<span class="c">${exIc('reload')} リロード中：あと ${D.reload} 手番は撃ってこない</span>`
     : D.aim >= 0 ? `<span class="r">橙の線で狙っている：線の上にいると次の手番に撃たれる</span>`
     : D.aware === 2 ? `<span class="r">${exIc('alert')} 気づいている：射線に入ると狙ってくる</span>`
@@ -3802,7 +3895,7 @@ function evoFrame() {
   const key = g.uid + '|' + g.lv;
   if (EVO_EL.dataset.k !== key) {
     EVO_EL.dataset.k = key;
-    const name = g.trait ? `『${TRAITS[g.trait].name}』` : exGunName(g);
+    const name = g.trait ? `『${TRAITS[g.trait].name}』` : exGunTitle(g);
     EVO_EL.innerHTML = `<div class="hd"><b>${name} が育った</b><span class="sub">進化先を選ぶ（${TOUCH ? 'タップ' : '1 / 2 キー'}）</span></div>` +
       evoChoices(g).map((k, i) => `<button data-evo="${k}"><b>${i + 1}. ${EVOS[k].name}</b><span>${EVOS[k].line}</span></button>`).join('');
     EVO_EL.querySelectorAll('button').forEach(b => b.addEventListener('click', () => chooseEvo(b.dataset.evo)));
@@ -4599,25 +4692,26 @@ function openLineup() { G.prevPhase = G.phase; G.phase = 'lineup'; G.lineMode = 
 function closeLineup() { G.phase = 'play'; if (lineupEl) lineupEl.style.display = 'none'; }
 function openGunLineup() { G.prevPhase = G.phase; G.phase = 'lineup'; G.lineMode = 'guns'; G.linePage = 0; if (devEl && devEl.classList.contains('on')) toggleDev(); }
 function lineupLayout() {
-  if (G.lineMode === 'guns') { const EW = 150, EH = 62, cols = Math.max(1, Math.floor((VW - 8) / EW)), rows = Math.max(1, Math.floor((VH - 24) / EH)); return { EW, EH, cols, rows, per: cols * rows, pages: Math.ceil(Object.keys(PART.barrel).length / (cols * rows)) }; }
+  if (G.lineMode === 'guns') { const EW = 118, EH = 46, cols = Math.max(1, Math.floor((VW - 8) / EW)), rows = Math.max(1, Math.floor((VH - 24) / EH)); const total = Object.keys(PART.barrel).reduce((a, k) => a + GUN_LOOKS[k].length, 0); return { EW, EH, cols, rows, per: cols * rows, pages: Math.ceil(total / (cols * rows)), total }; }
   const LW = TOUCH ? 52 : 36, EW = LW + LINEUP_DIRS.length * 24 + 4, EH = 40, cols = Math.max(1, Math.floor((VW - 8) / EW)), rows = Math.max(1, Math.floor((VH - 20) / EH));
   return { LW, EW, EH, cols, rows, per: cols * rows, pages: Math.ceil(LINEUP.length / (cols * rows)) };
 }
 function drawGunLineup() {
   const L = lineupLayout(), kinds = Object.keys(PART.barrel); G.linePage = Math.min(G.linePage || 0, L.pages - 1);
   ctx.fillStyle = PALHEX[INK]; ctx.fillRect(0, 0, VW, VH);
-  const labels = [];
-  kinds.slice(G.linePage * L.per, (G.linePage + 1) * L.per).forEach((k, n) => {
+  const labels = [], all = [];
+  for (const k of kinds) GUN_LOOKS[k].forEach((lk, li) => all.push([k, li]));
+  all.slice(G.linePage * L.per, (G.linePage + 1) * L.per).forEach(([k, li], n) => {
     const col = n % L.cols, row = (n / L.cols) | 0, ex = 6 + col * L.EW, ey = 8 + row * L.EH;
-    const g = mkGun({ barrel: mkPart('barrel', k, 2), mag: mkPart('mag', 'small') });
+    const g = mkGun({ barrel: mkPart('barrel', k, 2), mag: mkPart('mag', 'small') }); g.look = li;
     plate(ex, ey, L.EW - 6, L.EH - 6, 2);
-    ctx.drawImage(gun2D(g), ex + 8, ey + 1, 88, 48);
-    labels.push([EX_BARREL[k].gun + '：' + EX_BARREL[k].how, ex + 4, ey + 49]);
+    ctx.drawImage(gun2D(g), ex + 12, ey - 4, 88, 48);
+    labels.push([exGunTitle(g) + '：' + EX_BARREL[k].how, ex + 4, ey + 33]);
   });
   if (!lineupEl) { lineupEl = document.createElement('div'); lineupEl.id = 'lineup'; document.body.appendChild(lineupEl); }
   const r = cv.getBoundingClientRect(), kk = r.width / VW;
   let h = labels.map(([t, x, y]) => `<span style="left:${(r.left + x * kk) | 0}px;top:${(r.top + y * kk) | 0}px">${t}</span>`).join('');
-  h += `<span style="left:${(r.left + 4 * kk) | 0}px;top:${(r.bottom - 22) | 0}px">全銃種見本 ${kinds.length}種 ${G.linePage + 1}/${L.pages}　${TOUCH ? 'タップで次' : (L.pages > 1 ? '←→で次 / ' : '') + 'Esc で戻る'}</span>`;
+  h += `<span style="left:${(r.left + 4 * kk) | 0}px;top:${(r.bottom - 22) | 0}px">全銃デザイン見本 ${kinds.length}分類・${L.total}デザイン ${G.linePage + 1}/${L.pages}　${TOUCH ? 'タップで次' : (L.pages > 1 ? '←→で次 / ' : '') + 'Esc で戻る'}</span>`;
   if (lineupEl.dataset.h !== h) { lineupEl.innerHTML = h; lineupEl.dataset.h = h; }
   lineupEl.style.display = 'block';
 }
