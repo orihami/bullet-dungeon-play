@@ -218,6 +218,7 @@ const ICON_SRC = {
   pellet: ['y.y', '.y.', 'y.y'],
   twin: ['yy.', '...', 'yy.'],
   pierce: ['y.y.y', 'yyyyy', 'y.y.y'],
+  homing: ['..y..', '.y.y.', 'y...y', '.y.y.', '..y..'],
   knock: ['..w..', '.ww..', 'wwwww', '.ww..', '..w..'],
   scope: ['.lll.', 'l.r.l', 'lrrrl', 'l.r.l', '.lll.'],
   lob: ['.ggg.', 'g...g', 'g...g', '.....', 'll.ll'],
@@ -791,6 +792,21 @@ const EVOS = {
   elemUp: { name: '濃い属性', line: '属性が濃くなる（無属性なら火になる）。威力+1' },
 };
 const EVO_XP = [5, 12, 25];
+// ===== 特殊弾：銃の種類（銃身）ごとに使える弾が違う。属性弾はどの銃でも使える =====
+const SBULLET = {
+  spread: { name: '散弾', line: '次の3発、両隣の向きにも散って飛ぶ', guns: ['short', 'shot', 'twin'] },
+  pierce: { name: '貫通弾', line: '次の3発、敵を2体まで突き抜けて威力+1', guns: ['short', 'long', 'rail'] },
+  blast: { name: '爆発弾', line: '次の3発、当たると周りも巻き込んで威力+1', guns: ['shot', 'twin', 'rail'] },
+  homing: { name: '追尾弾', line: '次の3発、敵のほうへ曲がって追う', guns: ['long', 'twin'] },
+};
+const barrelKind = g => g.parts.barrel ? g.parts.barrel.kind : 'short';
+const SB_ICON = { spread: 'pellet', pierce: 'pierce', blast: 'bomb', homing: 'homing' };
+const sbIcon = o => o.shape ? SB_ICON[o.shape] : 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[o.elem];
+function sbCompat(g, it) { return !it.shape || SBULLET[it.shape].guns.includes(barrelKind(g)); }
+function randSBullet(rng, floor) { // 形の弾は3階から（序盤は属性弾だけ）
+  if (floor >= 3 && rng.chance(0.5)) return itemOf('sbullet', { shape: rng.pick(Object.keys(SBULLET)) });
+  return itemOf('sbullet', rng.pick(['fire', 'ice', 'shock', 'toxic']));
+}
 function mkGun(parts) { const g = { uid: UID++, parts: Object.assign({ barrel: null, mag: null, sight: null, core: null, stock: null }, parts), ammo: 0, trait: null, xp: 0, lv: 0, evo: [], special: null }; g.ammo = gunStats(g).mag; return g; }
 function gunKey(g) { return SLOTS.map(s => g.parts[s] ? g.parts[s].kind : '-').join('.') + '|' + (g.trait || '') + '|' + Math.max(0, ...SLOTS.map(s => g.parts[s] ? g.parts[s].tier : 0)); }
 function gunStats(g) {
@@ -851,7 +867,7 @@ function itemOf(kind, o) {
   else if (kind === 'part') { it.part = o; const d = PART[o.slot][o.kind]; it.w = d.w; it.h = d.h; }
   else if (kind === 'ammo') { it.n = o; it.w = 1; it.h = 1; }
   else if (kind === 'heal' || kind === 'food') { it.w = 1; it.h = 1; it.n = 1; }
-  else if (kind === 'sbullet') { it.elem = o; it.w = 1; it.h = 1; it.n = 3; } // 属性弾：ここぞで撃つ消費アイテム
+  else if (kind === 'sbullet') { if (o && o.shape) { it.shape = o.shape; it.elem = 'none'; } else { it.elem = o; it.shape = null; } it.w = 1; it.h = 1; it.n = 3; } // 特殊弾：ここぞで撃つ消費アイテム
   return it;
 }
 function itemW(it) { return it.rot ? it.h : it.w; }
@@ -1112,7 +1128,7 @@ d.down = true; d.hp = 0; d.x = -99; d.y = -99;
       const gi = itemOf('gun', good); gi.hidden = true; contPlace(e.cont, gi);
       const am = itemOf('ammo', 18); am.hidden = true; contPlace(e.cont, am);
       const fd = itemOf(rng.chance(0.5)?'food':'heal'); fd.hidden = true; contPlace(e.cont, fd);
-      if (f >= 2 && rng.chance(0.6)) { const sb = itemOf('sbullet', rng.pick(['fire','ice','shock','toxic'])); sb.hidden = true; contPlace(e.cont, sb); }
+      if (f >= 2 && rng.chance(0.6)) { const sb = randSBullet(rng, f); sb.hidden = true; contPlace(e.cont, sb); }
       e.disp.dead = true; G.ents.push(e); placed = true; }
   }
   G.floorTurns = 0;
@@ -1213,18 +1229,21 @@ function fire(e) {
   if (g.trait === 'wallFriend') { const M2 = G.M; let nearWall = false; for (const [dx, dy] of DIRS) { const nx = e.x + dx, ny = e.y + dy; if (opaque(M2, nx, ny) || M2.cover[ny * M2.w + nx] >= 0) nearWall = true; } if (nearWall) dmg += 3; }
   if (finale) dmg *= 2;
   // 属性弾：込めてあれば次の発射がその属性になる（ここぞで撃つ）
-  let elem = st.elem, special = false;
-  if (e === G.player && g.special && g.special.left > 0) { elem = g.special.elem; special = true; dmg += 2; g.special.left--; if (!g.special.left) g.special = null; }
+  let elem = st.elem, special = false, shape = null;
+  if (e === G.player && g.special && g.special.left > 0) { special = true; shape = g.special.shape || null;
+    if (shape) { if (shape === 'pierce' || shape === 'blast') dmg += 1; } else { elem = g.special.elem; dmg += 2; }
+    g.special.left--; if (!g.special.left) g.special = null; }
   if (e.shotMul) { dmg = Math.round(dmg * e.shotMul); e.shotMul = 0; } // 狙撃の一撃など
   if (e.team === 'e') dmg = Math.max(1, Math.round(dmg * S.enemyDmgMul));
   if (crit) dmg = Math.ceil(dmg * 1.8);
   const mk = (dd, off) => ({ id: BID++, x: e.x, y: e.y, dir: dd, spd: st.spd, left: st.rng, dmg, crit, elem, team: e.team, owner: e.id, gun: g, trait: g.trait, syn: st.syn, special,
-    pierce: st.pierce, knock: st.knock, bounce: st.bounce + (g.trait === 'bounceKing' ? 1 : 0), homing: st.homing, blast: finale ? 1 : st.blast, lob: elem === 'toxic', kind: g.parts.barrel.kind, off, alive: true, tier: g.parts.core ? g.parts.core.tier : 1 });
+    pierce: st.pierce + (shape === 'pierce' ? 2 : 0), knock: st.knock, bounce: st.bounce + (g.trait === 'bounceKing' ? 1 : 0), homing: st.homing || (shape === 'homing' ? 1 : 0), blast: (finale || shape === 'blast') ? 1 : st.blast, lob: elem === 'toxic', kind: g.parts.barrel.kind, off, alive: true, tier: g.parts.core ? g.parts.core.tier : 1 });
   const out = [];
   if (st.pat === 'spread') { out.push(mk((d + 7) % 8, -2), mk((d + 7) % 8, 2), mk(d, 0), mk((d + 1) % 8, -2), mk((d + 1) % 8, 2)); g.ammo--; }
   else if (st.pat === 'twin') { out.push(mk(d, -2)); g.ammo--; if (g.ammo > 0 || S.infAmmo) { out.push(mk(d, 2)); if (!S.infAmmo) g.ammo--; } }
   else { out.push(mk(d, 0)); g.ammo--; }
   for (let i = 0; i < (st.extra || 0); i++) out.push(mk(d, i % 2 ? 3 : -3)); // 進化「増える弾」
+  if (shape === 'spread') out.push(mk((d + 7) % 8, -2), mk((d + 1) % 8, 2)); // 散弾：両隣にも散る
   if (g.trait === 'satellite') { // 守りの弾：周りに残る（最大3つ、数手番で消える）
     const M2 = G.M;
     for (const dd of [(d + 2) % 8, (d + 6) % 8, (d + 4) % 8]) {
@@ -1368,12 +1387,12 @@ function kill(t, o = {}) {
   if (g && (t.boss || t.midboss || (t.maxhp >= 14 ? rng.chance(0.7) : rng.chance(0.22)))) { const gi = itemOf('gun', g); gi.hidden = true; contPlace(c, gi); }
   if (t.boss || t.midboss) { // 山場の報酬：回復と属性弾も
     const hh = itemOf(rng.chance(0.5) ? 'heal' : 'food'); hh.hidden = true; contPlace(c, hh);
-    const sb = itemOf('sbullet', rng.pick(['fire', 'ice', 'shock', 'toxic'])); sb.hidden = true; contPlace(c, sb);
+    const sb = randSBullet(rng, G.floor); sb.hidden = true; contPlace(c, sb);
   }
   const ammo = (g ? g.ammo : 0) + t.res; if (ammo > 0 && rng.chance(0.8)) { const a = itemOf('ammo', Math.min(60, ammo)); a.hidden = true; contPlace(c, a); }
   if (rng.chance(0.22)) { const hh = itemOf(rng.chance(0.5)?'heal':'food'); hh.hidden = true; contPlace(c, hh); }
   if (rng.chance(0.07)) { const slot = rng.pick(['sight', 'stock', 'core', 'mag']), kinds = Object.keys(PART[slot]); const pi = itemOf('part', mkPart(slot, rng.pick(kinds), tierFor(rng, G.floor))); pi.hidden = true; contPlace(c, pi); }
-  if (G.floor >= 2 && rng.chance(0.1)) { const sb = itemOf('sbullet', rng.pick(['fire','ice','shock','toxic'])); sb.hidden = true; contPlace(c, sb); }
+  if (G.floor >= 2 && rng.chance(0.1)) { const sb = randSBullet(rng, G.floor); sb.hidden = true; contPlace(c, sb); }
 }
 
 // ---- 危険マス ----
@@ -1456,9 +1475,10 @@ function playerAct(a) {
     case 'special': { // 属性弾を込める（手番を使わない）
       const g2 = gun(p);
       if (g2.special) { ev({ t: 'deny', id: p.id, why: 'special' }); return false; }
-      const sb = G.inv.items.find(i => i.kind === 'sbullet');
-      if (!sb) { ev({ t: 'deny', id: p.id, why: 'special' }); return false; }
-      g2.special = { elem: sb.elem, left: sb.n }; contRemove(G.inv, sb);
+      const sb = G.inv.items.find(i => i.kind === 'sbullet' && sbCompat(g2, i));
+      if (!sb) { const ng = G.inv.items.find(i => i.kind === 'sbullet');
+        ev({ t: 'deny', id: p.id, why: ng ? 'sbcompat' : 'special', sb: ng ? { shape: ng.shape, elem: ng.elem } : null, barrel: barrelKind(g2) }); return false; }
+      g2.special = { elem: sb.elem, shape: sb.shape || null, left: sb.n }; contRemove(G.inv, sb);
       if (window.SFX) SFX.play('equip');
       return false;
     }
@@ -1972,7 +1992,7 @@ function evStart(e) {
     case 'frozen': D.frzT = NOW; if (aud) sfx('frozen'); break;
     case 'bash': D.dir = e.dir; D.bashT = NOW; if (aud) sfx('bash'); break;
     case 'bump': D.bumpT = NOW; D.bumpDir = e.dir; sfx('bump'); break;
-    case 'deny': G.denyT = NOW; G.denyWhy = e.why; sfx(e.why === 'empty' ? 'empty' : 'deny'); break;
+    case 'deny': G.denyT = NOW; G.denyWhy = e.why; if (e.why === 'sbcompat') G.toast = { sb: e.sb, barrel: e.barrel, until: NOW + 2600 }; sfx(e.why === 'empty' ? 'empty' : 'deny'); break;
     case 'heal': D.hp = e.hp; sfx('heal'); spawn(12, D.x * TS + 8, D.y * TS + 8, 4, { c: [26, 25, 21], sp: 12, vz: 30, g: -30, life: 600 }); break;
     case 'stairs': G.fadeT = NOW; G.player.disp.stairsT = NOW; sfx('stairs'); break;
     case 'gameover': sfx('gameover'); break;
@@ -2702,7 +2722,7 @@ function drawGunPanel(T) {
     if (((NOW / 300) | 0) % 2) drawKey(ctx, 'R', x0 + 108, y0 + 4, true);
   } else drawKey(ctx, 'R', x0 + 108, y0 + 4);
   if (G.denyT && NOW - G.denyT < 300) rect(ctx, x0, y0, w, h, 17);
-  if (g.special) { drawIcon(ctx, 'bullet', x0 + 20, y0 + 28); drawIcon(ctx, 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[g.special.elem], x0 + 25, y0 + 28); text(ctx, g.special.left, x0 + 32, y0 + 29, 20); }
+  if (g.special) { drawIcon(ctx, 'bullet', x0 + 20, y0 + 28); drawIcon(ctx, sbIcon(g.special), x0 + 25, y0 + 28); text(ctx, g.special.left, x0 + 32, y0 + 29, 20); }
   if (g.lv < EVO_XP.length) { const need = EVO_XP[g.lv], prev = g.lv ? EVO_XP[g.lv - 1] : 0; px(ctx, x0 + 2, y0 + h - 3, 2, 40, 2); px(ctx, x0 + 2, y0 + h - 3, 20, Math.round(clamp((g.xp - prev) / (need - prev), 0, 1) * 40), 2); }
   // 持ち替え
   if (p.guns.length > 1) {
@@ -2772,7 +2792,7 @@ function drawItem(it, x, y, opt = {}) {
   if (it.kind === 'ammo') { drawIcon(ctx, 'bullet', x + 3, y + 3); drawIcon(ctx, 'bullet', x + 7, y + 2); text(ctx, it.n, x + w - textW(String(it.n)) - 1, y + h - 6, 8, INK); }
   if (it.kind === 'heal') { ctx.drawImage(icon('heal'), x + 4, y + 3, 8, 10); }
   if (it.kind === 'food') { ctx.drawImage(icon('food'), x + 1, y + 1, 14, 14); }
-  if (it.kind === 'sbullet') { drawIcon(ctx, 'bullet', x + 2, y + 2); drawIcon(ctx, 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[it.elem], x + 7, y + 2); text(ctx, it.n, x + w - textW(String(it.n)) - 1, y + h - 6, 8, INK); }
+  if (it.kind === 'sbullet') { drawIcon(ctx, 'bullet', x + 2, y + 2); drawIcon(ctx, sbIcon(it), x + 7, y + 2); text(ctx, it.n, x + w - textW(String(it.n)) - 1, y + h - 6, 8, INK); }
   if (it.kind === 'part') { drawIcon(ctx, SLOT_ICON[it.part.slot], x + 2, y + h - 6, 6); if (it.part.slot === 'core') drawIcon(ctx, 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[it.part.kind], x + w - 6, y + 2); }
   if (tier > 1) for (let i = 0; i < tier; i++) drawIcon(ctx,'sparkle',x+w-7-i*6,y+h-7,TIER_COL[tier]);
   if (it.kind === 'gun' && it.gun.parts.core) drawIcon(ctx, 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[it.gun.parts.core.kind], x + 2, y + 2);
@@ -2912,7 +2932,7 @@ function drawItemInfo(it, x, y, w) {
   } else if (it.kind === 'ammo') { drawIcon(ctx, 'ammoBox', x + 6, y + 10); text(ctx, it.n, x + 14, y + 10, 8); }
   else if (it.kind === 'heal') { drawIcon(ctx, 'heal', x + 6, y + 10); drawIcon(ctx, 'heart', x + 14, y + 10); text(ctx, '+10', x + 23, y + 10, 25); }
   else if (it.kind === 'food') { drawIcon(ctx, 'food', x + 6, y + 10); text(ctx, '+50', x + 15, y + 10, 25); }
-  else if (it.kind === 'sbullet') { drawIcon(ctx, 'bullet', x + 6, y + 10); drawIcon(ctx, 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[it.elem], x + 12, y + 10); text(ctx, 'x' + it.n, x + 20, y + 10, 8); }
+  else if (it.kind === 'sbullet') { drawIcon(ctx, 'bullet', x + 6, y + 10); drawIcon(ctx, sbIcon(it), x + 12, y + 10); text(ctx, 'x' + it.n, x + 20, y + 10, 8); }
 }
 // 狭い画面用：性能を3列×2段に
 function drawItemInfoC(it, x, y, w) {
@@ -2925,7 +2945,7 @@ function drawItemInfoC(it, x, y, w) {
   } else if (it.kind === 'ammo') { drawIcon(ctx, 'ammoBox', x + 6, y + 14); text(ctx, it.n, x + 14, y + 14, 8); }
   else if (it.kind === 'heal') { drawIcon(ctx, 'heal', x + 6, y + 14); drawIcon(ctx, 'heart', x + 14, y + 14); text(ctx, '+10', x + 23, y + 14, 25); }
   else if (it.kind === 'food') { drawIcon(ctx, 'food', x + 6, y + 14); text(ctx, '+50', x + 15, y + 14, 25); }
-  else if (it.kind === 'sbullet') { drawIcon(ctx, 'bullet', x + 6, y + 14); drawIcon(ctx, 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[it.elem], x + 12, y + 14); text(ctx, 'x' + it.n, x + 20, y + 14, 8); }
+  else if (it.kind === 'sbullet') { drawIcon(ctx, 'bullet', x + 6, y + 14); drawIcon(ctx, sbIcon(it), x + 12, y + 14); text(ctx, 'x' + it.n, x + 20, y + 14, 8); }
 }
 function statGrid(st, x, y, base) {
   const items = [['dmg', 'dmg'], ['spd', 'spd'], ['rng', 'rng'], ['mag', 'mag'], ['relt', 'rel'], ['crit', 'crit']].filter(([ic,k])=>statUnlocked(k));
@@ -3166,7 +3186,7 @@ function equipGun(it) { getFx(it);
 function useItem(it) {
   if (it.kind === 'heal') { const p = G.player; if (p.hp >= p.maxhp) return failShake(); contRemove(G.inv, it); p.hp = Math.min(p.maxhp, p.hp + 10); p.disp.hp = p.hp; spawn(10, p.x * TS + 8, p.y * TS + 8, 4, { c: [26, 25], sp: 12, vz: 30, g: -30, life: 500 }); return true; }
   if (it.kind === 'food') { contRemove(G.inv,it); G.hunger=Math.min(100,(G.hunger??100)+50); if(window.SFX)SFX.play('heal'); return true; }
-  if (it.kind === 'sbullet') { const g2 = gun(G.player); if (g2.special) return failShake(); g2.special = { elem: it.elem, left: it.n }; contRemove(G.inv, it); if (window.SFX) SFX.play('equip'); return true; }
+  if (it.kind === 'sbullet') { const g2 = gun(G.player); if (g2.special) return failShake(); if (!sbCompat(g2, it)) { G.toast = { sb: { shape: it.shape, elem: it.elem }, barrel: barrelKind(g2), until: NOW + 2600 }; return failShake(); } g2.special = { elem: it.elem, shape: it.shape || null, left: it.n }; contRemove(G.inv, it); if (window.SFX) SFX.play('equip'); return true; }
   if (it.kind === 'part') return equipPart(it);
   if (it.kind === 'gun') return equipGun(it);
   return false;
@@ -3346,6 +3366,8 @@ const EX_PART = {
 const EX_PAT = { single: 'まっすぐ1発', spread: '3方向に散る', twin: '2発同時' };
 const elIc = el => 'el' + ({ none: 'None', fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[el];
 const exGunName = g => EX_BARREL[g.parts.barrel ? g.parts.barrel.kind : 'short'].gun;
+const sbName = o => o.shape ? SBULLET[o.shape].name : EX_ELEM[o.elem].name + 'の属性弾';
+const sbGuns = o => o.shape ? SBULLET[o.shape].guns.map(k => EX_BARREL[k].gun).join('・') : 'どの銃でも';
 const exPartName = p => EX_PART[p.slot][p.kind].name;
 
 // ---- 絵を札に入れる（ドットのまま拡大） ----
@@ -3418,7 +3440,7 @@ const exKeyPC = (k) => `<kbd>${k}</kbd>`;
 function exOwnGunTip() {
   const p = G.player, g = gun(p), st = gunStats(g), ammo = Math.max(0, g.ammo), res = S.infAmmo ? '∞' : reserve();
   let h = exGunBody(g, null, { parts: true });
-  if (g.special) h += `<div class="ln y">${exIc(elIc(g.special.elem))} <b>${EX_ELEM[g.special.elem].name}の属性弾</b>を込めている：あと${g.special.left}発が${EX_ELEM[g.special.elem].name}属性・威力+2</div>`;
+  if (g.special) h += `<div class="ln y">${exIc(sbIcon(g.special))} <b>${sbName(g.special)}</b>を込めている：あと${g.special.left}発。${g.special.shape ? SBULLET[g.special.shape].line : EX_ELEM[g.special.elem].name + '属性・威力+2'}</div>`;
   h += `<div class="sec">弾とリロード</div><ul>`;
   h += `<li>${exIc('bullet')} 残弾 <b>${ammo}/${st.mag}</b>：銃に入っている弾。1回撃つと1発減る${st.pat === 'twin' ? '（二連は2発）' : ''}</li>`;
   h += `<li>${exIc('ammoBox')} 予備 <b>${res}</b>：リュックの弾。リロードでここから込める（0だと込められない）</li>`;
@@ -3472,7 +3494,9 @@ function exItemTip(it, from) {
     return h;
   }
   if (it.kind === 'ammo') return `<div class="hd">${exIc('ammoBox')}<b>予備の弾 ${it.n}発</b></div><div class="ln">リュックに入れておくと、リロードのときここから銃へ込める。どの銃でも使える</div>`;
-  if (it.kind === 'sbullet') return `<div class="hd">${exIc('bullet')}${exIc(elIc(it.elem))}<b>${EX_ELEM[it.elem].name}の属性弾 ×${it.n}</b></div><div class="ln" style="font-size:1.2em"><b>込めると、次の${it.n}発が${EX_ELEM[it.elem].name}属性になって威力+2</b></div><div class="ln">弱点の敵にここぞで撃つための弾。持ち数は合計12発まで。${TOUCH ? '弾のボタン' : exKeyPC('G')}でいまの銃に込める（手番を使わない）</div>`;
+  if (it.kind === 'sbullet') { const cur = gun(G.player), ok = sbCompat(cur, it);
+    const eff = it.shape ? SBULLET[it.shape].line : `込めると、次の${it.n}発が${EX_ELEM[it.elem].name}属性になって威力+2`;
+    return `<div class="hd">${exIc('bullet')}${exIc(sbIcon(it))}<b>${sbName(it)} ×${it.n}</b></div><div class="ln" style="font-size:1.2em"><b>${eff}</b></div><div class="ln">${ok ? `使える銃：${sbGuns(it)}` : `<b>いまの銃（${exGunName(cur)}）には使えない。</b>使えるのは${sbGuns(it)}`}。持ち数は合計12発まで。${TOUCH ? '弾のボタン' : exKeyPC('G')}でいまの銃に込める（手番を使わない）</div>`; }
   if (it.kind === 'heal') return `<div class="hd">${exIc('heal')}<b>回復薬</b></div><div class="ln">${exIc('heart')} 体力を10回復。${TOUCH ? '回復ボタン' : exKeyPC('X')}で使うと1手番${inLoot ? '' : '（カスタム画面で使えば手番を使わない）'}</div>`;
   if (it.kind === 'food') return `<div class="hd">${exIc('food')}<b>食料</b></div><div class="ln">${exIc('food')} 満腹度が50回復する。満腹度は歩くと減り、0になると体力が削れていく。${TOUCH ? 'カスタム画面で選んで食べるボタン' : exKeyPC('B')}で食べると1手番${inLoot ? '' : '（カスタム画面で食べれば手番を使わない）'}</div>`;
   return '';
@@ -3502,7 +3526,7 @@ function exGuide() {
   h += `<section><h3>★＝レア度（枠の色と点の数）</h3><div class="ln">` + [1, 2, 3, 4].map(t => `<span class="tier" style="border-color:${tc(t)}">${exStars(t)}</span>`).join(' ') + `</div><div class="w">★が多いほど同じパーツでも数値が上がる（上のスロットの表のとおり）。深い階ほど★の多い物が出る</div></section>`;
   h += `<section><h3>特殊な効果</h3>${exList([[exIc('pellet'), '散弾：3方向に飛ぶ'], [exIc('twin'), '二連：2発同時'], [exIc('pierce'), '貫通：敵を突き抜ける（レール銃身）'], [exIc('knock'), 'ノックバック：敵を1マス押す（衝撃ストック）'], [exIc('eye'), '熱源：壁の向こうの敵が見える（熱源サイト）'], [exIc('stance'), '構え：その場で向きだけ変える状態。木のストックで威力アップ'], [exIc('lob'), '山なり：遮蔽物を飛び越える（毒）']])}</section>`;
   h += `<section><h3>弾とリロード</h3>${exList([[exIc('bullet'), '残弾＝銃に入っている弾。撃つと減る'], [exIc('ammoBox'), '予備＝リュックの弾。リロードでここから込める'], [exIc('reload'), 'リロード＝決まった手番数で込め終わる。その間は撃てない（歩ける）。弾切れで撃つと自動で始まる']])}</section>`;
-  h += `<section><h3>名前付きの銃・相乗効果・成長</h3>${exList([[exIc('sparkle', 20), '名前付きの銃：固有の癖と名前を持つ。深い階・強い敵・宝箱で出る。敵が持っている時点から光って見える'], [exIc('swap'), '相乗効果：パーツの組み合わせで化ける（例：跳弾＋衝撃ストック＝跳ねるたび爆発）。成立すると説明札に名前が出る'], [exIc('up'), '銃の成長：その銃で倒すと育ち、節目で進化先を2択から選べる。乗り換えるか育て続けるかは判断'], [exIc('bullet'), '属性弾：込めると次の数発がその属性・威力+2。弱点の敵にここぞで。合計12発まで'], [exIc('magnify'), 'あさり：中身は伏せたまま、色（レア度）だけ先に見える。青・紫・橙は心が踊るやつ']])}</section>`;
+  h += `<section><h3>名前付きの銃・相乗効果・成長</h3>${exList([[exIc('sparkle', 20), '名前付きの銃：固有の癖と名前を持つ。深い階・強い敵・宝箱で出る。敵が持っている時点から光って見える'], [exIc('swap'), '相乗効果：パーツの組み合わせで化ける（例：跳弾＋衝撃ストック＝跳ねるたび爆発）。成立すると説明札に名前が出る'], [exIc('up'), '銃の成長：その銃で倒すと育ち、節目で進化先を2択から選べる。乗り換えるか育て続けるかは判断'], [exIc('bullet'), '特殊弾：属性弾はどの銃でも使える。散弾・貫通弾・爆発弾・追尾弾は使える銃が決まっている（合わない銃には込められない）。合計12発まで'], [exIc('magnify'), 'あさり：中身は伏せたまま、色（レア度）だけ先に見える。青・紫・橙は心が踊るやつ']])}</section>`;
   h += `<section><h3>操作と手番</h3>${exList([[exIc('hand'), 'あさる：体の上か隣で1手番。中で物を移すのは手番を使わない'], [exIc('swap'), '付け替え：カスタム画面で。手番を使わない。外れたパーツはリュックへ'], [exIc('down'), '外す：サイト・属性コア・ストックだけ。リュックへ戻る'], [exIc('strip'), '剥ぐ：銃をばらしてパーツと弾にする（銃には戻せない）'], [exIc('down'), '地面に置く：枠の外へドラッグして離す（スマホは選んで↓ボタンでも）。同じ場所に重ならず隣の空いたマスへ散らばり、拾い直せる。捨てる操作はない']])}</section>`;
   return h + '</div>';
 }
@@ -3571,6 +3595,7 @@ function exFrame() {
     if (G.helpPage === 2 && G.rGuide) gd = exGuide();
     else if (G.rGuideBtn) { hint = '銃とパーツの説明'; ha = G.rGuideBtn; hmode = TOUCH ? 'above' : 'above'; }
   }
+  if (G.toast && NOW < G.toast.until && G.rGun) { hint = `<b>${sbName(G.toast.sb)}は${EX_BARREL[G.toast.barrel].gun}には使えない。</b>使えるのは${sbGuns(G.toast.sb)}`; ha = G.rGun; hmode = 'above'; }
   exShow(EX.el, tip && ta ? tip : '', ta, tmode, 'html');
   exShow(EX.hint, hint && ha ? hint : '', ha, hmode, 'hhtml');
   exShow(EX.guide, gd || '', G.rGuide, 'box', 'ghtml');
@@ -4141,9 +4166,9 @@ function drawTouchControls(T) {
     const [x, y] = at(A.ctx), blink = ((NOW / 400) | 0) % 2;
     tbtn(x, y, B, B, onStairs ? (X, Y) => ctx.drawImage(icon('stairsUp'), X + 4, Y + 4, 12, 12) : 'hand', () => playerAct({ t: onStairs ? 'stairs' : 'loot' }), { z: 2, hl: blink ? 20 : 0, col: onStairs ? undefined : 8, name: 'ctx' });
   }
-  const sb = G.inv.items.find(i => i.kind === 'sbullet');
-  if (sb || g.special) { const [x, y] = at(A.special); const el2 = g.special ? g.special.elem : sb.elem;
-    tbtn(x, y, B, B, (X, Y) => { drawIcon(ctx, 'bullet', X + 3, Y + 4); drawIcon(ctx, 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[el2], X + 9, Y + 4); if (g.special) text(ctx, g.special.left, X + 13, Y + 12, 20); }, () => playerAct({ t: 'special' }), { z: 1, hl: g.special ? 20 : 0, name: 'special' }); }
+  const sb = G.inv.items.find(i => i.kind === 'sbullet' && sbCompat(g, i)) || G.inv.items.find(i => i.kind === 'sbullet');
+  if (sb || g.special) { const [x, y] = at(A.special); const so = g.special || sb;
+    tbtn(x, y, B, B, (X, Y) => { drawIcon(ctx, 'bullet', X + 3, Y + 4); drawIcon(ctx, sbIcon(so), X + 9, Y + 4); if (g.special) text(ctx, g.special.left, X + 13, Y + 12, 20); }, () => playerAct({ t: 'special' }), { z: 1, hl: g.special ? 20 : 0, name: 'special' }); }
   const heals = G.inv.items.filter(i => i.kind === 'heal').length;
   if (heals && p.hp < p.maxhp) { const [x, y] = at(A.heal); tbtn(x, y, B, B, 'heal', () => playerAct({ t: 'heal' }), { z: 2, hl: p.hp <= p.maxhp / 3 && ((NOW / 400) | 0) % 2 ? 25 : 0 }); }
   // 押しっぱなしの作戦の切り替えなどの押下表示
