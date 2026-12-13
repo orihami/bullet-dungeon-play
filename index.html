@@ -1093,10 +1093,10 @@ function drawFloorTile(ctx, zone, x0, y0, hall, rng, gx, gy) {
   }
 }
 const WALLSTYLE = {
-  home: { top: 13, topEdge: 12, face: [12, 11], trim: 10, base: 9 },
-  office: { top: 7, topEdge: 6, face: [5, 4], trim: 29, base: 28 },
-  parking: { top: 6, topEdge: 5, face: [5, 4], trim: 20, base: 1 },
-  yankee: { top: 4, topEdge: 3, face: [16, 15], trim: 3, base: 1 },
+  home: { top: 13, topEdge: 12, topMain: 12, face: [12, 11], trim: 10, base: 9 },
+  office: { top: 7, topEdge: 6, topMain: 6, face: [5, 4], trim: 29, base: 28 },
+  parking: { top: 6, topEdge: 5, topMain: 5, face: [5, 4], trim: 20, base: 1 },
+  yankee: { top: 5, topEdge: 4, topMain: 4, face: [16, 15], trim: 3, base: 1 },
 };
 // 側面の模様（外周のスライスに置く）
 function wallFaceColor(zone, x, z, H) {
@@ -1108,38 +1108,42 @@ function wallFaceColor(zone, x, z, H) {
   if (zone.key === 'yankee') { const row = z >> 1, off = row % 2 ? 4 : 0; if ((z & 1) === 0 && z > 0) return s.face[1]; return ((x + off) % 8 === 0) ? s.face[1] : s.face[0]; }
   return s.face[0];
 }
-// 壁タイル：16x16 の水平断面を H 層積む。mask は四方の「壁でない」ビット（N1 E2 S4 W8）、
-// adj は四方の「床」ビット（N1 E2 S4 W8）。天面の明るさは床との位置関係で決める：
-// 奥の壁（南に床）は明るい天面＋側面、手前の壁（北に床）は暗い天面＋明るい縁だけ、
-// 横の壁は床に近い側だけ中間の明るさ。全面が同じ明るさだと分厚い塊に見えてしまうため。
+// 壁タイル：固定形の固体ブロック。天面（16x16）を H ドット持ち上げ、
+// 南に床がある時だけ手前側の側面（下 H ドット）を描く。形・模様・色は
+// そのマスの地形だけで決まり、プレイヤーの位置では一切変わらない。
+// 切り落としや位置依存の変形はしない（帯や棒が浮いて見える原因だった）。
 const wallCache = {};
 function wallSprite(zone, H, mask, adj = 15) {
   const k = zone.key + H + '|' + mask + '|' + adj; if (wallCache[k]) return wallCache[k];
-  const st = WALLSTYLE[zone.key], cv = mkCanvas(16, 16 + H - 1);
-  const back = !!(adj & 4), front = !!(adj & 1) && !back, sideE = !!(adj & 2), sideW = !!(adj & 8);
-  for (let z = 0; z < H; z++) {
-    const oy = H - 1 - z, top = z === H - 1;
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-      let c;
-      if (top) {
-        c = st.base; // 影になった天面（壁の厚みとして読める暗さ）
-        if (((x * 5 + y * 3) % 23) === 0) c = st.face[1]; // 影の中の質感
-        if (back && y >= 7) c = st.top; // 奥の壁：側面の上の天面だけ明るい
-        else if (front && y >= 12) c = y === 12 ? st.top : st.face[0]; // 手前の壁：低い縁だけ明るい
-        else if (!back && !front && ((sideE && x >= 9) || (sideW && x <= 6))) c = st.topEdge; // 横の壁：床側だけ
-        if (back && y === 7) c = st.topEdge;
-        if (!back && !front && ((sideE && x === 9) || (sideW && x === 6))) c = st.top;
-        const edgeN = (mask & 1) && y === 0, edgeS = (mask & 4) && y === 15, edgeE = (mask & 2) && x === 15, edgeW = (mask & 8) && x === 0;
-        if (edgeN || edgeE || edgeW) c = INK; else if (edgeS && back) c = st.topEdge;
-      } else {
-        if (y !== 15 || !(back || front)) continue; // 側面は南から見える壁だけ
-        c = wallFaceColor(zone, x, z, H);
-        if (((mask & 8) && x === 0) || ((mask & 2) && x === 15)) c = INK;
-      }
-      px(cv.x, x, y + oy, c);
-    }
+  const st = WALLSTYLE[zone.key], cv = mkCanvas(16, 16 + H);
+  const main = st.topMain ?? st.topEdge;
+  // 天面：全面ソリッド。模様は固定の細い目地だけ
+  px(cv.x, 0, 0, main, 16, 16);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    let c = null;
+    if (y % 8 === 7) c = st.face[1];                       // 横目地
+    else if (((x + ((y >> 3) & 1) * 4) % 8) === 7) c = st.face[1]; // 縦目地（段でずらす）
+    if (c !== null) px(cv.x, x, y, c);
   }
-  if (mask & 4) px(cv.x, 0, 15 + H - 1, INK, 16, 1);
+  px(cv.x, 0, 0, st.top, 16, 1);                            // 天面の上縁ハイライト
+  if (mask & 1) px(cv.x, 0, 0, INK, 16, 1);                 // 北が壁でない：輪郭
+  if (mask & 8) px(cv.x, 0, 0, INK, 1, 16);
+  if (mask & 2) px(cv.x, 15, 0, INK, 1, 16);
+  if (adj & 4) {
+    // 手前側の側面（南に床がある壁だけ）。天面との境に暗い線
+    px(cv.x, 0, 15, INK, 16, 1);
+    for (let z = 0; z < H; z++) for (let x = 0; x < 16; x++) {
+      let c = wallFaceColor(zone, x, H - 1 - z, H);
+      if (((mask & 8) && x === 0) || ((mask & 2) && x === 15)) c = INK;
+      px(cv.x, x, 16 + z, c);
+    }
+    px(cv.x, 0, 15 + H, INK, 16, 1);                        // 足元の輪郭
+  } else {
+    // 南も壁（または未探索）：下の壁の天面に続く暗めの面で埋める（隙間を作らない）
+    px(cv.x, 0, 16, st.face[1], 16, H);
+    if (mask & 8) px(cv.x, 0, 16, INK, 1, H);
+    if (mask & 2) px(cv.x, 15, 16, INK, 1, H);
+  }
   return wallCache[k] = cv;
 }
 
@@ -2245,7 +2249,7 @@ function evEnd(e) {
           const W = WALLSTYLE[G.M.zone.key];
           spawn(6, X - DIRS[b.dir][0] * 6, Y - DIRS[b.dir][1] * 6, 5, { c: [W.face[0], W.top, 8], sp: 40, vz: 30, g: 200, life: 260 });
           const wx = s.wx ?? s.tx, wy = s.wy ?? s.ty;
-          if (DIRS[b.dir][1] < 0 && G.M.t[(wy + 1) * G.M.w + wx] === T_FLOOR) { const k = wy * G.M.w + wx; if (!wallHoles.has(k)) wallHoles.set(k, []); wallHoles.get(k).push([3 + ((Math.random() * 10) | 0), 1 + ((Math.random() * (S.wallH - 3)) | 0)]); }
+          if (DIRS[b.dir][1] < 0 && G.M.t[(wy + 1) * G.M.w + wx] === T_FLOOR) { const k = wy * G.M.w + wx; if (!wallHoles.has(k)) wallHoles.set(k, []); wallHoles.get(k).push([3 + ((Math.random() * 10) | 0), 1 + ((Math.random() * 3) | 0)]); }
           hitFX(X - DIRS[b.dir][0] * 7, Y - DIRS[b.dir][1] * 7, b.elem === 'none' ? 'none' : b.elem, false);
           if (visible(s.tx, s.ty)) sfx('wall', { elem: b.elem });
         } else if (s.end === 'cover') {
@@ -2341,7 +2345,7 @@ function renderWorld() {
   // ---- 立体物を集めて並べる（足元が奥のものから：yソート） ----
   // 項目 = { k: 並び順, f: 描く(c), b: 画面上の外枠 [x,y,w,h], ent }
   const list = [];
-  const H = S.wallH, C = S.wallCut;
+  const H = 6; // 壁の高さは固定（位置で形が変わらない）
   const isW = (x, y) => x >= 0 && y >= 0 && x < M.w && y < M.h && M.t[y * M.w + x] === T_WALL;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const i = y * M.w + x; if (!M.seen[i]) continue;
@@ -2349,13 +2353,12 @@ function renderWorld() {
     if (t === T_WALL) {
       const isF = (xx, yy) => xx >= 0 && yy >= 0 && xx < M.w && yy < M.h && M.t[yy * M.w + xx] === T_FLOOR;
       const adj = (isF(x, y - 1) ? 1 : 0) | (isF(x + 1, y) ? 2 : 0) | (isF(x, y + 1) ? 4 : 0) | (isF(x - 1, y) ? 8 : 0);
-      const cut = (adj & 1) && !(adj & 4); // 手前の壁だけ切り落とす（奥の床を隠さない。南にも床があれば側面を見せる）
-      const h = cut ? C : H, mask = (isW(x, y - 1) ? 0 : 1) | (isW(x + 1, y) ? 0 : 2) | (isW(x, y + 1) ? 0 : 4) | (isW(x - 1, y) ? 0 : 8);
-      const ws = wallSprite(M.zone, h, mask, adj), wx = x * TS - camX, wy = y * TS - (h - 1) - camY;
+      const h = H, mask = (isW(x, y - 1) ? 0 : 1) | (isW(x + 1, y) ? 0 : 2) | (isW(x, y + 1) ? 0 : 4) | (isW(x - 1, y) ? 0 : 8);
+      const ws = wallSprite(M.zone, h, mask, adj), wx = x * TS - camX, wy = y * TS - h - camY;
       list.push({ k: y * TS + 8, b: [wx, wy, ws.width, ws.height], f: c => {
         c.drawImage(ws, wx, wy);
         const holes = wallHoles.get(i);
-        if (holes && !cut) for (const [hx, hz] of holes) { px(c, x * TS + hx - camX, y * TS + 15 - hz - camY, INK, 2, 1); px(c, x * TS + hx - camX, y * TS + 14 - hz - camY, 1, 2, 1); }
+        if (holes && (adj & 4)) for (const [hx, hz] of holes) { px(c, x * TS + hx - camX, y * TS + 15 - hz - camY, INK, 2, 1); px(c, x * TS + hx - camX, y * TS + 14 - hz - camY, 1, 2, 1); }
       } });
     } else if (t === T_FLOOR) {
       const cvr = G.coverShown[i];
@@ -4706,7 +4709,6 @@ function miniBtn(x, ic) { plate(x, 0, 16, 16, 2); drawIcon(ctx, ic, x + ((16 - i
 const DEV_SLIDERS = [
   ['animSpeed', 'アニメ速度', 0.25, 4, 0.25], ['diagMs', '斜め同時押しの待ち(ms)', 0, 200, 10], ['holdMs', 'F長押しで構え(ms)', 100, 600, 10],
   ['sightR', '視界の半径', 4, 14, 1], ['lightMin', '視界の端の明るさ', 0.3, 1, 0.02], ['memDim', '探索済みの明るさ', 0, 0.6, 0.02],
-  ['wallH', '壁の高さ(層)', 4, 14, 1], ['wallCut', '手前の壁の切り落とし(層)', 1, 8, 1],
   ['enemyAim', '敵の予告(0=なし)', 0, 1, 1], ['enemyMul', '敵の数×', 0, 3, 0.1], ['enemyHpMul', '敵の体力×', 0.2, 3, 0.1], ['enemyDmgMul', '敵の威力×', 0.2, 3, 0.1],
   ['bulletSpdMul', '弾の速さ×', 0.5, 3, 0.25], ['searchMs', 'サーチ1個(ms)', 50, 1200, 10], ['playerHp', '主人公の最大体力', 6, 60, 1], ['scale', '画面の拡大(0=自動)', 0, 8, 1],
   ['touchShort', 'タッチ：画面の短い辺(ドット)', 120, 260, 10], ['stickDead', 'スティックの遊び', 2, 16, 1], ['stickStep', 'スティック：1歩になる距離', 6, 24, 1],
