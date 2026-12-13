@@ -20,10 +20,10 @@ html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden;overscroll-beh
 #dev button:hover{background:#3e394f}
 #dev .small{color:#777189}
 .ex{position:fixed;z-index:5;max-height:62vh;left:0;top:0;pointer-events:none;display:none;background:#1b1826;color:#f2f0ea;border:2px solid #0d0b14;box-shadow:inset 0 2px 0 #3e394f;
- font:15px/1.45 system-ui,"Noto Sans CJK JP","Hiragino Sans","Yu Gothic UI",sans-serif;padding:7px 10px;box-sizing:border-box;max-width:min(380px,calc(100vw - 12px));overflow:hidden}
+ font:13px/1.4 system-ui,"Noto Sans CJK JP","Hiragino Sans","Yu Gothic UI",sans-serif;padding:6px 8px;box-sizing:border-box;max-width:min(300px,calc(100vw - 12px));overflow:hidden}
 .ex img{image-rendering:pixelated;vertical-align:middle}
 .ex .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #3e394f;padding-bottom:4px;margin-bottom:4px}
-.ex .hd>div{flex:1 1 190px;min-width:min(190px,100%)}
+.ex .hd>div{flex:1 1 140px;min-width:min(140px,100%)}.ex .hd img{max-width:64px;height:auto}.ex .stats{display:flex;flex-wrap:wrap;gap:1px 10px;font-size:.95em}.ex .stats b{color:#ffd05a}
 .ex img{max-width:100%}
 .ex .hd b{font-size:1.08em}.ex .sub{color:#9c97ab;font-size:.88em}
 .ex table{border-collapse:collapse;width:100%}.ex td{padding:1px 6px 1px 0;vertical-align:middle}
@@ -43,7 +43,7 @@ html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden;overscroll-beh
 #guide h3{margin:0 0 3px;font-size:.95em;color:#7fd4f5;border-bottom:1px solid #3e394f}
 #guide .bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:6px}
 #guide button{background:#2b2738;color:#f2f0ea;border:2px solid #0d0b14;border-top-color:#3e394f;font:inherit;padding:4px 10px;cursor:pointer}
-#evo{position:fixed;z-index:6;left:50%;top:18%;transform:translateX(-50%);display:none;background:#1b1826;color:#f2f0ea;border:2px solid #ffd05a;box-shadow:inset 0 2px 0 #3e394f;font:15px/1.45 system-ui,"Noto Sans CJK JP",sans-serif;padding:10px 12px;box-sizing:border-box;width:min(420px,calc(100vw - 16px))}
+#evo{position:fixed;z-index:6;left:50%;top:18%;transform:translateX(-50%);display:none;background:#1b1826;color:#f2f0ea;border:2px solid #ffd05a;box-shadow:inset 0 2px 0 #3e394f;font:13px/1.4 system-ui,"Noto Sans CJK JP",sans-serif;padding:10px 12px;box-sizing:border-box;width:min(420px,calc(100vw - 16px))}
 #evo .hd{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #3e394f;padding-bottom:5px;margin-bottom:7px}
 #evo .sub{color:#9c97ab;font-size:.88em}
 #evo button{display:block;width:100%;text-align:left;background:#2b2738;color:#f2f0ea;border:2px solid #0d0b14;border-top-color:#3e394f;font:inherit;padding:8px 10px;margin:6px 0;cursor:pointer}
@@ -51,7 +51,7 @@ html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden;overscroll-beh
 #bossbar{position:fixed;z-index:4;left:50%;top:8px;transform:translateX(-50%);width:min(520px,86vw);display:none;pointer-events:none;text-align:center;font:700 14px/1.3 system-ui,"Noto Sans CJK JP",sans-serif;color:#fff;text-shadow:0 2px 0 #0d0b14,2px 0 0 #0d0b14,-2px 0 0 #0d0b14,0 -2px 0 #0d0b14}
 #bosshp{height:10px;background:#0d0b14;border:2px solid #f2f0ea;margin-top:2px}#bosshp i{display:block;height:100%;background:#f0643f;width:100%}
 #bossbanner{position:fixed;z-index:7;left:0;right:0;top:26%;display:none;pointer-events:none;text-align:center;padding:14px 10px;background:rgba(13,11,20,.82);border-top:3px solid #f0643f;border-bottom:3px solid #f0643f;color:#fff;font:700 clamp(20px,5vw,40px)/1.25 system-ui,"Noto Sans CJK JP",sans-serif;text-shadow:0 3px 0 #0d0b14}
-.ex .pw{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:1.12em;margin:2px 0 4px}
+.ex .pw{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:1.05em;margin:1px 0 3px}
 .pwg{display:inline-block;min-width:1.5em;text-align:center;font-weight:800;color:#0d0b14;background:#ffd05a;padding:0 4px;border:2px solid #0d0b14}
 #getbanner{position:fixed;z-index:6;left:50%;bottom:12%;transform:translate(-50%,16px);opacity:0;pointer-events:none;text-align:center;padding:8px 18px;background:rgba(27,24,38,.94);border:3px solid #f2f0ea;color:#f2f0ea;font:700 clamp(14px,2.6vw,19px)/1.35 system-ui,"Noto Sans CJK JP",sans-serif;transition:opacity .18s,transform .18s;max-width:min(560px,92vw)}
 #getbanner.show{opacity:1;transform:translate(-50%,0)}
@@ -1185,7 +1185,7 @@ function newRun() {
   d.guns = [mkGun({ barrel: mkPart('barrel', 'short'), mag: mkPart('mag', 'quick') })];
   d.isPartner = true; d.down = true; d.hp = 0; d.disp.down = true;
   G.player = p; G.partner = d;
-  contAddAmmo(G.inv, 24); contPlace(G.inv, itemOf('heal')); contPlace(G.inv, itemOf('food'));
+  contAddAmmo(G.inv, 18); contPlace(G.inv, itemOf('heal')); contPlace(G.inv, itemOf('food'));
   enterFloor(1);
 }
 function enterFloor(f) {
@@ -1233,9 +1233,9 @@ d.down = true; d.hp = 0; d.x = -99; d.y = -99;
       const e = mkEnt('x','chest',x,y,1); e.dead = true; e.isChest = true; e.cont = { w:5, h:3, items:[] };
       const good = randGun(rng, M.zone, Math.max(1, f), { chest: true }); if (f >= 4) for (const s of SLOTS) if (good.parts[s]) good.parts[s].tier = Math.min(4, good.parts[s].tier+1);
       const gi = itemOf('gun', good); gi.hidden = true; contPlace(e.cont, gi);
-      const am = itemOf('ammo', 18); am.hidden = true; contPlace(e.cont, am);
-      const fd = itemOf(rng.chance(0.5)?'food':'heal'); fd.hidden = true; contPlace(e.cont, fd);
-      if (f >= 2 && rng.chance(0.6)) { const sb = randSBullet(rng, f); sb.hidden = true; contPlace(e.cont, sb); }
+      if (rng.chance(0.7)) { const am = itemOf('ammo', 10); am.hidden = true; contPlace(e.cont, am); }
+      if (rng.chance(0.6)) { const fd = itemOf(rng.chance(0.5)?'food':'heal'); fd.hidden = true; contPlace(e.cont, fd); }
+      if (f >= 2 && rng.chance(0.35)) { const sb = randSBullet(rng, f); sb.hidden = true; contPlace(e.cont, sb); }
       e.disp.dead = true; G.ents.push(e); placed = true; }
   }
   G.floorTurns = 0;
@@ -1509,10 +1509,10 @@ function kill(t, o = {}) {
     const hh = itemOf(rng.chance(0.5) ? 'heal' : 'food'); hh.hidden = true; contPlace(c, hh);
     const sb = randSBullet(rng, G.floor); sb.hidden = true; contPlace(c, sb);
   }
-  const ammo = (g ? g.ammo : 0) + t.res; if (ammo > 0 && rng.chance(0.8)) { const a = itemOf('ammo', Math.min(60, ammo)); a.hidden = true; contPlace(c, a); }
-  if (rng.chance(0.22)) { const hh = itemOf(rng.chance(0.5)?'heal':'food'); hh.hidden = true; contPlace(c, hh); }
+  const ammo = (g ? g.ammo : 0) + t.res; if (ammo > 0 && rng.chance(0.35)) { const a = itemOf('ammo', Math.min(60, ammo)); a.hidden = true; contPlace(c, a); }
+  if (rng.chance(0.1)) { const hh = itemOf(rng.chance(0.5)?'heal':'food'); hh.hidden = true; contPlace(c, hh); }
   if (rng.chance(0.07)) { const slot = rng.pick(['sight', 'stock', 'core', 'mag']), kinds = Object.keys(PART[slot]); const pi = itemOf('part', mkPart(slot, rng.pick(kinds), tierFor(rng, G.floor))); pi.hidden = true; contPlace(c, pi); }
-  if (G.floor >= 2 && rng.chance(0.1)) { const sb = randSBullet(rng, G.floor); sb.hidden = true; contPlace(c, sb); }
+  if (G.floor >= 2 && rng.chance(0.06)) { const sb = randSBullet(rng, G.floor); sb.hidden = true; contPlace(c, sb); }
 }
 
 // ---- 危険マス ----
@@ -3696,6 +3696,12 @@ function exDiffWords(a, b, ammoNow) {
   if (ammoNow !== undefined && b.mag < ammoNow) L.push(`<li class="r">${exIc('mag')} 入っている弾のうち ${ammoNow - b.mag} 発はあふれて消える</li>`);
   return L.length ? '<ul>' + L.join('') + '</ul>' : '<div class="d">性能は変わらない</div>';
 }
+function exStatLine(st, base) { // 性能は小さく1〜2行に（札が画面を覆わない）
+  return '<div class="stats">' + EX_ORDER.map(k => { const I = EX_STAT[k], v = st[k];
+    let val = `<b>${v}</b><small>${I.unit}</small>`;
+    if (base && base[k] !== v) { const good = k === 'rel' ? v < base[k] : v > base[k]; val = `<span class="d">${base[k]}→</span><span class="${good ? 'g' : 'r'}"><b>${v}</b></span><small>${I.unit}</small>`; }
+    return `<span>${exIc(I.ic)} ${I.name} ${val}</span>`; }).join('') + '</div>';
+}
 function exStats(g) { const st = gunStats(g); st.tierCore = g.parts.core ? g.parts.core.tier : 1; return st; }
 const exClone = g => JSON.parse(JSON.stringify(g));
 
@@ -3705,13 +3711,13 @@ function exGunBody(g, base, opt = {}) {
   const title = g.trait ? `『${TRAITS[g.trait].name}』` : exGunTitle(g);
   let h = `<div class="hd">${exImg(gun2D(g), TOUCH ? 2 : 3)}<div><b>${title}</b> ${t ? exStars(t) : ''}<div class="sub">${exGunName(g)}・${exIc(el.ic)} ${el.name}・${EX_BARREL[g.parts.barrel ? g.parts.barrel.kind : 'short'].how}</div></div></div>`;
   h += powerLine(g, opt.baseGun || null);
-  if (g.trait) h += `<div class="ln" style="font-size:1.2em"><b>${TRAITS[g.trait].line}</b></div>`;
+  if (g.trait) h += `<div class="ln y"><b>${TRAITS[g.trait].line}</b></div>`;
   for (const sk of st.syn || []) h += `<div class="ln y"><b>相乗効果「${SYNERGIES[sk].name}」</b>：${SYNERGIES[sk].line.split('：')[1]}</div>`;
   if ((g.evo || []).length) h += `<div class="ln">${g.evo.map(k => `<b>${EVOS[k].name}</b>`).join('・')} に進化済み</div>`;
-  if (g.lv < EVO_XP.length) h += `<div class="ln d">育ち具合 ${g.xp || 0}/${EVO_XP[g.lv]}（この銃で倒すと溜まり、節目で進化先を選べる）</div>`;
-  h += exStatTable(st, base, EX_ORDER, opt.short);
+  if (g.lv < EVO_XP.length && (g.xp || g.lv)) h += `<div class="ln d">育ち ${g.xp || 0}/${EVO_XP[g.lv]}</div>`;
+  h += exStatLine(st, base);
   if (st.elem !== 'none') h += `<div class="ln">${exIc(el.ic)} <b>${el.name}属性</b>：${el.eff(st.tierCore)}</div>`;
-  h += exList(exSpecials(st));
+  { const sp = exSpecials(st); if (sp.length) h += `<div class="ln d">` + sp.map(r => r[1]).join('／') + '</div>'; }
   if (opt.parts && G.floor >= 3) h += `<div class="sec">付いているパーツ</div><div class="pl">` + SLOTS.map(s => { const p = g.parts[s]; return `<span>${exIc(SLOT_ICON[s], p ? 6 : 4)} ${p ? exPartName(p) + exStars(p.tier) : `<span class="d">${EX_SLOT[s].name}なし</span>`}</span>`; }).join('') + '</div>';
   return h;
 }
@@ -3722,13 +3728,8 @@ function exOwnGunTip() {
   const p = G.player, g = gun(p), st = gunStats(g), ammo = Math.max(0, g.ammo), res = S.infAmmo ? '∞' : reserve();
   let h = exGunBody(g, null, { parts: true });
   if (g.special) h += `<div class="ln y">${exIc(sbIcon(g.special))} <b>${sbName(g.special)}</b>を込めている：あと${g.special.left}発。${g.special.shape ? SBULLET[g.special.shape].line : EX_ELEM[g.special.elem].name + '属性・威力+2'}</div>`;
-  h += `<div class="sec">弾とリロード</div><ul>`;
-  h += `<li>${exIc('bullet')} 残弾 <b>${ammo}/${st.mag}</b>：銃に入っている弾。1回撃つと1発減る${st.pat === 'twin' ? '（二連は2発）' : ''}</li>`;
-  h += `<li>${exIc('ammoBox')} 予備 <b>${res}</b>：リュックの弾。リロードでここから込める（0だと込められない）</li>`;
-  h += `<li>${exIc('reload')} リロード：${TOUCH ? 'リロードボタン' : exKeyPC('R')}で始めると <b>${st.rel}</b> 手番で込め終わる。その間は撃てない（歩ける）。弾切れで撃つと自動で始まる。持ち替えると中断</li>`;
-  if (p.reload > 0) h += `<li class="c">${exIc('reload')} 込めている途中：あと <b>${p.reload}</b> 手番</li>`;
-  h += '</ul>';
-  h += `<div class="ft">${TOUCH ? '銃の欄をタップ' : 'この欄をクリック／' + exKeyPC('C')}：カスタム（パーツの付け替え・手番を使わない）</div>`;
+  h += `<div class="ln">${exIc('bullet')} 残弾 <b>${ammo}/${st.mag}</b>　${exIc('ammoBox')} 予備 <b>${res}</b>　${exIc('reload')} ${TOUCH ? 'ボタン' : exKeyPC('R')}で <b>${st.rel}</b> 手番（その間撃てない）${p.reload > 0 ? `　<span class="c">込め中 あと${p.reload}</span>` : ''}</div>`;
+  h += `<div class="ft">${TOUCH ? '銃の欄タップ' : exKeyPC('C')}：カスタム（手番なし）</div>`;
   return h;
 }
 // 敵の銃
@@ -3742,15 +3743,15 @@ function exEnemyTip(e) {
     : D.aware === 1 ? `<span class="y">${exIc('quest')} 怪しんでいる：音のした所へ来る</span>`
     : D.aware === -1 ? `<span class="c">${exIc('sleep')} 眠っている：すぐ隣に来ると起きる</span>` : `<span class="d">まだ気づいていない</span>`;
   h += `<div class="ln">${state}</div>`;
-  if (g.trait) h += `<div class="ln y" style="font-size:1.15em"><b>『${TRAITS[g.trait].name}』：${TRAITS[g.trait].line}</b></div>`;
+  if (g.trait) h += `<div class="ln y" ><b>『${TRAITS[g.trait].name}』：${TRAITS[g.trait].line}</b></div>`;
   const wk = ENEMY[e.type]; if (wk && wk.weak) h += `<div class="ln">${exIc(elIc(wk.weak))} <b>${EX_ELEM[wk.weak].name}</b>が弱点（2.5倍）／${exIc(elIc(wk.resist))} ${EX_ELEM[wk.resist].name}は効きにくい</div>`;
-  if (e.boss || e.midboss) h += `<div class="ln" style="font-size:1.2em"><b>${exIc('skull')} ${e.boss ? 'ボス' : '中ボス'}：階段を守っている。倒すと名前付きのいい武器を落とす</b></div>`;
+  if (e.boss || e.midboss) h += `<div class="ln"  ><b>${exIc('skull')} ${e.boss ? 'ボス' : '中ボス'}：階段を守っている。倒すと名前付きのいい武器を落とす</b></div>`;
   const role = roleOf(e); if (role) h += `<div class="ln y"><b>${exIc(ROLES[role].icon)} ${ROLES[role].name}：${ROLES[role].line}</b></div>`;
   h += powerLine(g, gun(G.player));
   h += `<div class="ln">当たると <b class="r">${hit}</b> ダメージ（会心なら${Math.ceil(hit * 1.8)}）・残弾 ${Math.max(0, D.ammo ?? g.ammo)}/${st.mag}</div>`;
   h += `<div class="ln">${exIc('spd')} 弾速 <b>${st.spd}</b>マス／手番　${exIc('rng')} 射程 <b>${st.rng}</b>マス　${exIc('relt')} リロード <b>${st.rel}</b>手番</div>`;
   h += `<div class="ln">${exIc(el.ic)} <b>${el.name}</b>：${el.eff(g.parts.core ? g.parts.core.tier : 1)}</div>`;
-  h += exList(exSpecials(st));
+  { const sp = exSpecials(st); if (sp.length) h += `<div class="ln d">` + sp.map(r => r[1]).join('／') + '</div>'; }
   h += `<div class="ft">倒すとあさって手に入る／${TOUCH ? '画面をタップ' : exKeyPC('Esc') + '・もう一度選ぶ'}で閉じる（4秒で自動で消える）</div>`;
   return h;
 }
@@ -3761,7 +3762,7 @@ function exItemTip(it, from) {
     const P = it.part, S0 = EX_SLOT[P.slot], alt = exClone(g); alt.parts[P.slot] = P;
     const nx = exStats(alt), old = g.parts[P.slot];
     let h = `<div class="hd">${exImg(partArt(P, 30, 26), 2)}<div><b>${exPartName(P)}</b> ${exStars(P.tier)}</div></div>`;
-    h += `<div class="ln" style="font-size:1.25em"><b>${EX_PART[P.slot][P.kind].eff(P.tier)}</b></div>`;
+    h += `<div class="ln y"><b>${EX_PART[P.slot][P.kind].eff(P.tier)}</b></div>`;
     h += partPowerLine(g, alt);
     h += `<div class="sec">いまの銃（${exGunName(g)}）に付けると</div>`;
     if (P.slot === 'barrel' && exGunName(alt) !== exGunName(g)) h += `<div class="ln y">${exGunName(g)} → <b>${exGunName(alt)}</b> になる</div>`;
@@ -3772,7 +3773,7 @@ function exItemTip(it, from) {
   }
   if (it.kind === 'gun') {
     let h = exGunBody(it.gun, cur, { parts: true, short: true, baseGun: g });
-    h += `<div class="ft">${inLoot ? (inBag ? '体へ戻すと置いていける' : 'リュックへ移す') + '／' : ''}${inLoot ? '' : (TOUCH ? '付けるボタン' : 'クリック／' + exKeyPC('F')) + '：持つ（2丁まで。いっぱいなら持っている銃とリュックで入れ替え）／'}${TOUCH ? '剥ぐボタン' : '右クリック／' + exKeyPC('X')}：剥ぐ＝銃をばらしてパーツと弾にする（銃には戻せない）</div>`;
+    h += `<div class="ft">${inLoot ? (inBag ? '体へ戻す＝置いていく' : 'リュックへ移す') + '／' : (TOUCH ? '付ける' : 'クリック／' + exKeyPC('F')) + '：持つ／'}${TOUCH ? '剥ぐ' : '右クリック／' + exKeyPC('X')}：ばらす（戻せない）</div>`;
     return h;
   }
   if (it.kind === 'ammo') return `<div class="hd">${exIc('ammoBox')}<b>予備の弾 ${it.n}発</b></div><div class="ln">リュックに入れておくと、リロードのときここから銃へ込める。どの銃でも使える</div>`;
@@ -3818,34 +3819,27 @@ function exRectCss(a) { const r = cv.getBoundingClientRect(), k = r.width / VW; 
 function exShow(el, html, a, mode, slot) {
   if (!html) { if (EX[slot]) { el.style.display = 'none'; EX[slot] = ''; EX[slot + 'pos'] = ''; } return; }
   if (EX[slot] !== html) { el.innerHTML = html; EX[slot] = html; EX[slot + 'pos'] = ''; el.style.display = 'block'; }
-  el.style.fontSize = (TOUCH ? 12.5 : 15) + 'px';
+  el.style.fontSize = (TOUCH ? 12 : 13) + 'px';
   const R = exRectCss(a), key = [mode, R.x | 0, R.y | 0, R.w | 0, R.h | 0, innerWidth, innerHeight].join(',');
   if (EX[slot + 'pos'] === key) return; EX[slot + 'pos'] = key;
   const m = 6, vw = innerWidth, vh = innerHeight;
-  if (mode === 'box') { // 決めた場所に置く。ただし文字が読める幅・高さは必ず確保する（空き地が狭ければ広げて寄せる）
-    let bw = Math.min(vw - 2 * m, Math.max(R.w, slot === 'html' ? 360 : 0));
-    let bh = Math.min(Math.round(vh * 0.62), Math.max(R.h, 140));
-    let wide = bw > 600 && slot === 'html';
-    el.classList.toggle('wide', wide); // 横に広い空き地は2段組み
-    el.style.width = bw + 'px'; el.style.maxHeight = bh + 'px'; el.style.height = wide ? bh + 'px' : '';
-    if (slot === 'html' && el.scrollHeight > bh + 2) { // まず縦に伸ばす（位置は下で画面内へ寄せる）
-      bh = Math.min(vh - 2 * m, el.scrollHeight); el.style.maxHeight = bh + 'px'; if (wide) el.style.height = bh + 'px';
+  if (mode === 'box') { // 札は小さく端に寄せる（画面中央・グリッドを覆わない。広げない）
+    if (slot === 'ghtml') { // ヘルプだけは決めた場所いっぱい
+      const bw = Math.min(vw - 2 * m, Math.max(R.w, 360)), bh = Math.min(vh - 2 * m, Math.max(R.h, 140));
+      el.classList.toggle('wide', bw > 600); el.style.width = bw + 'px'; el.style.maxHeight = bh + 'px'; el.style.height = bw > 600 ? bh + 'px' : '';
+      const hh = Math.min(el.scrollHeight, bh);
+      el.style.left = clamp(R.x, m, vw - bw - m) + 'px'; el.style.top = clamp(R.y, m, vh - hh - m) + 'px'; return;
     }
-    if (slot === 'html' && el.scrollHeight > bh + 2 && vw - 2 * m > bw + 40) { // それでも縦に収まらない → 横に広げて2段組み
-      bw = Math.min(vw - 2 * m, Math.max(bw, 760)); wide = true;
-      el.classList.add('wide'); el.style.width = bw + 'px';
-      bh = Math.min(vh - 2 * m, Math.max(bh, el.scrollHeight)); el.style.maxHeight = bh + 'px'; el.style.height = bh + 'px';
-    }
-    const hh = Math.min(el.scrollHeight, bh);
+    const bw = Math.min(300, vw - 2 * m);
+    el.classList.remove('wide'); el.style.width = bw + 'px'; el.style.height = ''; el.style.maxHeight = Math.round(vh * 0.62) + 'px';
+    const hh = Math.min(el.scrollHeight, Math.round(vh * 0.62));
     el.style.left = clamp(R.x, m, vw - bw - m) + 'px';
     el.style.top = clamp(R.y, m, vh - hh - m) + 'px'; return;
   }
   el.classList.remove('wide'); el.style.height = ''; el.style.maxHeight = Math.min(vh - 2 * m, Math.round(vh * 0.62)) + 'px';
   el.style.width = slot === 'hhtml' ? Math.min(300, vw - 2 * m) + 'px' : '';
-  el.style.minWidth = slot === 'html' ? Math.min(330, vw - 2 * m) + 'px' : '';
-  if (el.scrollHeight > vh - 2 * m && slot === 'html') { // 縦に収まらない（横持ちのスマホ）→横に広げて2段組み
-    el.classList.add('wide'); el.style.width = Math.min(vw - 2 * m, 800) + 'px'; el.style.height = (vh - 2 * m) + 'px';
-  }
+  el.style.minWidth = '';
+  if (slot === 'html') el.style.maxHeight = Math.round(vh * 0.62) + 'px'; // 札は画面の半分まで
   const w = el.offsetWidth, h = el.offsetHeight;
   let x, y;
   const fitsAbove = R.y - h - m >= m, fitsBelow = R.y + R.h + h + m <= vh - m;
