@@ -1216,17 +1216,21 @@ d.down = true; d.hp = 0; d.x = -99; d.y = -99;
     }
   }
   spawnGatekeeper(f); // 階段の部屋に中ボス（ゾーン節目はボス）
-  // 遺品（倒れた階の1つ下）
+  // 遺品（死んだ階の死んだ場所に残る。次回マップが変わって壁になっていたら一番近い床へ）
   const relic = loadRelic();
   if (relic && relic.floor === f) {
-    const r = rng.pick(rooms.length ? rooms : M.rooms);
-    for (let t = 0; t < 40; t++) {
-      const x = rng.int(r.x, r.x + r.w - 1), y = rng.int(r.y, r.y + r.h - 1);
-      if (!passable(M, x, y) || entAt(x, y)) continue;
-      const e = mkEnt('x', 'relic', x, y, 1); e.dead = true; e.isRelic = true;
+    let bx = -1, by = -1, bd = 1e9;
+    const rx = relic.x ?? M.start.cx, ry = relic.y ?? M.start.cy;
+    for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) {
+      if (!passable(M, x, y) || entAt(x, y) || (x === p.x && y === p.y)) continue;
+      const d = (x - rx) * (x - rx) + (y - ry) * (y - ry);
+      if (d < bd) { bd = d; bx = x; by = y; }
+    }
+    if (bx >= 0) {
+      const e = mkEnt('x', 'relic', bx, by, 1); e.dead = true; e.isRelic = true;
       e.cont = { w: 8, h: 5, items: [] };
       for (const it of relic.items) { it.hidden = false; contPlace(e.cont, it); }
-      e.disp.dead = true; G.ents.push(e); break;
+      e.disp.dead = true; G.ents.push(e);
     }
   }
   // 宝箱：開始から遠い部屋に2つ。良い銃・パーツ・収集品（漁る価値）
@@ -1843,7 +1847,7 @@ function enemyTurn(e) {
 function saveRelic() {
   const items = G.inv.items.map(it => ({ ...it, hidden: false }));
   for (const g of G.player.guns) items.push(itemOf('gun', g));
-  try { localStorage.setItem('bd_relic', JSON.stringify({ floor: Math.max(1, G.floor - 1), items })); } catch (e) { }
+  try { localStorage.setItem('bd_relic', JSON.stringify({ floor: G.floor, x: G.player.x, y: G.player.y, items })); } catch (e) { }
 }
 function loadRelic() { try { return JSON.parse(localStorage.getItem('bd_relic') || 'null'); } catch (e) { return null; } }
 function clearRelic() { try { localStorage.removeItem('bd_relic'); } catch (e) { } }
@@ -3584,9 +3588,9 @@ function drawDead() {
   // 倒れた階
   ctx.drawImage(flashOf(miniPortrait('slime'), 4), x0 + 12, y0 + 6); // 灰色のシルエット＝倒れた
   drawIcon(ctx, 'skull', x0 + 38, y0 + 10); textBig(ctx, String(G.floor), x0 + 48, y0 + 8, 8, -1); drawIcon(ctx, 'stairsUp', x0 + 50 + String(G.floor).length * 8, y0 + 10);
-  // 遺品は1つ下の階に残る
+  // 遺品は死んだ階の死んだ場所に残る
   const rs = propSprite('relic'); ctx.drawImage(rs.frames[0], x0 + 6, y0 + 22);
-  drawIcon(ctx, 'down', x0 + 38, y0 + 34); textBig(ctx, String(Math.max(1, G.floor - 1)), x0 + 48, y0 + 31, 36, -1); drawIcon(ctx, 'stairsUp', x0 + 50 + String(Math.max(1, G.floor - 1)).length * 8, y0 + 33, 36);
+  drawIcon(ctx, 'hand', x0 + 38, y0 + 34); textBig(ctx, String(G.floor), x0 + 48, y0 + 31, 36, -1); drawIcon(ctx, 'stairsUp', x0 + 50 + String(G.floor).length * 8, y0 + 33, 36);
   drawIcon(ctx, 'stairsUp', x0 + W - 22, y0 + 6, 6); text(ctx, G.best, x0 + W - 14, y0 + 6, 6);
   if (TOUCH) { if (((NOW / 500) | 0) % 2 === 0) drawIcon(ctx, 'finger', x0 + (W >> 1) - 2, y0 + H - 12); }
   else drawKey(ctx, 'ENTER', x0 + ((W - keycap('ENTER').width) >> 1), y0 + H - 14, ((NOW / 500) | 0) % 2 === 0);
