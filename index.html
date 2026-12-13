@@ -240,6 +240,11 @@ const ICON_SRC = {
   strip: ['ll.l.ll', 'll.l.l.', '...l...', '.l...l.', '.l...l.'],
   shield: ['.lllll.', 'lwwwwwl', 'lwbbbwl', 'lwbbbwl', '.lbbbl.', '..lll..', '...l...'],
   bomb: ['....y..', '...y...', '..kkk..', '.kkkkk.', 'kkwkkkk', 'kkkkkkk', '.kkkkk.'],
+  actAim: ['..r..', '.r.r.', 'rr.rr', '.r.r.', '..r..'],
+  actCharge: ['o..o..o', '.o.o.o.', '..ooo..', 'oo.oo.o', '..ooo..', '.o.o.o.', 'o..o..o'],
+  actSummon: ['..p..', '.ppp.', '..p..', '.ppp.', 'p.p.p', '.....', 'ppppp'],
+  actDash: ['o....', '.oo..', '..ooo', '.oo..', 'o....'],
+  actMove: ['.ll..', '.ll..', '..ll.', '..ll.', '.ll..', 'll...'],
 };
 const iconCache = {};
 function icon(name, recolor) {
@@ -1152,7 +1157,7 @@ function wallSprite(zone, H, mask, face = true) {
 const G = {
   floor: 1, seed: (Date.now() & 0xffffff), M: null, ents: [], player: null, partner: null, bullets: [], queue: [],
   inv: { w: 6, h: 4, items: [] }, phase: 'play', turn: 0, tactic: 0, stance: false, stanceLatch: false,
-  dangerE: null, dangerP: null, vis: null, visShown: null, buffer: null, lootC: null, best: 1, runs: 0,
+  dangerE: null, dangerP: null, vis: null, visShown: null, buffer: null, lootC: null, best: 1, runs: 0, volt: 0, voltDisp: 0,
 };
 let EID = 1, BID = 1;
 const TACTICS = ['tFollow', 'tAttack', 'tHold', 'tHide'];
@@ -1238,7 +1243,7 @@ d.down = true; d.hp = 0; d.x = -99; d.y = -99;
       if (f >= 2 && rng.chance(0.35)) { const sb = randSBullet(rng, f); sb.hidden = true; contPlace(e.cont, sb); }
       e.disp.dead = true; G.ents.push(e); placed = true; }
   }
-  G.floorTurns = 0; G.houseDone = false; G.vulnTurn = -99;
+  G.floorTurns = 0; G.houseDone = false; G.vulnTurn = -99; G.volt = 0; G.voltDisp = 0; // ハッピートリガーは階ごとに冷める
   computeFOV(); G.visShown = G.vis; computeDanger(); syncAll();
   if (typeof onFloorBuilt === 'function') onFloorBuilt();
 }
@@ -1343,8 +1348,11 @@ function fire(e) {
   if (e.shotMul) { dmg = Math.round(dmg * e.shotMul); e.shotMul = 0; } // 狙撃の一撃など
   if (e.team === 'e') dmg = Math.max(1, Math.round(dmg * S.enemyDmgMul));
   if (crit) dmg = Math.ceil(dmg * 1.8);
+  // ハッピートリガー：撃つたびボルテージ+15、その段階の倍率がこの射撃に乗る
+  let voltStage = 0, voltUp = false;
+  if (e === G.player) { const vi = voltAdd(15); voltStage = vi.stage; voltUp = vi.up; dmg = Math.round(dmg * VOLT_MUL[voltStage]); }
   const mk = (dd, off) => ({ id: BID++, x: e.x, y: e.y, dir: dd, spd: st.spd, left: st.rng, dmg, crit, elem, team: e.team, owner: e.id, gun: g, trait: g.trait, syn: st.syn, special,
-    pierce: st.pierce + (shape === 'pierce' ? 2 : 0), knock: st.knock, bounce: st.bounce + (g.trait === 'bounceKing' ? 1 : 0), homing: st.homing || (shape === 'homing' ? 1 : 0), blast: (finale || shape === 'blast') ? 1 : st.blast, lob: st.lob || elem === 'toxic', chain: st.chain || 0, gas: st.gas || 0, pull: st.pull || 0, boom: st.boom || 0, drill: st.drill || 0, timer: st.timer || 0, freezeP: st.freeze || 0, age: 0, kind: g.parts.barrel.kind, off, alive: true, tier: g.parts.core ? g.parts.core.tier : 1 });
+    pierce: st.pierce + (shape === 'pierce' ? 2 : 0), knock: st.knock, bounce: st.bounce + (g.trait === 'bounceKing' ? 1 : 0), homing: st.homing || (shape === 'homing' ? 1 : 0), blast: (finale || shape === 'blast') ? 1 : st.blast, lob: st.lob || elem === 'toxic', chain: st.chain || 0, gas: st.gas || 0, pull: st.pull || 0, boom: st.boom || 0, drill: st.drill || 0, timer: st.timer || 0, freezeP: st.freeze || 0, age: 0, kind: g.parts.barrel.kind, off, alive: true, volt: voltStage, tier: g.parts.core ? g.parts.core.tier : 1 });
   const out = [];
   if (st.pat === 'spread') { out.push(mk((d + 7) % 8, -2), mk((d + 7) % 8, 2), mk(d, 0), mk((d + 1) % 8, -2), mk((d + 1) % 8, 2)); g.ammo--; }
   else if (st.pat === 'twin') { out.push(mk(d, -2)); g.ammo--; if (g.ammo > 0 || S.infAmmo) { out.push(mk(d, 2)); if (!S.infAmmo) g.ammo--; } }
@@ -1367,6 +1375,7 @@ function fire(e) {
   if (S.infAmmo && e === G.player) g.ammo = Math.max(g.ammo, 1);
   G.bullets.push(...out);
   ev({ t: 'shoot', id: e.id, dir: d, bullets: out.map(b => ({ ...b })), elem, ammo: g.ammo, kind: g.parts.barrel.kind });
+  if (voltUp) ev({ t: 'volt', stage: voltStage }); // 段階アップの演出は発射の直後
   // 銃声：近くの敵が気づく
   for (const o of G.ents) if (o.team === 'e' && alive(o) && o.aware < 2 && Math.max(Math.abs(o.x - e.x), Math.abs(o.y - e.y)) <= 7) {
     if (los(G.M, o.x, o.y, e.x, e.y)) { o.aware = 2; o.last = { x: e.x, y: e.y }; ev({ t: 'notice', id: o.id, lvl: 2 }); }
@@ -1441,7 +1450,7 @@ function hitBullet(b, tgt, how) {
     }
   }
   if (b.pierce > 0) b.pierce--; else b.alive = false;
-  damage(tgt, b.dmg, b.elem, { crit: b.crit, dir: b.dir, src: b.owner, knock: b.pull ? 0 : b.knock, tier: b.tier, bid: b.id, bkill: !b.alive, gun: b.gun, trait: b.trait, syn: b.syn, freezeP: b.freezeP });
+  damage(tgt, b.dmg, b.elem, { crit: b.crit, dir: b.dir, src: b.owner, knock: b.pull ? 0 : b.knock, tier: b.tier, bid: b.id, bkill: !b.alive, gun: b.gun, trait: b.trait, syn: b.syn, freezeP: b.freezeP, volt: b.volt || 0 });
   if (b.gas) leaveGas(b, tgt.x, tgt.y);
   if (b.pull && alive(tgt)) { const pd = (b.dir + 4) % 8; if (canStep(tgt, tgt.x, tgt.y, pd) && !entAt(tgt.x + DIRS[pd][0], tgt.y + DIRS[pd][1])) moveEnt(tgt, pd, { keepDir: true }); pullAround(b, tgt.x, tgt.y); }
   if (b.chain) { let from = tgt; for (let ci = 0; ci < b.chain; ci++) { const nx2 = G.ents.filter(n => n !== from && alive(n) && n.team === tgt.team && Math.max(Math.abs(n.x - from.x), Math.abs(n.y - from.y)) <= 3).sort((a2, b2) => Math.max(Math.abs(a2.x - from.x), Math.abs(a2.y - from.y)) - Math.max(Math.abs(b2.x - from.x), Math.abs(b2.y - from.y)))[0]; if (!nx2) break; damage(nx2, Math.ceil(b.dmg / 2), 'shock', { chain: true, src: b.owner, gun: b.gun }); from = nx2; } }
@@ -1464,7 +1473,10 @@ function damage(t, dmg, elem, o = {}) {
   }
   t.hp -= dmg;
   if (window.bossOnDamage) bossOnDamage(t);
-  const h = { t: 'hit', id: t.id, dmg, elem, crit: o.crit, weak: o.weak, resist: o.resist, hp: t.hp, dir: o.dir ?? -1, bid: o.bid, bkill: o.bkill, dot: o.dot };
+  // ハッピートリガー：当てると+10、被弾で-30（継続ダメージは数えない）
+  if (dmg > 0 && !o.dot && t.team === 'e' && o.src === G.player.id && o.bid !== undefined) { const vi = voltAdd(10); if (vi.up) ev({ t: 'volt', stage: vi.stage }); }
+  if (dmg > 0 && !o.dot && t === G.player) voltAdd(-30);
+  const h = { t: 'hit', id: t.id, dmg, elem, crit: o.crit, weak: o.weak, resist: o.resist, hp: t.hp, dir: o.dir ?? -1, bid: o.bid, bkill: o.bkill, dot: o.dot, volt: o.volt || 0 };
   if (G._curStep) G._curStep.hits.push(h); else ev(h);
   if (t.team === 'e' && t.aware < 2) { t.aware = 2; const s = G.ents.find(e => e.id === o.src); if (s) t.last = { x: s.x, y: s.y }; }
   if (t.hp > 0) {
@@ -1622,6 +1634,7 @@ function playerAct(a) {
 }
 function endPlayerTurn(a = {}) {
   const p = G.player;
+  if (a.t !== 'shoot') voltAdd(-20); // ハッピートリガー：撃たない手番は冷める
   if (p.reload > 0 && a.t !== 'reload') tickReload(p);
   else if (a.t === 'reload') { /* 押した手番は数えない（表示と合わせる） */ }
   bulletPhase();
@@ -1756,7 +1769,7 @@ function enemyTurn(e) {
   if (role === 'support' && e.cd <= 0) {
     const ally = G.ents.filter(o => o !== e && o.team === 'e' && alive(o) && o.hp < o.maxhp && Math.max(Math.abs(o.x - e.x), Math.abs(o.y - e.y)) <= 6 && los(M, e.x, e.y, o.x, o.y))
       .sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0];
-    if (ally) { ally.hp = Math.min(ally.maxhp, ally.hp + 3); e.cd = 3; e.dir = dirOf(ally.x - e.x, ally.y - e.y); ev({ t: 'heal', id: ally.id, hp: ally.hp }); return; }
+    if (ally) { ally.hp = Math.min(ally.maxhp, ally.hp + 3); e.cd = 3; e.actHealTurn = G.turn; e.dir = dirOf(ally.x - e.x, ally.y - e.y); ev({ t: 'heal', id: ally.id, hp: ally.hp }); return; }
   }
   if (role === 'support' && tgt && pdist <= 2) { // 近づかれたら逃げる
     const s = bfsStep(e, (x, y) => Math.max(Math.abs(tgt.x - x), Math.abs(tgt.y - y)) >= 4, G.dangerP, 200);
@@ -2223,6 +2236,7 @@ function evStart(e) {
     case 'bump': D.bumpT = NOW; D.bumpDir = e.dir; sfx('bump'); break;
     case 'deny': G.denyT = NOW; G.denyWhy = e.why; if (e.why === 'sbcompat') G.toast = { sb: e.sb, barrel: e.barrel, until: NOW + 2600 }; sfx(e.why === 'empty' ? 'empty' : 'deny'); break;
     case 'heal': D.hp = e.hp; sfx('heal'); spawn(12, D.x * TS + 8, D.y * TS + 8, 4, { c: [26, 25, 21], sp: 12, vz: 30, g: -30, life: 600 }); break;
+    case 'volt': voltFX(e.stage); break; // ハッピートリガーの段階アップ
     case 'stairs': G.fadeT = NOW; G.player.disp.stairsT = NOW; sfx('stairs'); break;
     case 'gameover': sfx('gameover'); break;
   }
@@ -2235,7 +2249,7 @@ function applyHit(h) {
   else spawn(4, X, Y, 8, { c: h.elem === 'fire' ? [20, 19] : [26, 25], sp: 10, vz: 20, g: -20, life: 300 });
   const [c1] = bodyColor(o); if (!h.dot) spawn(3, X, Y, 6, { c: c1, sp: 40, vz: 30, g: 200, decal: true, life: 500 });
   if (h.dmg > 0 && (o.team === 'p' || visible(o.disp.x, o.disp.y))) sfx(o.team === 'p' ? 'hurt' : 'hit', { elem: h.elem, crit: h.crit, dot: h.dot });
-  numPop(X, Y - 18, h.dmg, h.crit ? 20 : (o.team === 'p' ? 17 : 8), h.crit);
+  numPop(X, Y - 18, h.dmg, h.crit || h.volt >= 3 ? 20 : (o.team === 'p' ? 17 : 8), h.crit || h.volt >= 4); // ボルテージ100は数字が大きく跳ねる
   if (h.dir >= 0) { D.kick = NOW; D.kickDir = h.dir; }
   if (o === G.player && h.dmg > 0) { FX.shakeT = 160; G.hurtT = NOW; }
   if (h.bkill) G.dbul.delete(h.bid);
@@ -2550,23 +2564,30 @@ function drawBullets() {
     // 軌跡
     const last = b.trail[b.trail.length - 1];
     if (!last || Math.hypot(last[0] - pos.x, last[1] - pos.y) >= 2) { b.trail.push([pos.x, pos.y]); if (b.trail.length > 9) b.trail.shift(); }
-    const R = ELEM_RAMP[b.elem];
+    const R = ELEM_RAMP[b.elem], vst = b.team === 'p' ? (b.volt || 0) : 0; // ハッピートリガー：段階で弾が太く明るく
     for (let i = 0; i < b.trail.length - 1; i++) {
-      const [x, y] = b.trail[i], age = b.trail.length - 1 - i, c = R[Math.min(R.length - 1, 1 + (age >> 1))];
-      if (b.elem === 'shock') px(ctx, x - camX + ((age & 1) ? 1 : -1), y - 5 - camY, c);
-      else if (age < 7) px(ctx, x - camX, y - 5 - camY, c, age < 3 ? 2 : 1, age < 3 ? 2 : 1);
+      const [x, y] = b.trail[i], age = b.trail.length - 1 - i, c = vst >= 3 ? 21 : R[Math.min(R.length - 1, 1 + (age >> 1))];
+      const tw = (age < 3 ? 2 : 1) + (vst >= 2 && age < 5 ? 1 : 0) + (vst >= 4 && age < 3 ? 1 : 0);
+      if (b.elem === 'shock' && !vst) px(ctx, x - camX + ((age & 1) ? 1 : -1), y - 5 - camY, c);
+      else if (age < 7 + vst) px(ctx, x - camX, y - 5 - camY, c, tw, tw);
     }
     if (b.elem === 'fire' && Math.random() < 0.3) spawn(1, pos.x, pos.y, 5, { c: [20, 19], sp: 6, vz: 10, g: -10, life: 200 });
     if (b.elem === 'toxic' && Math.random() < 0.08) spawn(1, pos.x, pos.y, 5, { c: 24, sp: 2, vz: 0, g: 120, life: 500, decal: true });
     if (b.elem === 'ice' && Math.random() < 0.2) spawn(1, pos.x, pos.y, 5, { c: 32, sp: 4, vz: 4, g: 0, life: 160 });
     px(ctx, pos.x - 2 - camX, pos.y - camY, INK, 4, 1); px(ctx, pos.x - 1 - camX, pos.y - 1 - camY, INK, 2, 3); // 影はいるマスの中心
-    if (b.team === 'e') { // 敵の弾は赤い輪で「当たる物」だと一目で分かる。次のマスにも印
+    if (b.team === 'e') { // 敵の弾は撃った敵の色の輪（頭上の印と同じ色）。次のマスにも印
+      const oc = ownerCol(b.owner);
       const bx = Math.round(pos.x - camX), by = Math.round(pos.y - 5 - camY), r = 5 + (((NOW / 160) | 0) % 2);
-      for (const [ox, oy] of [[-r,0],[r,0],[0,-r],[0,r],[-r+1,-r+1],[r-1,-r+1],[-r+1,r-1],[r-1,r-1]]) px(ctx, bx + ox, by + oy, 17, 2, 2);
+      for (const [ox, oy] of [[-r,0],[r,0],[0,-r],[0,r],[-r+1,-r+1],[r-1,-r+1],[-r+1,r-1],[r-1,r-1]]) px(ctx, bx + ox, by + oy, oc, 2, 2);
       const nx = b.x + DIRS[b.dir][0], ny = b.y + DIRS[b.dir][1];
-      if (visible(nx, ny)) { const mx = nx * TS - camX, my = ny * TS - camY; for (const [cx, cy, sx2, sy2] of [[1,1,1,1],[14,1,-1,1],[1,14,1,-1],[14,14,-1,-1]]) { px(ctx, mx + cx, my + cy, 17); px(ctx, mx + cx + sx2, my + cy, 17); px(ctx, mx + cx, my + cy + sy2, 17); } }
+      if (visible(nx, ny)) { const mx = nx * TS - camX, my = ny * TS - camY; for (const [cx, cy, sx2, sy2] of [[1,1,1,1],[14,1,-1,1],[1,14,1,-1],[14,14,-1,-1]]) { px(ctx, mx + cx, my + cy, oc); px(ctx, mx + cx + sx2, my + cy, oc); px(ctx, mx + cx, my + cy + sy2, oc); } }
     }
-    ctx.drawImage(bulletSprite(b.elem, b.kind, b.dir, b.team), Math.round(pos.x - 7 - camX), Math.round(pos.y - 7 - 5 - camY));
+    if (vst >= 1) { // ボルテージ弾：光の輪＋大きく描く
+      const bx = Math.round(pos.x - camX), by = Math.round(pos.y - 5 - camY), r = 4 + vst + (((NOW / 120) | 0) % 2);
+      for (const [ox, oy] of [[-r,0],[r,0],[0,-r],[0,r],[-r+1,-r+1],[r-1,-r+1],[-r+1,r-1],[r-1,r-1]]) px(ctx, bx + ox, by + oy, VOLT_COL[vst], 2, 2);
+      const bs = 15 + vst * 2;
+      ctx.drawImage(bulletSprite(b.elem, b.kind, b.dir, b.team), Math.round(pos.x - bs / 2 - camX), Math.round(pos.y - bs / 2 - 5 - camY), bs, bs);
+    } else ctx.drawImage(bulletSprite(b.elem, b.kind, b.dir, b.team), Math.round(pos.x - 7 - camX), Math.round(pos.y - 7 - 5 - camY));
   }
 }
 function drawFX() {
@@ -2600,18 +2621,23 @@ function drawMarkers(e, idle) {
   const sp = charSprite(e.type, e.guns.length ? gun(e) : null), top = Y - sp.ay + spriteTop(sp) - 7 + (e.type === 'bat' ? 4 : 0);
   if (D.down) { drawIconO(ctx, 'sleep', X - 1, top + 6); return; }
   let ic = null, pop = 0;
+  const act = e.team === 'e' ? enemyAct(e) : null; // 次に何をするか（照準・溜め・召喚・回復・突進・移動）
   if (e.team === 'e') {
-    if (D.reload > 0) ic = 'reload';
-    else if (D.aware === 2) ic = 'alert';
-    else if (D.aware === 1) ic = 'quest';
+    if (D.aware === 1) ic = 'quest';
     else if (D.aware === -1) ic = 'sleep';
     if (D.notT && NOW - D.notT < 300) pop = Math.round(Math.sin((NOW - D.notT) / 300 * Math.PI) * 3);
   } else if (D.reload > 0) ic = 'reload';
-  if (ic === 'sleep') { const k = ((NOW / 400) | 0) % 3; drawIconO(ctx, 'sleep', X + 3 + k, top - k * 2); }
+  if (act) { // 行動アイコン＋発動までの手番数。左の色印はその敵の弾の輪と同じ色
+    const urgent = act.num > 0 && act.icon !== 'reload';
+    const bob2 = urgent && ((NOW / 200) | 0) % 2 ? -1 : 0;
+    px(ctx, X - 9, top - 3 + bob2, INK, 5, 5); px(ctx, X - 8, top - 2 + bob2, ownerCol(e.id), 3, 3);
+    drawIconO(ctx, act.icon, X - 3, top - 4 + bob2 - pop, act.col);
+    if (act.num > 0) text(ctx, String(act.num), X + 5, top - 3 + bob2, urgent ? 20 : 21, INK);
+  } else if (ic === 'sleep') { const k = ((NOW / 400) | 0) % 3; drawIconO(ctx, 'sleep', X + 3 + k, top - k * 2); }
   else if (ic === 'reload') {
-    const k = ((NOW / 120) | 0) % 4; drawIconO(ctx, 'reload', X - 3, top - 2);
-    text(ctx, String(D.reload), X + 5, top - 1, 21, INK); void k;
-  } else if (ic) drawIconO(ctx, ic, X - 1, top - pop - (ic === 'alert' ? 1 : 0));
+    drawIconO(ctx, 'reload', X - 3, top - 2);
+    text(ctx, String(D.reload), X + 5, top - 1, 21, INK);
+  } else if (ic) drawIconO(ctx, ic, X - 1, top - pop);
   // 体力（減っている敵・相棒・カーソル下）
   const hover = G.hoverEnt === e || G.aimTarget === e;
   if (e.team === 'e' && (D.hp < e.maxhp || hover || ((e.boss || e.midboss) && D.aware === 2)) || (e.isPartner && D.hp < e.maxhp)) {
@@ -2628,13 +2654,11 @@ function drawMarkers(e, idle) {
     if (gt >= 2 && ((NOW / 220 + e.id) | 0) % 2 === 0) drawIconO(ctx, 'sparkle', gx - 3, gy - 6, TIER_COL[gt]);
     if (gun(e).trait && ((NOW / 300 + e.id) | 0) % 2 === 0) drawIconO(ctx, 'sparkle', gx + 3, gy - 2, 20);
   }
-  // 役割・中ボス／ボス・導火線・溜めの印（予兆は頭上にも出す）
+  // 役割・中ボス／ボスの印（行動アイコンとは別に左へ）
   if (e.team === 'e' && D.aware === 2) {
     const role = roleOf(e);
-    if (e.boss || e.midboss) drawIconO(ctx, 'skull', X - 12, top - 4);
-    else if (role) drawIconO(ctx, ROLES[role].icon, X - 12, top + 1);
-    if (e.fuse) { if (((NOW / 150) | 0) % 2) drawIconO(ctx, 'bomb', X - 3, top - 9, 17); }
-    else if (e.charge || e.summonCharge) drawIconO(ctx, 'alert', X - 1, top - 9, 19);
+    if (e.boss || e.midboss) drawIconO(ctx, 'skull', X - 16, top - 4);
+    else if (role) drawIconO(ctx, ROLES[role].icon, X - 16, top + 1);
   }
   void idle;
 }
@@ -2758,6 +2782,8 @@ const SFX_DATA={
     swap: o => sample('swap_weapon', o, 1, 0.8),
     lootopen: o => sample('door_open', o, 1.2, 0.6),
     fanfare: o => sample((o.tier || 1) >= 3 ? 'powerup' : 'fanfare_small', o, 1, 0.55),
+    voltUp: o => { const r = 0.9 + (o.stage || 1) * 0.18; sample('pickup_coins', o, r, 0.55); sample('ui_select', { ...o, delay: 0.05 }, r * 1.4, 0.4); },
+    voltMax: o => { sample('powerup', o, 1.15, 0.8); sample('fanfare_small', { ...o, delay: 0.08 }, 1.2, 0.6); sample('pickup_coins', { ...o, delay: 0.16 }, 1.7, 0.5); },
     stairs: o => { sample('stairs_step', o, 1, 0.8); sample('stairs_step', { ...o, delay: 0.18 }, 0.92, 0.8); sample('door_close', { ...o, delay: 0.36 }, 1.1, 0.5); },
     heal: o => sample('heal', o, 1, 0.7),
     notice: o => sample('ui_select', o, (o.lvl || 1) >= 2 ? 1.3 : 1, 0.5),
@@ -2873,6 +2899,7 @@ function drawHUD() {
   drawIcon(ctx,'food',50,34); px(ctx,58,35,2,30,3); px(ctx,58,35,(G.hunger??100)<25?17:25,Math.round((G.hunger??100)/100*30),3);
   if (T) drawTouchControls(T);
   else if (!document.hasFocus() && G.phase === 'play') { drawIcon(ctx, 'mouse', VW / 2 - 3, VH / 2 + 30); }
+  drawVoltEdge(); // ボルテージ100で画面の縁が光る
 }
 function drawHpPanel(X, Y, T) {
   const p = G.player;
@@ -2888,6 +2915,7 @@ function drawHpPanel(X, Y, T) {
   if (G.stance) { drawIcon(ctx, 'stance', sx, Y + 10); sx += 8; }
   const heals = G.inv.items.filter(i => i.kind === 'heal').length;
   drawIcon(ctx, 'heal', X + 85, Y + 10); text(ctx, heals, X + 91, Y + 10, 7); if (!T) drawKey(ctx, 'X', X + 97, Y + 9);
+  drawVoltGauge(X, Y); // ハッピートリガーのボルテージ
 }
 const MM = { w: 0, h: 0 };
 function drawMinimap(right, top = 3, small = false) { // 探索した範囲だけ（広がっていく）
@@ -3514,7 +3542,7 @@ function drawHelp() {
   ctx.save(); ctx.translate(lx, ly); leg[0](); ctx.restore(); ctx.drawImage(bulletSprite('none', 'short', 4, 'e'), lx + 16, ly); lx += 40;
   ctx.save(); ctx.translate(lx, ly); leg[1](); ctx.restore(); for (let i = 0; i < 12; i += 2) px(ctx, lx + 16 + i, ly + 6, i % 4 ? 19 : 17); lx += 44;
   for (let i = 0; i < 12; i += 3) px(ctx, lx + i, ly + 6, 31); for (const k of [0, 11]) { px(ctx, lx + k, ly + 4, 20); px(ctx, lx + k, ly + 8, 20); } lx += 24;
-  drawIconO(ctx, 'alert', lx, ly + 2); drawIconO(ctx, 'quest', lx + 8, ly + 2); drawIconO(ctx, 'sleep', lx + 16, ly + 2); drawIconO(ctx, 'reload', lx + 26, ly + 1); lx += 46;
+  drawIconO(ctx, 'actAim', lx, ly + 2, 17); drawIconO(ctx, 'actCharge', lx + 8, ly + 1, 19); drawIconO(ctx, 'actSummon', lx + 17, ly + 1, 35); drawIconO(ctx, 'actDash', lx + 25, ly + 2, 19); drawIconO(ctx, 'heal', lx + 32, ly + 2, 25); drawIconO(ctx, 'actMove', lx + 39, ly + 2, 6); lx += 48;
   drawIconO(ctx, 'sparkle', lx, ly + 2); drawIconO(ctx, 'arrowUp', lx + 10, ly + 2, 20); lx += 26;
   // ゾーン
   const zy = ly + 22; ZONES.forEach((z, i) => { drawIcon(ctx, z.icon, x0 + 10 + i * 30, zy); text(ctx, (i * 3 + 1) + '-', x0 + 19 + i * 30, zy + 2, 6); });
@@ -4331,7 +4359,7 @@ function bossSkill(e, tgt, pdist) {
   const done = cd => { e.skillCd = cd; return true; };
   if (e.type === 'bat') { // 支援増幅：手下全員を回復
     const allies = G.ents.filter(o => o !== e && o.team === 'e' && alive(o) && o.hp < o.maxhp);
-    if (allies.length) { for (const a of allies) { a.hp = Math.min(a.maxhp, a.hp + 4); ev({ t: 'heal', id: a.id, hp: a.hp }); } return done(4); }
+    if (allies.length) { e.actHealTurn = G.turn; for (const a of allies) { a.hp = Math.min(a.maxhp, a.hp + 4); ev({ t: 'heal', id: a.id, hp: a.hp }); } return done(4); }
     return false;
   }
   if (role === 'bomber') { // 自爆増幅：自爆型の手下を呼ぶ
@@ -4411,6 +4439,77 @@ function bossOnDamage(t) { // 怒り・召喚のしきい値（damage から呼�
     const stage = t.hp <= t.maxhp / 3 ? 2 : t.hp <= t.maxhp * 2 / 3 ? 1 : 0;
     if (stage > (t.summonStage || 0)) { t.summonStage = stage; t.summonPending = 1; }
   }
+}
+
+// ---- src/69_v15.js ----
+// ===== v0.15：ハッピートリガー＋敵の行動表示 =====
+// ハッピートリガー：連続で撃つほどボルテージが上がって火力が増し、撃たないと冷める。
+// 逃げ回るヒット＆アウェイだけでは火力が出ず、「リスクを取って撃ち続ける」選択が生まれる。
+// 数値は初期値（体感待ち）：撃つ+15／当てる+10／撃たない手番-20／被弾-30／階移動で0。
+const VOLT_MUL = [1, 1.2, 1.5, 1.9, 2.5]; // 段階0〜4の火力倍率（段階4はボルテージ100のみ）
+const VOLT_COL = [6, 31, 25, 20, 19];     // 段階の色（灰→水色→緑→黄→橙）
+function voltStageOf(v) { return v >= 100 ? 4 : v >= 75 ? 3 : v >= 50 ? 2 : v >= 25 ? 1 : 0; }
+function voltAdd(n) {
+  const before = voltStageOf(G.volt || 0);
+  G.volt = clamp((G.volt || 0) + n, 0, 100);
+  const stage = voltStageOf(G.volt);
+  return { stage, up: stage > before, down: stage < before };
+}
+// 段階アップの演出（ドパれるように：音が上がる・数字が跳ねる・粒が散る）
+function voltFX(stage) {
+  const p = G.player, D = p.disp, X = D.x * TS + 8, Y = D.y * TS + 8;
+  if (window.SFX) SFX.play(stage >= 4 ? 'voltMax' : 'voltUp', { stage });
+  numPop(X, Y - 26, 'X' + VOLT_MUL[stage].toFixed(1), VOLT_COL[stage], stage >= 3);
+  spawn(stage >= 4 ? 26 : 10 + stage * 4, X, Y, 6, { c: [VOLT_COL[stage], 21, 8], sp: stage >= 4 ? 70 : 45, vz: 55, g: -30, life: 520 });
+  if (stage >= 4) FX.shakeT = Math.max(FX.shakeT, 180);
+}
+// HUDゲージ（HPパネルの下段）。表示値はなめらかに追いつく
+function drawVoltGauge(X, Y) {
+  if (G.voltDisp === undefined) G.voltDisp = G.volt || 0;
+  G.voltDisp += ((G.volt || 0) - G.voltDisp) * 0.16;
+  if (Math.abs((G.volt || 0) - G.voltDisp) < 0.6) G.voltDisp = G.volt || 0;
+  const stage = voltStageOf(G.volt || 0), col = VOLT_COL[stage];
+  const pulse = stage >= 4 && ((NOW / 140) | 0) % 2 === 0;
+  drawIcon(ctx, 'sparkle', X + 18, Y + 19, pulse ? 21 : col);
+  const bx = X + 27, by = Y + 20, bw = 50;
+  px(ctx, bx - 1, by - 1, INK, bw + 2, 7);
+  px(ctx, bx, by, 2, bw, 5);
+  const fw = Math.round(clamp(G.voltDisp, 0, 100) / 100 * bw);
+  if (fw > 0) { px(ctx, bx, by, pulse ? 21 : col, fw, 5); px(ctx, bx, by, 8, fw, 1); }
+  for (const t of [25, 50, 75]) px(ctx, bx + Math.round(t / 100 * bw), by, INK, 1, 5); // 段階の目盛り
+  text(ctx, 'X' + VOLT_MUL[stage].toFixed(1), X + 81, Y + 19, pulse ? 21 : col);
+  if (stage >= 4) rect(ctx, bx - 2, by - 2, bw + 4, 9, pulse ? 20 : 17);
+}
+// ボルテージ100：画面の縁が光る
+function drawVoltEdge() {
+  if ((G.volt || 0) < 100 || G.phase !== 'play') return;
+  const c = ((NOW / 160) | 0) % 2 ? 19 : 20;
+  rect(ctx, 0, 0, VW, VH, c); rect(ctx, 1, 1, VW - 2, VH - 2, c === 19 ? 17 : 19);
+}
+
+// ---- 敵の行動表示：頭上に「次に何をするか」＋発動までの手番数 ----
+// 敵ごとの色（弾の輪と頭上の印を同じ色にして、誰の弾か分かるように）
+function ownerCol(id) { return [17, 35, 31, 25, 38, 30, 20, 36][Math.abs(id | 0) % 8]; }
+function enemyAct(e) {
+  if (e.team !== 'e' || e.disp.aware !== 2) return null;
+  const role = roleOf(e);
+  if (e.fuse) return { icon: 'bomb', col: 17, num: 1 };                       // 自爆：次の手番に爆発
+  if (e.summonCharge) return { icon: 'actSummon', col: 35, num: 1 };          // 召喚：次の手番に手下が来る
+  if (e.summonPending) return { icon: 'actSummon', col: 35, num: 2 };         // 召喚の予兆が始まる
+  if (e.charge) return role === 'dasher' || e.bossDash                     // 突進の溜め
+    ? { icon: 'actDash', col: 19, num: 1 }
+    : { icon: 'actCharge', col: 19, num: 1 };                                 // 弾幕の溜め
+  if (e.disp.aim >= 0) return (role === 'sniper' || e.sniperBoss)             // 狙撃：溜めの残り手番
+    ? { icon: 'scope', col: 17, num: (e.aimT || 0) + 1 }
+    : { icon: 'actAim', col: 17, num: 1 };                                    // 照準中：次の手番に撃つ
+  if (e.disp.reload > 0) return { icon: 'reload', col: 31, num: e.disp.reload };
+  if (role === 'support' || e.type === 'bat') {                               // 支援：回復する／した
+    if (e.actHealTurn !== undefined && G.turn - e.actHealTurn <= 1) return { icon: 'heal', col: 25, num: 0 };
+    if ((e.cd || 0) <= 0 && G.ents.some(o => o !== e && o.team === 'e' && alive(o) && o.hp < o.maxhp &&
+      Math.max(Math.abs(o.x - e.x), Math.abs(o.y - e.y)) <= 6 && los(G.M, e.x, e.y, o.x, o.y)))
+      return { icon: 'heal', col: 25, num: 0 };
+  }
+  return { icon: 'actMove', col: 6, num: 0 };                                 // 移動中（近づいてくる）
 }
 
 // ---- src/70_input.js ----
