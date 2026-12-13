@@ -51,10 +51,17 @@ html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden;overscroll-beh
 #bossbar{position:fixed;z-index:4;left:50%;top:8px;transform:translateX(-50%);width:min(520px,86vw);display:none;pointer-events:none;text-align:center;font:700 14px/1.3 system-ui,"Noto Sans CJK JP",sans-serif;color:#fff;text-shadow:0 2px 0 #0d0b14,2px 0 0 #0d0b14,-2px 0 0 #0d0b14,0 -2px 0 #0d0b14}
 #bosshp{height:10px;background:#0d0b14;border:2px solid #f2f0ea;margin-top:2px}#bosshp i{display:block;height:100%;background:#f0643f;width:100%}
 #bossbanner{position:fixed;z-index:7;left:0;right:0;top:26%;display:none;pointer-events:none;text-align:center;padding:14px 10px;background:rgba(13,11,20,.82);border-top:3px solid #f0643f;border-bottom:3px solid #f0643f;color:#fff;font:700 clamp(20px,5vw,40px)/1.25 system-ui,"Noto Sans CJK JP",sans-serif;text-shadow:0 3px 0 #0d0b14}
+.ex .pw{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:1.12em;margin:2px 0 4px}
+.pwg{display:inline-block;min-width:1.5em;text-align:center;font-weight:800;color:#0d0b14;background:#ffd05a;padding:0 4px;border:2px solid #0d0b14}
+#getbanner{position:fixed;z-index:6;left:50%;bottom:12%;transform:translate(-50%,16px);opacity:0;pointer-events:none;text-align:center;padding:8px 18px;background:rgba(27,24,38,.94);border:3px solid #f2f0ea;color:#f2f0ea;font:700 clamp(14px,2.6vw,19px)/1.35 system-ui,"Noto Sans CJK JP",sans-serif;transition:opacity .18s,transform .18s;max-width:min(560px,92vw)}
+#getbanner.show{opacity:1;transform:translate(-50%,0)}
+#getbanner.big{font-size:clamp(17px,3.4vw,25px);padding:12px 24px}
+#getbanner small{display:block;font-size:.72em;color:#c7c3d1;font-weight:400}
+#getbanner .g{color:#a6e06a}#getbanner .r{color:#f0643f}#getbanner .d{color:#9c97ab}
 #bossbanner small{display:block;font-size:clamp(13px,2.6vw,18px);color:#ffd05a;margin-top:4px}
 </style></head><body>
 <canvas id="game" tabindex="0"></canvas>
-<div id="bossbar"><div id="bossname"></div><div id="bosshp"><i></i></div></div><div id="bossbanner"></div><div id="tip" class="ex"></div><div id="hint" class="ex"></div><div id="guide" class="ex"></div><div id="evo"></div>
+<div id="bossbar"><div id="bossname"></div><div id="bosshp"><i></i></div></div><div id="bossbanner"></div><div id="tip" class="ex"></div><div id="hint" class="ex"></div><div id="guide" class="ex"></div><div id="evo"></div><div id="getbanner"></div>
 <script>
 // ---- src/00_core.js ----
 'use strict';
@@ -2934,6 +2941,7 @@ function drawGunPanel(T) {
   const p = G.player, g = gun(p), st = gunStats(g), w = 128, h = 40, x0 = VW - w - 3, y0 = VH - h - 3;
   plate(x0, y0, w, h); G.rGun = { x: x0, y: y0, w, h };
   ctx.drawImage(gun2D(g), x0 + 2, y0 + 2);
+  drawIcon(ctx, 'sparkle', x0 + 34, y0 + 2, 20); text(ctx, gunPower(g), x0 + 42, y0 + 3, 20);
   if (st.elem !== 'none') drawIcon(ctx, 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[st.elem], x0 + 4, y0 + 28);
   // 撃ち方
   const patIc = st.pat === 'spread' ? 'pellet' : st.pat === 'twin' ? 'twin' : st.pierce ? 'pierce' : null;
@@ -2987,7 +2995,8 @@ function drawEnemyCard(T) {
   ctx.drawImage(miniPortrait(e.type), x + 2, y + 2);
   hpBar(x + 18, y + 4, 54, Math.max(0, D.hp), e.maxhp, 17, 3);
   ctx.drawImage(gun2D(g), x + 2, y + 15);
-  if (st.elem !== 'none') drawIcon(ctx, 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[st.elem], x + 47, y + 16);
+  if (st.elem !== 'none') drawIcon(ctx, 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[st.elem], x + 68, y + 16);
+  drawIcon(ctx, 'sparkle', x + 47, y + 16, gunPower(g) > gunPower(gun(G.player)) ? 25 : 6); text(ctx, gunPower(g), x + 55, y + 17, gunPower(g) > gunPower(gun(G.player)) ? 25 : 7);
   drawIcon(ctx, 'dmg', x + 47, y + 25); text(ctx, st.dmg, x + 55, y + 25, 8);
   drawIcon(ctx, 'spd', x + 61, y + 25); text(ctx, st.spd, x + 69, y + 25, 8);
   drawIcon(ctx, 'rng', x + 47, y + 33); text(ctx, st.rng, x + 55, y + 34, 8);
@@ -3031,6 +3040,7 @@ function drawItem(it, x, y, opt = {}) {
   if (it.kind === 'part') { drawIcon(ctx, SLOT_ICON[it.part.slot], x + 2, y + h - 6, 6); if (it.part.slot === 'core') drawIcon(ctx, 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[it.part.kind], x + w - 6, y + 2); }
   if (tier > 1) for (let i = 0; i < tier; i++) drawIcon(ctx,'sparkle',x+w-7-i*6,y+h-7,TIER_COL[tier]);
   if (it.kind === 'gun' && it.gun.parts.core) drawIcon(ctx, 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[it.gun.parts.core.kind], x + 2, y + 2);
+  if (it.kind === 'gun') { const pw = gunPower(it.gun), up = pw > gunPower(gun(G.player)); px(ctx, x + 1, y + h - 7, 0, textW(String(pw)) + 9, 7); drawIcon(ctx, 'sparkle', x + 1, y + h - 7, up ? 25 : 6); text(ctx, pw, x + 9, y + h - 6, up ? 25 : 7); }
 }
 function gunTier(g) { let t = 0; for (const s of SLOTS) if (g.parts[s]) t = Math.max(t, g.parts[s].tier); return t; }
 const GRIDPOS = new Map();
@@ -3694,6 +3704,7 @@ function exGunBody(g, base, opt = {}) {
   const st = exStats(g), el = EX_ELEM[st.elem], t = gunTier(g);
   const title = g.trait ? `『${TRAITS[g.trait].name}』` : exGunTitle(g);
   let h = `<div class="hd">${exImg(gun2D(g), TOUCH ? 2 : 3)}<div><b>${title}</b> ${t ? exStars(t) : ''}<div class="sub">${exGunName(g)}・${exIc(el.ic)} ${el.name}・${EX_BARREL[g.parts.barrel ? g.parts.barrel.kind : 'short'].how}</div></div></div>`;
+  h += powerLine(g, opt.baseGun || null);
   if (g.trait) h += `<div class="ln" style="font-size:1.2em"><b>${TRAITS[g.trait].line}</b></div>`;
   for (const sk of st.syn || []) h += `<div class="ln y"><b>相乗効果「${SYNERGIES[sk].name}」</b>：${SYNERGIES[sk].line.split('：')[1]}</div>`;
   if ((g.evo || []).length) h += `<div class="ln">${g.evo.map(k => `<b>${EVOS[k].name}</b>`).join('・')} に進化済み</div>`;
@@ -3735,6 +3746,7 @@ function exEnemyTip(e) {
   const wk = ENEMY[e.type]; if (wk && wk.weak) h += `<div class="ln">${exIc(elIc(wk.weak))} <b>${EX_ELEM[wk.weak].name}</b>が弱点（2.5倍）／${exIc(elIc(wk.resist))} ${EX_ELEM[wk.resist].name}は効きにくい</div>`;
   if (e.boss || e.midboss) h += `<div class="ln" style="font-size:1.2em"><b>${exIc('skull')} ${e.boss ? 'ボス' : '中ボス'}：階段を守っている。倒すと名前付きのいい武器を落とす</b></div>`;
   const role = roleOf(e); if (role) h += `<div class="ln y"><b>${exIc(ROLES[role].icon)} ${ROLES[role].name}：${ROLES[role].line}</b></div>`;
+  h += powerLine(g, gun(G.player));
   h += `<div class="ln">当たると <b class="r">${hit}</b> ダメージ（会心なら${Math.ceil(hit * 1.8)}）・残弾 ${Math.max(0, D.ammo ?? g.ammo)}/${st.mag}</div>`;
   h += `<div class="ln">${exIc('spd')} 弾速 <b>${st.spd}</b>マス／手番　${exIc('rng')} 射程 <b>${st.rng}</b>マス　${exIc('relt')} リロード <b>${st.rel}</b>手番</div>`;
   h += `<div class="ln">${exIc(el.ic)} <b>${el.name}</b>：${el.eff(g.parts.core ? g.parts.core.tier : 1)}</div>`;
@@ -3750,6 +3762,7 @@ function exItemTip(it, from) {
     const nx = exStats(alt), old = g.parts[P.slot];
     let h = `<div class="hd">${exImg(partArt(P, 30, 26), 2)}<div><b>${exPartName(P)}</b> ${exStars(P.tier)}</div></div>`;
     h += `<div class="ln" style="font-size:1.25em"><b>${EX_PART[P.slot][P.kind].eff(P.tier)}</b></div>`;
+    h += partPowerLine(g, alt);
     h += `<div class="sec">いまの銃（${exGunName(g)}）に付けると</div>`;
     if (P.slot === 'barrel' && exGunName(alt) !== exGunName(g)) h += `<div class="ln y">${exGunName(g)} → <b>${exGunName(alt)}</b> になる</div>`;
     h += exDiffWords(cur, nx, g.ammo);
@@ -3758,8 +3771,7 @@ function exItemTip(it, from) {
     return h;
   }
   if (it.kind === 'gun') {
-    let h = exGunBody(it.gun, cur, { parts: true, short: true });
-    h += `<div class="ln d">矢印は いまの銃（${exGunName(g)}）との差</div>`;
+    let h = exGunBody(it.gun, cur, { parts: true, short: true, baseGun: g });
     h += `<div class="ft">${inLoot ? (inBag ? '体へ戻すと置いていける' : 'リュックへ移す') + '／' : ''}${inLoot ? '' : (TOUCH ? '付けるボタン' : 'クリック／' + exKeyPC('F')) + '：持つ（2丁まで。いっぱいなら持っている銃とリュックで入れ替え）／'}${TOUCH ? '剥ぐボタン' : '右クリック／' + exKeyPC('X')}：剥ぐ＝銃をばらしてパーツと弾にする（銃には戻せない）</div>`;
     return h;
   }
@@ -4125,6 +4137,114 @@ function bossFrame() {
   } else { BOSSUI.bar.style.display = 'none'; BOSSUI.cur = null; }
 }
 window.bossFrame = bossFrame;
+
+// ---- src/69_v13.js ----
+// ===== v0.13：武器入手の楽しさ（強さが一目で分かる・入手の瞬間が嬉しい） =====
+// 他ゲームの作法：Diablo/Borderlands=色（レア度）は予告、武器カードの先頭に総合値と比較。
+// Hades=報酬は3択カードで「何が変わるか」を一文。Gungeon=銃の見た目と名前が主役。
+// 本作：最初に見るのは「つよさ（総合値）＋いまの銃との差」1つだけ。詳細はその下。
+// つよさ＝リロード込みの持続火力を土台に、射程・弾速・特殊効果・属性・癖・相乗を掛けた目安（数値は体感待ち）。
+function gunPower(g) {
+  const st = gunStats(g);
+  const hits = st.pat === 'spread' ? 1.6 : st.pat === 'twin' ? 1.6 : st.pat === 'burst' ? 2.4 : st.pat === 'turret' ? 2.2 : 1;
+  const perAmmo = st.pat === 'twin' ? 2 : st.pat === 'burst' ? 3 : 1;
+  const triggers = Math.max(1, st.mag / perAmmo);
+  const per = (st.dmg + (st.stance || 0) / 2) * (1 + st.crit * 0.8 / 100) * (hits + (st.extra || 0));
+  let v = per * triggers / (triggers + st.rel); // リロード込みの持続火力
+  v *= 1 + clamp((st.rng - 7) * 0.008, -0.04, 0.07) + clamp((st.spd - 2) * 0.02, -0.02, 0.06);
+  v *= 1 + Math.min(0.18, (st.pierce || 0) * 0.06) + (st.blast ? 0.25 : 0) + (st.chain ? 0.3 : 0)
+    + (st.bounce || 0) * 0.08 + (st.homing ? 0.15 : 0) + (st.knock ? 0.05 : 0) + (st.freeze ? 0.15 : 0)
+    + (st.gas ? 0.2 : 0) + (st.pull ? 0.1 : 0) + (st.boom ? 0.15 : 0) + (st.drill ? 0.15 : 0)
+    + (st.lob ? 0.08 : 0) + (st.thermal ? 0.05 : 0) + (st.adapter ? 0.05 : 0) + (st.timer ? -0.05 : 0);
+  if (st.elem !== 'none') v *= 1.12;
+  v *= 1 + (st.syn || []).length * 0.12;
+  if (g.trait) v *= 1.18;
+  v *= 1 + (g.lv || 0) * 0.03;
+  return Math.max(1, Math.round(50 * Math.pow(v / 2.53, 0.65))); // 初期のハンドガン=50。差は圧縮して読める大きさに
+}
+function powerGrade(p) { return p >= 100 ? 'S' : p >= 80 ? 'A' : p >= 65 ? 'B' : p >= 52 ? 'C' : p >= 42 ? 'D' : 'E'; }
+// いまの銃との判定（言葉でドンと）
+function powerVerdict(p, base) {
+  const d = p - base, r = base ? d / base : 0;
+  if (r >= 0.35) return { d, cls: 'g', word: 'かなり強い！' };
+  if (r >= 0.15) return { d, cls: 'g', word: '強い' };
+  if (r >= 0.05) return { d, cls: 'g', word: '少し強い' };
+  if (r > -0.05) return { d, cls: 'd', word: '同じくらい' };
+  if (r > -0.15) return { d, cls: 'r', word: '少し弱い' };
+  return { d, cls: 'r', word: '弱い' };
+}
+// なぜ強い／弱いか（差の大きい順に最大3つ）
+function powerReasons(g, baseG) {
+  const a = gunStats(baseG), b = gunStats(g), L = [];
+  const add = (w, s) => L.push([Math.abs(w), s]);
+  if (b.dmg !== a.dmg) add((b.dmg - a.dmg) * 3, `威力 ${a.dmg}→${b.dmg}`);
+  if (b.pat !== a.pat) add(4, `撃ち方が「${EX_PAT[b.pat]}」`);
+  if (g.trait && !baseG.trait) add(5, `名前付き『${TRAITS[g.trait].name}』`);
+  if ((b.syn || []).length > (a.syn || []).length) add(4, '相乗効果が付く');
+  if (b.elem !== a.elem && b.elem !== 'none') add(3, `${EX_ELEM[b.elem].name}属性`);
+  if (b.pierce !== a.pierce) add(3, b.pierce ? `貫通 ${b.pierce}体` : '貫通なし');
+  if (b.blast !== a.blast) add(3, b.blast ? '周りも巻き込む' : '爆発なし');
+  if (b.mag !== a.mag) add((b.mag - a.mag) / 3, `装弾数 ${a.mag}→${b.mag}`);
+  if (b.rel !== a.rel) add((a.rel - b.rel) * 2, `リロード ${a.rel}→${b.rel}手番`);
+  if (b.crit !== a.crit) add((b.crit - a.crit) / 5, `会心 ${a.crit}→${b.crit}%`);
+  if (b.rng !== a.rng) add((b.rng - a.rng) / 2, `射程 ${a.rng}→${b.rng}`);
+  return L.sort((x, y) => y[0] - x[0]).slice(0, 3).map(x => x[1]).join('・');
+}
+// 説明札の先頭行：つよさ＋判定（最初に見るのはこれ1つ）
+function powerLine(g, baseG) {
+  const p = gunPower(g);
+  let h = `<div class="pw"><span class="pwg">${powerGrade(p)}</span><span>つよさ <b>${p}</b></span>`;
+  if (baseG && baseG !== g) {
+    const v = powerVerdict(p, gunPower(baseG));
+    h += `<span class="${v.cls}"><b>${v.d > 0 ? '▲+' + v.d : v.d < 0 ? '▼' + v.d : '±0'} ${v.word}</b></span>`;
+    const why = powerReasons(g, baseG);
+    if (why) h += `<span class="d">${why}</span>`;
+  }
+  return h + '</div>';
+}
+// パーツを付けた場合のつよさの差
+function partPowerLine(g, alt) {
+  const p0 = gunPower(g), p1 = gunPower(alt), v = powerVerdict(p1, p0);
+  return `<div class="pw"><span class="pwg">${powerGrade(p1)}</span><span>付けると つよさ <b>${p0}→${p1}</b></span><span class="${v.cls}"><b>${v.d > 0 ? '▲+' + v.d : v.d < 0 ? '▼' + v.d : '±0'} ${v.word}</b></span></div>`;
+}
+// ===== 入手の瞬間：名前と強さをドンと出す札（DOM。色はレア度、数字は判定） =====
+const GETUI = { el: null, until: 0 };
+function getBanner(html, tier, big) {
+  if (!GETUI.el) GETUI.el = document.getElementById('getbanner');
+  const el = GETUI.el; if (!el) return;
+  el.innerHTML = html;
+  el.className = 'show' + (big ? ' big' : '');
+  el.style.borderColor = PALHEX[TIER_COL[Math.min(4, tier || 0)]];
+  GETUI.until = NOW + (big ? 2600 : 1800);
+}
+function getFx(it) { // v0.13：銃・パーツは毎回、名前＋つよさ＋今との差を出す（白でも「何を拾ったか」が分かる）
+  const tier = itemTier(it);
+  if (it.kind === 'gun') {
+    const cur = gun(G.player), p = gunPower(it.gun), v = powerVerdict(p, gunPower(cur));
+    const big = tier >= 3 || !!it.gun.trait || v.d >= 20;
+    const title = it.gun.trait ? `『${TRAITS[it.gun.trait].name}』` : exGunTitle(it.gun);
+    getBanner(`<small>${RARITY[Math.min(4, tier)].name} の銃を手に入れた</small><b>${title}</b><span class="pwg">${powerGrade(p)}</span> つよさ <b>${p}</b> <span class="${v.cls}"><b>${v.d > 0 ? '▲+' + v.d : v.d < 0 ? '▼' + v.d : '±0'} ${v.word}</b></span><small>${EX_BARREL[it.gun.parts.barrel ? it.gun.parts.barrel.kind : 'short'].how}${it.gun.trait ? '／' + TRAITS[it.gun.trait].line : ''}</small>`, tier, big);
+    if (window.SFX) SFX.play(big ? 'fanfare' : v.d > 0 ? 'fanfare' : 'pickup', { tier: big ? 3 : 2 });
+    if (big) FX.shakeT = Math.max(FX.shakeT, 140);
+    return;
+  }
+  if (it.kind === 'part') {
+    const cur = gun(G.player), alt = JSON.parse(JSON.stringify(cur)); alt.parts[it.part.slot] = it.part;
+    const p0 = gunPower(cur), p1 = gunPower(alt), v = powerVerdict(p1, p0);
+    getBanner(`<small>${RARITY[Math.min(4, tier)].name} のパーツを手に入れた</small><b>${exPartName(it.part)}</b><small>${EX_PART[it.part.slot][it.part.kind].eff(it.part.tier)}</small><span>いまの銃に付けると つよさ <b>${p0}→${p1}</b></span> <span class="${v.cls}"><b>${v.d > 0 ? '▲+' + v.d : v.d < 0 ? '▼' + v.d : '±0'} ${v.word}</b></span>`, tier, tier >= 3);
+    if (window.SFX) SFX.play(tier >= 2 || v.d > 0 ? 'fanfare' : 'pickup', { tier });
+    return;
+  }
+  if (tier >= 2) getBanner(`<small>${RARITY[Math.min(4, tier)].name}</small><b>${it.kind === 'heal' ? '回復薬' : it.kind === 'food' ? '食料' : 'アイテム'}</b>`, tier, false);
+  if (window.SFX) SFX.play(tier >= 2 ? 'fanfare' : 'pickup', { tier });
+}
+function drawGetFx() {
+  if (GETUI.until && NOW > GETUI.until) {
+    GETUI.until = 0;
+    if (!GETUI.el) GETUI.el = document.getElementById('getbanner');
+    if (GETUI.el) GETUI.el.className = '';
+  }
+}
 
 // ---- src/70_input.js ----
 // ===== 入力：WASD（斜め同時押し）・マウス8方向吸着・キーボード完結。IME中も e.code で動く =====
