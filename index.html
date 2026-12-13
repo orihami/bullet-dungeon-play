@@ -2944,7 +2944,7 @@ function useItem(it) {
   return false;
 }
 function drawDrag() {
-  drawPartnerTrash();
+  drawGetFx();
   const d = G.drag; if (!d || !d.started) return;
   const it = d.item, X = mouse.x - d.ox * CELL - 8, Y = mouse.y - d.oy * CELL - 8;
   // 置ける場所の影
@@ -2955,6 +2955,9 @@ function drawDrag() {
     if (base) rect(ctx, base.x + gx * CELL, base.y + gy * CELL, itemW(it) * CELL, itemH(it) * CELL, ok ? 25 : 17);
   }
   drawItem(it, X, Y);
+  // 枠の外では「離すと地面に置かれる」印（↓）を物の下に出す
+  if (!r && !UI.some(q => (q.slot || q.partner) && inR(q, mouse.x, mouse.y)))
+    drawIcon(ctx, 'down', mouse.x - 3, Y + itemH(it) * CELL + 1, 25);
 }
 
 // ===== ヘルプ（キーとアイコンだけ） =====
@@ -3261,7 +3264,7 @@ function exGuide() {
   h += `<section><h3>★＝レア度（枠の色と点の数）</h3><div class="ln">` + [1, 2, 3, 4].map(t => `<span class="tier" style="border-color:${tc(t)}">${exStars(t)}</span>`).join(' ') + `</div><div class="w">★が多いほど同じパーツでも数値が上がる（上のスロットの表のとおり）。深い階ほど★の多い物が出る</div></section>`;
   h += `<section><h3>特殊な効果</h3>${exList([[exIc('pellet'), '散弾：3方向に飛ぶ'], [exIc('twin'), '二連：2発同時'], [exIc('pierce'), '貫通：敵を突き抜ける（レール銃身）'], [exIc('knock'), 'ノックバック：敵を1マス押す（衝撃ストック）'], [exIc('eye'), '熱源：壁の向こうの敵が見える（熱源サイト）'], [exIc('stance'), '構え：その場で向きだけ変える状態。木のストックで威力アップ'], [exIc('lob'), '山なり：遮蔽物を飛び越える（毒）']])}</section>`;
   h += `<section><h3>弾とリロード</h3>${exList([[exIc('bullet'), '残弾＝銃に入っている弾。撃つと減る'], [exIc('ammoBox'), '予備＝リュックの弾。リロードでここから込める'], [exIc('reload'), 'リロード＝決まった手番数で込め終わる。その間は撃てない（歩ける）。弾切れで撃つと自動で始まる']])}</section>`;
-  h += `<section><h3>操作と手番</h3>${exList([[exIc('hand'), 'あさる：体の上か隣で1手番。中で物を移すのは手番を使わない'], [exIc('swap'), '付け替え：カスタム画面で。手番を使わない。外れたパーツはリュックへ'], [exIc('down'), '外す：サイト・属性コア・ストックだけ。リュックへ戻る'], [exIc('strip'), '剥ぐ：銃をばらしてパーツと弾にする（銃には戻せない）'], [exIc('down'), '地面に置く：右下の置き場へドラッグ（スマホは選んで↓ボタン）。同じ場所に重ならず隣の空いたマスへ散らばり、拾い直せる。捨てる操作はない']])}</section>`;
+  h += `<section><h3>操作と手番</h3>${exList([[exIc('hand'), 'あさる：体の上か隣で1手番。中で物を移すのは手番を使わない'], [exIc('swap'), '付け替え：カスタム画面で。手番を使わない。外れたパーツはリュックへ'], [exIc('down'), '外す：サイト・属性コア・ストックだけ。リュックへ戻る'], [exIc('strip'), '剥ぐ：銃をばらしてパーツと弾にする（銃には戻せない）'], [exIc('down'), '地面に置く：枠の外へドラッグして離す（スマホは選んで↓ボタンでも）。同じ場所に重ならず隣の空いたマスへ散らばり、拾い直せる。捨てる操作はない']])}</section>`;
   return h + '</div>';
 }
 
@@ -3372,13 +3375,7 @@ function drawGetFx() {
     text(ctx, ELEM_NAME[st.elem], x + 92, y + 28, ELEM_COL2[st.elem]); }
   else if (it.kind === 'part' && it.part.slot === 'core') text(ctx, ELEM_NAME[it.part.kind], x + 56, y + 28, ELEM_COL2[it.part.kind]);
 }
-// 「地面に置く」置き場（あさり／カスタム画面の隅。ドラッグ先）。捨てる機能はない
-function drawPartnerTrash() {
-  const bx = VW - 34, by = VH - 44;
-  plate(bx, by, 30, 40, 2); drawIcon(ctx, 'down', bx + 12, by + 9, 25); drawIcon(ctx, 'pack', bx + 12, by + 23);
-  hot(bx, by, 30, 40, { drop: true });
-  drawGetFx();
-}
+// 地面に置く専用ゾーンはない。枠（グリッド／スロット）の外へドラッグ＆ドロップしたら地面に置かれる（dropDrag）
 // 物を地面に置く。同じマスに重ねず、空いた一番近いマスへ散らばる。置いた物は残り、拾い直せる
 function dropItem(it, from) {
   if (!it || it.hidden) return false;
@@ -3577,16 +3574,22 @@ function dropDrag(d, m) {
     return;
   }
   const pz = UI.find(r => r.partner && inR(r, m.x, m.y)); if (pz) { giveToPartner(d.item, d.from); return; }
-  const tz = UI.find(r => r.drop && inR(r, m.x, m.y)); if (tz) { dropItem(d.item, d.from); return; }
   const r = UI.find(r => r.grid && inR(r, m.x, m.y));
   if (r) {
     const gx = r.gx - d.ox, gy = r.gy - d.oy, it = d.item;
     if (r.grid === d.from) { if (contFits(r.grid, it, gx, gy, itemW(it), itemH(it))) { it.x = gx; it.y = gy; return; } }
     else if (it.kind === 'ammo' && r.grid === G.inv) { transfer(it, d.from, G.inv); return; }
     else if (contFits(r.grid, it, gx, gy, itemW(it), itemH(it))) { contRemove(d.from, it); it.x = gx; it.y = gy; r.grid.items.push(it); return; }
-    failShake();
-  } else if (G.phase === 'custom') { const s = UI.find(q => q.slot && inR(q, m.x, m.y)); if (s && d.item.kind === 'part' && d.item.part.slot === s.slot) { equipPart(d.item); return; } }
+    failShake(); d.item.rot = d.rot0; return; // 枠の中だが入らない：元の場所へ戻る
+  }
+  const s = UI.find(q => q.slot && inR(q, m.x, m.y));
+  if (s) { // スロットの枠の中：合うパーツだけ付く。合わなければ戻る（地面には置かない）
+    if (d.item.kind === 'part' && d.item.part.slot === s.slot) { equipPart(d.item); return; }
+    failShake(); d.item.rot = d.rot0; return;
+  }
+  // 枠の外に置いたら地面に置かれる（専用ゾーンはない）
   d.item.rot = d.rot0;
+  dropItem(d.item, d.from);
 }
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('wheel', e => { e.preventDefault(); if (NOW - wheelT < 150) return; wheelT = NOW; if (G.phase === 'play' || G.phase === 'custom') swapGun(); }, { passive: false });
@@ -3844,7 +3847,7 @@ function mapTap(m) {
 function selItem() { const s = G.sel; if (!s) return null; if (!s.from.items.includes(s.item)) { G.sel = null; return null; } return s.item; }
 function gridStart(id, m) {
   if (TCH.grid) return;
-  const r = [...UI].reverse().find(r => inR(r, m.x, m.y) && (r.grid || r.click || r.slot || r.partner || r.drop));
+  const r = [...UI].reverse().find(r => inR(r, m.x, m.y) && (r.grid || r.click || r.slot || r.partner));
   TCH.grid = { id, r, sx: m.x, sy: m.y, started: false };
   if (r && r.click && !r.grid && !r.slot) { TCH.btn = { id, r, inside: true }; }
   if (r && r.grid) { const it = contAt(r.grid, r.gx, r.gy); if (it && !it.hidden) Object.assign(TCH.grid, { item: it, from: r.grid, ox: r.gx - it.x, oy: r.gy - it.y, rot0: it.rot }); }
@@ -3883,8 +3886,7 @@ function gridEnd(m, cancel) {
     return;
   }
   if (r && r.partner) { const it = selItem(); if (it) { if (giveToPartner(it, G.sel.from)) G.sel = null; } else if (r.click) r.click(); return; }
-  if (r && r.drop) { const it = selItem(); if (it) { if (dropItem(it, G.sel.from)) G.sel = null; } return; }
-  G.sel = null; G.selSlot = null; // 何もない所：選ぶのをやめる
+  G.sel = null; G.selSlot = null; // 何もない所をタップ：選ぶのをやめる（ドラッグで枠外へ出して離せば地面に置かれる）
 }
 function quickAct(it, from) {
   if (G.phase === 'loot') return transfer(it, from, from === G.inv ? G.lootC : G.inv);
