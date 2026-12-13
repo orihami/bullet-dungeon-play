@@ -412,7 +412,7 @@ function addGunVox(m, gun, hx, hz) {
   const b = gun.parts.barrel.kind;
   m.box(hx, 8, hz, hx, 10, hz, metal);
   m.set(hx, 10, hz + 1, core);
-  const blen = { short: 2, long: 5, shot: 2, twin: 2, rail: 5 }[b] ?? 2;
+  const blen = { short: 2, long: 5, shot: 2, twin: 2, rail: 5, smg: 3, frost: 3, gas: 3, grenade: 3, boomer: 3, chain: 4, laser: 5, sniper: 6, gravity: 3, drill: 4, turret: 2, timer: 2 }[b] ?? 2;
   for (let i = 0; i < blen; i++) {
     m.set(hx, 11 + i, hz, metalL);
     if (b === 'shot' || b === 'twin') m.set(hx - 1, 11 + i, hz, metalL);
@@ -750,14 +750,27 @@ const SLOTS = ['barrel', 'mag', 'sight', 'core', 'stock'];
 const SLOT_ICON = { barrel: 'sBarrel', mag: 'sMag', sight: 'sSight', core: 'sCore', stock: 'sStock' };
 const PART = {
   barrel: {
-    short: { dmg: 0, spd: 2, rng: 7, bounce: 1, w: 2, h: 1 }, long: { dmg: 2, spd: 3, rng: 12, crit: 12, pierce: 1, w: 3, h: 1 },
-    shot: { dmg: 0, spd: 2, rng: 4, pat: 'spread', knock: 1, w: 2, h: 1 }, twin: { dmg: 0, spd: 2, rng: 7, pat: 'twin', homing: 1, w: 2, h: 1 },
-    rail: { dmg: 2, spd: 5, rng: 13, pierce: 3, blast: 1, w: 3, h: 1 },
+    short: { dmg: 0, spd: 2, rng: 7, bounce: 1, col: 6, len: 7, w: 2, h: 1 }, long: { dmg: 2, spd: 3, rng: 12, crit: 12, pierce: 1, col: 13, len: 13, w: 3, h: 1 },
+    shot: { dmg: 0, spd: 2, rng: 4, pat: 'spread', knock: 1, col: 19, len: 9, w: 2, h: 1 }, twin: { dmg: 0, spd: 2, rng: 7, pat: 'twin', homing: 1, col: 37, len: 8, w: 2, h: 1 },
+    rail: { dmg: 2, spd: 5, rng: 13, pierce: 3, blast: 1, col: 31, len: 13, w: 3, h: 1 },
+    // v0.10：銃種をどっさり追加。性質は弾の土台（pat/bounce/pierce/blast/lob/chain/gas/pull/boom/drill/turret/timer）で処理する
+    smg: { dmg: -1, spd: 3, rng: 5, pat: 'burst', col: 30, len: 8, w: 2, h: 1 },
+    frost: { dmg: -1, spd: 2, rng: 5, pat: 'spread', elem: 'ice', freeze: 0.8, col: 32, len: 9, w: 2, h: 1 },
+    gas: { dmg: -1, spd: 2, rng: 7, elem: 'toxic', lob: 1, gas: 1, col: 25, len: 9, w: 2, h: 1 },
+    grenade: { dmg: 1, spd: 1, rng: 6, blast: 1, lob: 1, col: 24, len: 8, w: 2, h: 1 },
+    boomer: { dmg: 0, spd: 2, rng: 6, pierce: 1, boom: 1, col: 20, len: 8, w: 2, h: 1 },
+    chain: { dmg: 0, spd: 3, rng: 8, elem: 'shock', chain: 2, col: 21, len: 10, w: 3, h: 1 },
+    laser: { dmg: 0, spd: 4, rng: 10, bounce: 2, pierce: 1, col: 31, len: 11, w: 3, h: 1 },
+    sniper: { dmg: 4, spd: 5, rng: 16, crit: 20, pierce: 1, rel: 1, col: 17, len: 13, w: 3, h: 1 },
+    gravity: { dmg: 0, spd: 2, rng: 8, pull: 1, col: 36, len: 9, w: 2, h: 1 },
+    drill: { dmg: 1, spd: 2, rng: 8, pierce: 99, drill: 1, col: 14, len: 10, w: 3, h: 1 },
+    turret: { dmg: 0, spd: 0, rng: 1, pat: 'turret', col: 42, len: 7, w: 2, h: 1 },
+    timer: { dmg: 2, spd: 1, rng: 3, blast: 1, timer: 1, col: 18, len: 7, w: 2, h: 1 },
   },
   mag: { small: { mag: 6, rel: 2, w: 1, h: 2 }, big: { mag: 12, rel: 3, w: 1, h: 2 }, drum: { mag: 24, rel: 4, w: 2, h: 2 }, quick: { mag: 6, rel: 1, w: 1, h: 1 } },
   sight: { dot: { crit: 15, w: 1, h: 1 }, scope: { rng: 4, crit: 10, w: 2, h: 1 }, thermal: { thermal: 8, w: 1, h: 1 } },
   core: { fire: { w: 1, h: 1 }, ice: { w: 1, h: 1 }, shock: { w: 1, h: 1 }, toxic: { w: 1, h: 1 } },
-  stock: { light: { rel: -1, w: 2, h: 1 }, wood: { stance: 2, w: 2, h: 1 }, impact: { knock: 1, w: 2, h: 1 } },
+  stock: { light: { rel: -1, w: 2, h: 1 }, wood: { stance: 2, w: 2, h: 1 }, impact: { knock: 1, w: 2, h: 1 }, adapter: { adapter: 1, w: 2, h: 1 } },
 };
 const TIER_COL = [5, 6, 30, 36, 19]; // 枠の色：ティア0..4
 let UID = 1;
@@ -776,13 +789,13 @@ const TRAITS = {
 // ===== 構築の相乗効果：パーツの組み合わせで化ける =====
 const SYNERGIES = {
   bounceBlast: { name: '跳ねる爆発', line: '跳弾＋衝撃ストック：跳ね返るたび爆発する' },
-  pierceHoming: { name: '貫く追尾', line: '二連＋スコープ：追尾弾が敵を1体突き抜ける' },
+  pierceHoming: { name: '貫く追尾', line: '追尾＋スコープ：追尾弾が敵を1体突き抜ける' },
   fireRain: { name: '火の雨', line: '散弾＋火のコア：散らばった弾が長く燃やす' },
-  freezePierce: { name: '凍てつく貫通', line: 'ライフル＋氷のコア：凍らせる確率が上がる' },
-  poisonBlast: { name: '毒の爆発', line: 'レール＋毒のコア：爆発が周りも毒にする' },
+  freezePierce: { name: '凍てつく貫通', line: '貫通＋氷のコア：凍らせる確率が上がる' },
+  poisonBlast: { name: '毒の爆発', line: '爆発＋毒のコア：爆発が周りも毒にする' },
   lightDrum: { name: '軽い大容量', line: 'ドラム＋軽いストック：リロードがさらに速い' },
-  quickHand: { name: '早撃ち', line: '短い銃身＋早込め：会心が出やすい' },
-  sniperStance: { name: '狙撃姿勢', line: 'ライフル＋木のストック：構えの威力が2倍' },
+  quickHand: { name: '早撃ち', line: '短い銃身／SMG＋早込め：会心が出やすい' },
+  sniperStance: { name: '狙撃姿勢', line: 'ライフル／スナイパー＋木のストック：構えの威力が2倍' },
 };
 // ===== 銃の成長：節目で進化先を選ぶ（数値上げでなく性質が変わる） =====
 const EVOS = {
@@ -794,15 +807,15 @@ const EVOS = {
 const EVO_XP = [5, 12, 25];
 // ===== 特殊弾：銃の種類（銃身）ごとに使える弾が違う。属性弾はどの銃でも使える =====
 const SBULLET = {
-  spread: { name: '散弾', line: '次の3発、両隣の向きにも散って飛ぶ', guns: ['short', 'shot', 'twin'] },
-  pierce: { name: '貫通弾', line: '次の3発、敵を2体まで突き抜けて威力+1', guns: ['short', 'long', 'rail'] },
-  blast: { name: '爆発弾', line: '次の3発、当たると周りも巻き込んで威力+1', guns: ['shot', 'twin', 'rail'] },
-  homing: { name: '追尾弾', line: '次の3発、敵のほうへ曲がって追う', guns: ['long', 'twin'] },
+  spread: { name: '散弾', line: '次の3発、両隣の向きにも散って飛ぶ', guns: ['short', 'shot', 'twin', 'frost'] },
+  pierce: { name: '貫通弾', line: '次の3発、敵を2体まで突き抜けて威力+1', guns: ['short', 'long', 'rail', 'laser', 'sniper', 'drill', 'smg'] },
+  blast: { name: '爆発弾', line: '次の3発、当たると周りも巻き込んで威力+1', guns: ['shot', 'twin', 'rail', 'grenade', 'gas', 'timer', 'turret'] },
+  homing: { name: '追尾弾', line: '次の3発、敵のほうへ曲がって追う', guns: ['long', 'twin', 'boomer', 'gravity', 'chain'] },
 };
 const barrelKind = g => g.parts.barrel ? g.parts.barrel.kind : 'short';
 const SB_ICON = { spread: 'pellet', pierce: 'pierce', blast: 'bomb', homing: 'homing' };
 const sbIcon = o => o.shape ? SB_ICON[o.shape] : 'el' + ({ fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[o.elem];
-function sbCompat(g, it) { return !it.shape || SBULLET[it.shape].guns.includes(barrelKind(g)); }
+function sbCompat(g, it) { return !it.shape || SBULLET[it.shape].guns.includes(barrelKind(g)) || (g.parts.stock && g.parts.stock.kind === 'adapter'); } // アダプター付きは形の弾を全部使える
 function randSBullet(rng, floor) { // 形の弾は3階から（序盤は属性弾だけ）
   if (floor >= 3 && rng.chance(0.5)) return itemOf('sbullet', { shape: rng.pick(Object.keys(SBULLET)) });
   return itemOf('sbullet', rng.pick(['fire', 'ice', 'shock', 'toxic']));
@@ -810,24 +823,24 @@ function randSBullet(rng, floor) { // 形の弾は3階から（序盤は属性�
 function mkGun(parts) { const g = { uid: UID++, parts: Object.assign({ barrel: null, mag: null, sight: null, core: null, stock: null }, parts), ammo: 0, trait: null, xp: 0, lv: 0, evo: [], special: null }; g.ammo = gunStats(g).mag; return g; }
 function gunKey(g) { return SLOTS.map(s => g.parts[s] ? g.parts[s].kind : '-').join('.') + '|' + (g.trait || '') + '|' + Math.max(0, ...SLOTS.map(s => g.parts[s] ? g.parts[s].tier : 0)); }
 function gunStats(g) {
-  const st = { dmg: 3, spd: 2, rng: 7, mag: 6, rel: 2, crit: 5, pat: 'single', elem: 'none', pierce: 0, knock: 0, stance: 0, thermal: 0, bounce: 0, homing: 0, blast: 0 };
+  const st = { dmg: 3, spd: 2, rng: 7, mag: 6, rel: 2, crit: 5, pat: 'single', elem: 'none', pierce: 0, knock: 0, stance: 0, thermal: 0, bounce: 0, homing: 0, blast: 0, lob: 0, chain: 0, gas: 0, pull: 0, boom: 0, drill: 0, timer: 0, freeze: 0 };
   const p = g.parts;
-  if (p.barrel) { const d = PART.barrel[p.barrel.kind]; st.dmg += d.dmg + (p.barrel.tier - 1); st.spd = d.spd; st.rng = d.rng; st.crit += d.crit || 0; if (d.pat) st.pat = d.pat; if (d.pierce) st.pierce = d.pierce; st.bounce = d.bounce || 0; st.homing = d.homing || 0; st.blast = d.blast || 0; if (d.knock) st.knock = Math.max(st.knock, d.knock); if (p.barrel.kind === 'short') st.rel -= 1; }
+  if (p.barrel) { const d = PART.barrel[p.barrel.kind]; st.dmg += d.dmg + (p.barrel.tier - 1); st.spd = d.spd; st.rng = d.rng; st.crit += d.crit || 0; if (d.pat) st.pat = d.pat; if (d.pierce) st.pierce = d.pierce; st.bounce = d.bounce || 0; st.homing = d.homing || 0; st.blast = d.blast || 0; st.lob = d.lob || 0; st.chain = d.chain || 0; st.gas = d.gas || 0; st.pull = d.pull || 0; st.boom = d.boom || 0; st.drill = d.drill || 0; st.timer = d.timer || 0; st.freeze = d.freeze || 0; if (d.elem) st.elem = d.elem; if (d.knock) st.knock = Math.max(st.knock, d.knock); if (p.barrel.kind === 'short') st.rel -= 1; if (d.rel) st.rel += d.rel; }
   if (p.mag) { const d = PART.mag[p.mag.kind]; st.mag = d.mag + 2 * (p.mag.tier - 1); st.rel = d.rel; }
   if (p.sight) { const d = PART.sight[p.sight.kind]; st.crit += (d.crit || 0) + 5 * (p.sight.tier - 1); st.rng += d.rng || 0; st.thermal = d.thermal || 0; }
   if (p.core) { st.elem = p.core.kind; st.dmg += p.core.tier - 1; }
-  if (p.stock) { const d = PART.stock[p.stock.kind]; st.rel += d.rel || 0; st.stance = (d.stance || 0) + (d.stance ? p.stock.tier - 1 : 0); st.knock = d.knock || 0; }
+  if (p.stock) { const d = PART.stock[p.stock.kind]; st.rel += d.rel || 0; st.stance = (d.stance || 0) + (d.stance ? p.stock.tier - 1 : 0); st.knock = d.knock || 0; st.adapter = d.adapter || 0; }
   // 相乗効果（土台で一括判定。例外は作らない）
   st.syn = [];
   const bk = p.barrel && p.barrel.kind, ck = p.core && p.core.kind, sk2 = p.stock && p.stock.kind, sgk = p.sight && p.sight.kind, mgk = p.mag && p.mag.kind;
   if (st.bounce && sk2 === 'impact') st.syn.push('bounceBlast');
   if (st.homing && sgk === 'scope') { st.syn.push('pierceHoming'); st.pierce = Math.max(st.pierce, 1); }
   if (st.pat === 'spread' && ck === 'fire') st.syn.push('fireRain');
-  if (bk === 'long' && ck === 'ice') st.syn.push('freezePierce');
+  if (st.pierce && ck === 'ice') st.syn.push('freezePierce');
   if (st.blast && ck === 'toxic') st.syn.push('poisonBlast');
   if (mgk === 'drum' && sk2 === 'light') { st.syn.push('lightDrum'); st.rel -= 1; }
-  if (bk === 'short' && mgk === 'quick') { st.syn.push('quickHand'); st.crit += 10; }
-  if (bk === 'long' && sk2 === 'wood') { st.syn.push('sniperStance'); st.stance *= 2; }
+  if ((bk === 'short' || bk === 'smg') && mgk === 'quick') { st.syn.push('quickHand'); st.crit += 10; }
+  if ((bk === 'long' || bk === 'sniper') && sk2 === 'wood') { st.syn.push('sniperStance'); st.stance *= 2; }
   // 進化（育てた分だけ性質が変わる）
   st.extra = 0;
   for (const ev2 of g.evo || []) {
@@ -842,14 +855,23 @@ function gunStats(g) {
 }
 function wpick(rng, table) { let t = 0; for (const k in table) t += table[k]; let r = rng() * t; for (const k in table) { r -= table[k]; if (r < 0) return k; } return Object.keys(table)[0]; }
 function tierFor(rng, floor) { const r = rng(); if (floor <= 2) return r < 0.88 ? 1 : 2; if (floor <= 5) return r < 0.68 ? 1 : r < 0.95 ? 2 : 3; if (floor <= 9) return r < 0.45 ? 1 : r < 0.85 ? 2 : r < 0.98 ? 3 : 4; return r < 0.3 ? 1 : r < 0.7 ? 2 : r < 0.93 ? 3 : 4; }
+function barrelTable(zone, floor, opt = {}) { // 新しい銃種は階層で段階的に（序盤は基本5種中心）
+  const t = Object.assign({}, zone.barrels), boost = (opt.strong ? 1.5 : 0) + (opt.chest ? 2 : 0);
+  const add = (k, w) => { t[k] = (t[k] || 0) + w + boost; };
+  if (floor >= 3) { add('smg', 2); add('frost', 1.2); add('gas', 1.2); }
+  if (floor >= 4) { add('grenade', 1.4); add('boomer', 1.2); add('chain', 1.2); }
+  if (floor >= 6) { add('laser', 1.2); add('sniper', 1); add('gravity', 1); add('drill', 1); }
+  if (floor >= 8) { add('turret', 0.9); add('timer', 0.9); }
+  return t;
+}
 function randGun(rng, zone, floor, opt = {}) {
   const parts = {
-    barrel: mkPart('barrel', wpick(rng, zone.barrels), tierFor(rng, floor)),
+    barrel: mkPart('barrel', wpick(rng, barrelTable(zone, floor, opt)), tierFor(rng, floor)),
     mag: mkPart('mag', wpick(rng, { small: 5, big: 2 + floor / 3, drum: floor / 5, quick: 1 }), tierFor(rng, floor)),
   };
   if (floor >= 2 && rng.chance(0.05 + (zone.sights || 0) * 0.04)) parts.sight = mkPart('sight', wpick(rng, { dot: 3, scope: 2, thermal: 1 }), tierFor(rng, floor));
   const ck = floor >= 3 ? wpick(rng, zone.cores) : 'none'; if (ck !== 'none' && rng.chance(0.55)) parts.core = mkPart('core', ck, tierFor(rng, floor));
-  if (floor >= 4 && rng.chance(0.1)) parts.stock = mkPart('stock', wpick(rng, { light: 2, wood: 2, impact: 1 }), tierFor(rng, floor));
+  if (floor >= 4 && rng.chance(0.1)) parts.stock = mkPart('stock', wpick(rng, { light: 2, wood: 2, impact: 1, adapter: floor >= 5 ? 1 : 0 }), tierFor(rng, floor));
   const g = mkGun(parts);
   // 名前付きは深い階・強い敵・宝箱に寄せる（序盤は出ない）
   const namedP = (floor <= 2 ? 0 : floor <= 5 ? 0.08 : floor <= 9 ? 0.18 : 0.3) + (opt.strong ? 0.2 : 0) + (opt.chest ? 0.25 : 0);
@@ -1085,7 +1107,7 @@ function enterFloor(f) {
   G.floor = f; G.best = Math.max(G.best, f);
   const M = G.M = genFloor(f, G.seed + f * 7919 + G.runs * 104729);
   const p = G.player, d = G.partner, rng = M.rng;
-  G.ents = [p]; G.bullets = []; G.queue = []; G.turn = 0;
+  G.ents = [p]; G.bullets = []; G.gas = []; G.queue = []; G.turn = 0;
   p.x = M.start.cx; p.y = M.start.cy; p.aim = -1; p.reload = 0; p.st = { burn: 0, freeze: 0, poison: 0 };
 d.down = true; d.hp = 0; d.x = -99; d.y = -99;
   // 敵
@@ -1237,10 +1259,12 @@ function fire(e) {
   if (e.team === 'e') dmg = Math.max(1, Math.round(dmg * S.enemyDmgMul));
   if (crit) dmg = Math.ceil(dmg * 1.8);
   const mk = (dd, off) => ({ id: BID++, x: e.x, y: e.y, dir: dd, spd: st.spd, left: st.rng, dmg, crit, elem, team: e.team, owner: e.id, gun: g, trait: g.trait, syn: st.syn, special,
-    pierce: st.pierce + (shape === 'pierce' ? 2 : 0), knock: st.knock, bounce: st.bounce + (g.trait === 'bounceKing' ? 1 : 0), homing: st.homing || (shape === 'homing' ? 1 : 0), blast: (finale || shape === 'blast') ? 1 : st.blast, lob: elem === 'toxic', kind: g.parts.barrel.kind, off, alive: true, tier: g.parts.core ? g.parts.core.tier : 1 });
+    pierce: st.pierce + (shape === 'pierce' ? 2 : 0), knock: st.knock, bounce: st.bounce + (g.trait === 'bounceKing' ? 1 : 0), homing: st.homing || (shape === 'homing' ? 1 : 0), blast: (finale || shape === 'blast') ? 1 : st.blast, lob: st.lob || elem === 'toxic', chain: st.chain || 0, gas: st.gas || 0, pull: st.pull || 0, boom: st.boom || 0, drill: st.drill || 0, timer: st.timer || 0, freezeP: st.freeze || 0, age: 0, kind: g.parts.barrel.kind, off, alive: true, tier: g.parts.core ? g.parts.core.tier : 1 });
   const out = [];
   if (st.pat === 'spread') { out.push(mk((d + 7) % 8, -2), mk((d + 7) % 8, 2), mk(d, 0), mk((d + 1) % 8, -2), mk((d + 1) % 8, 2)); g.ammo--; }
   else if (st.pat === 'twin') { out.push(mk(d, -2)); g.ammo--; if (g.ammo > 0 || S.infAmmo) { out.push(mk(d, 2)); if (!S.infAmmo) g.ammo--; } }
+  else if (st.pat === 'burst') { for (const off of [-2, 0, 2]) { if (g.ammo <= 0 && !S.infAmmo) break; out.push(mk(d, off)); if (!S.infAmmo) g.ammo--; } if (S.infAmmo) g.ammo--; }
+  else if (st.pat === 'turret') { const tb = mk(d, 0), nx = e.x + DIRS[d][0], ny = e.y + DIRS[d][1]; if (passable(G.M, nx, ny) && !entAt(nx, ny)) { tb.x = nx; tb.y = ny; } tb.spd = 0; tb.left = 99; tb.turret = true; tb.life = 3; out.push(tb); g.ammo--; }
   else { out.push(mk(d, 0)); g.ammo--; }
   for (let i = 0; i < (st.extra || 0); i++) out.push(mk(d, i % 2 ? 3 : -3)); // 進化「増える弾」
   if (shape === 'spread') out.push(mk((d + 7) % 8, -2), mk((d + 1) % 8, 2)); // 散弾：両隣にも散る
@@ -1278,6 +1302,7 @@ function bulletPhase() {
         for (const o of G.ents) if (alive(o) && o.team !== b.team) { const dd = Math.max(Math.abs(o.x - b.x), Math.abs(o.y - b.y)); if (dd < bd && dd <= 5) { bd = dd; best = o; } }
         if (best) { const want = dirOf(best.x - b.x, best.y - b.y); const diff = ((want - b.dir + 12) % 8) - 4; if (diff) b.dir = (b.dir + Math.sign(diff) + 8) % 8; }
       }
+      if (b.boom && !b.returned && (b.age || 0) >= 3) { b.returned = true; b.dir = (b.dir + 4) % 8; b.left = Math.max(b.left, 3); }
       const fx = b.x, fy = b.y, [dx, dy] = DIRS[b.dir];
       if (blockedDiag(M, b.x, b.y, b.dir)) { b.alive = false; steps.push({ id: b.id, fx, fy, tx: fx, ty: fy, end: 'wall', wx: fx + dx, wy: fy + dy }); continue; }
       const nx = b.x + dx, ny = b.y + dy, i = ny * M.w + nx;
@@ -1291,16 +1316,20 @@ function bulletPhase() {
           b.dir = horiz && !vert ? dirOf(-dx, dy) : vert && !horiz ? dirOf(dx, -dy) : (b.dir + 4) % 8;
           steps.push({ id: b.id, fx, fy, tx: fx, ty: fy, end: 'bounce' }); continue;
         }
-        b.alive = false; steps.push({ id: b.id, fx, fy, tx: nx, ty: ny, end: 'wall' }); continue;
+        b.alive = false; if (b.blast && (b.lob || b.timer)) explodeBullet(b, fx, fy); steps.push({ id: b.id, fx, fy, tx: nx, ty: ny, end: 'wall' }); continue;
       }
       if (M.cover[i] >= 0 && !b.lob) {
-        b.alive = false; M.coverHp[i] -= b.dmg; const broke = M.coverHp[i] <= 0; if (broke) M.cover[i] = -1;
-        steps.push({ id: b.id, fx, fy, tx: nx, ty: ny, end: 'cover', broke }); continue;
+        M.coverHp[i] -= b.dmg; const broke = M.coverHp[i] <= 0; if (broke) M.cover[i] = -1;
+        if (!b.drill) { b.alive = false; if (b.blast) explodeBullet(b, fx, fy); steps.push({ id: b.id, fx, fy, tx: nx, ty: ny, end: 'cover', broke }); continue; }
+        // ドリル：遮蔽を壊しながら突き進む
       }
-      b.x = nx; b.y = ny; b.left--;
+      b.x = nx; b.y = ny; b.left--; b.age = (b.age || 0) + 1; if (b.gas) leaveGas(b, nx, ny); if (b.pull) pullAround(b, nx, ny);
       const st = { id: b.id, fx, fy, tx: nx, ty: ny, end: '', _b: b }; steps.push(st);
       const tgt = entAt(nx, ny); if (tgt && tgt.team !== b.team) hits.push([b, tgt]);
-      if (b.alive && b.left <= 0) { b.alive = false; st.end = 'fizzle'; }
+      if (b.alive && b.left <= 0) {
+        if (b.timer && !b.fuse) { b.fuse = 1; b.spd = 0; st.end = ''; }
+        else { b.alive = false; if (b.blast && (b.lob || b.timer)) explodeBullet(b, nx, ny); st.end = 'fizzle'; }
+      }
     }
     if (!steps.length) break;
     const evb = ev({ t: 'bstep', steps, hits: [] });
@@ -1311,6 +1340,9 @@ function bulletPhase() {
   }
   G.bullets = G.bullets.filter(b => b.alive);
 }
+function leaveGas(b, x, y) { G.gas = G.gas || []; const old = G.gas.find(g2 => g2.x === x && g2.y === y && g2.team === b.team); if (old) old.life = 3; else G.gas.push({ x, y, team: b.team, life: 3, owner: b.owner, gun: b.gun }); }
+function pullAround(b, x, y) { for (const n of G.ents.slice()) { if (!alive(n) || n.team === b.team) continue; if (Math.max(Math.abs(n.x - x), Math.abs(n.y - y)) !== 1) continue; const pd = dirOf(x - n.x, y - n.y); if (pd >= 0 && canStep(n, n.x, n.y, pd) && !entAt(n.x + DIRS[pd][0], n.y + DIRS[pd][1])) moveEnt(n, pd, { keepDir: true }); } }
+function explodeBullet(b, x, y) { for (const n of G.ents.slice()) if (alive(n) && n.team !== b.team && Math.max(Math.abs(n.x - x), Math.abs(n.y - y)) <= 1) damage(n, Math.ceil(b.dmg / 2), b.elem, { src: b.owner, gun: b.gun, trait: b.trait, syn: b.syn }); }
 function hitBullet(b, tgt, how) {
   if (!alive(tgt)) return;
   // 盾持ち：正面からの弾ははね返す（弱点属性だけ通る）。横・後ろは普通に当たる
@@ -1324,7 +1356,10 @@ function hitBullet(b, tgt, how) {
     }
   }
   if (b.pierce > 0) b.pierce--; else b.alive = false;
-  damage(tgt, b.dmg, b.elem, { crit: b.crit, dir: b.dir, src: b.owner, knock: b.knock, tier: b.tier, bid: b.id, bkill: !b.alive, gun: b.gun, trait: b.trait, syn: b.syn });
+  damage(tgt, b.dmg, b.elem, { crit: b.crit, dir: b.dir, src: b.owner, knock: b.pull ? 0 : b.knock, tier: b.tier, bid: b.id, bkill: !b.alive, gun: b.gun, trait: b.trait, syn: b.syn, freezeP: b.freezeP });
+  if (b.gas) leaveGas(b, tgt.x, tgt.y);
+  if (b.pull && alive(tgt)) { const pd = (b.dir + 4) % 8; if (canStep(tgt, tgt.x, tgt.y, pd) && !entAt(tgt.x + DIRS[pd][0], tgt.y + DIRS[pd][1])) moveEnt(tgt, pd, { keepDir: true }); pullAround(b, tgt.x, tgt.y); }
+  if (b.chain) { let from = tgt; for (let ci = 0; ci < b.chain; ci++) { const nx2 = G.ents.filter(n => n !== from && alive(n) && n.team === tgt.team && Math.max(Math.abs(n.x - from.x), Math.abs(n.y - from.y)) <= 3).sort((a2, b2) => Math.max(Math.abs(a2.x - from.x), Math.abs(a2.y - from.y)) - Math.max(Math.abs(b2.x - from.x), Math.abs(b2.y - from.y)))[0]; if (!nx2) break; damage(nx2, Math.ceil(b.dmg / 2), 'shock', { chain: true, src: b.owner, gun: b.gun }); from = nx2; } }
   if (b.orbit) ev({ t: 'orbitEnd', id: b.id });
   if (b.blast) for (const n of G.ents.slice()) if (n !== tgt && alive(n) && n.team === tgt.team && Math.max(Math.abs(n.x - tgt.x), Math.abs(n.y - tgt.y)) === 1)
     damage(n, Math.ceil(b.dmg / 2), b.elem, { src: b.owner, gun: b.gun, trait: b.trait, syn: b.syn });
@@ -1343,7 +1378,7 @@ function damage(t, dmg, elem, o = {}) {
   if (t.hp > 0) {
     if (elem === 'fire') t.st.burn = Math.max(t.st.burn, 2 + (o.tier || 1) - 1 + (o.syn && o.syn.includes('fireRain') ? 2 : 0));
     if (elem === 'toxic') t.st.poison = Math.max(t.st.poison, 3);
-    if (elem === 'ice' && Math.random() < (o.syn && o.syn.includes('freezePierce') ? 0.75 : 0.4)) t.st.freeze = 1;
+    if (elem === 'ice' && Math.random() < (o.freezeP || (o.syn && o.syn.includes('freezePierce') ? 0.75 : 0.4))) t.st.freeze = 1;
     if (o.trait === 'magnet' && o.src !== undefined) { const s2 = G.ents.find(e2 => e2.id === o.src); if (s2 && alive(s2)) { const pd = dirOf(s2.x - t.x, s2.y - t.y); if (pd >= 0 && canStep(t, t.x, t.y, pd) && !entAt(t.x + DIRS[pd][0], t.y + DIRS[pd][1])) moveEnt(t, pd, { keepDir: true }); } }
     if (o.knock && o.dir >= 0 && canStep(t, t.x, t.y, o.dir) && !entAt(t.x + DIRS[o.dir][0], t.y + DIRS[o.dir][1])) moveEnt(t, o.dir, { keepDir: true });
   }
@@ -1403,6 +1438,8 @@ function computeDanger() {
     arr[b.y * M.w + b.x] = 2;
     for (const [x, y, w] of lineTiles(b.x, b.y, b.dir, Math.min(b.spd, b.left), b.lob)) { if (w === 'wall') break; arr[y * M.w + x] = 2; if (w) break; }
   }
+  for (const b of G.bullets) if (b.alive && b.fuse) { const arr = b.team === 'e' ? G.dangerE : G.dangerP; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = b.x + dx, y = b.y + dy; if (x >= 0 && y >= 0 && x < M.w && y < M.h) arr[y * M.w + x] = 2; } }
+  for (const g2 of G.gas || []) { const arr = g2.team === 'e' ? G.dangerE : G.dangerP; if (!arr[g2.y * M.w + g2.x]) arr[g2.y * M.w + g2.x] = 1; }
   for (const e of G.ents) { // 弾幕の溜め：放射される十字（ボスは斜め／全方向も）
     if (e.team !== 'e' || !alive(e) || !e.charge || roleOf(e) !== 'barrage') continue;
     const dirs = e.boss ? (e.pattern % 3 === 0 ? [0, 2, 4, 6] : e.pattern % 3 === 1 ? [1, 3, 5, 7] : [0, 1, 2, 3, 4, 5, 6, 7]) : [0, 2, 4, 6];
@@ -1509,6 +1546,16 @@ function endPlayerTurn(a = {}) {
       const type = rng2.pick(M2.zone.enemies), e2 = mkEnt('e', type, x, y, ENEMY[type].hp);
       e2.guns = [randGun(rng2, M2.zone, G.floor)]; e2.res = 12; e2.aware = 1; e2.last = { x: G.player.x, y: G.player.y }; G.ents.push(e2); syncAll(); break; }
   }
+  for (const b of G.bullets.slice()) { // 設置砲と時限爆弾
+    if (!b.alive) continue;
+    if (b.fuse) { b.alive = false; ev({ t: 'bash', id: b.owner, dir: b.dir }); explodeBullet(b, b.x, b.y); ev({ t: 'orbitEnd', id: b.id }); continue; }
+    if (b.turret) {
+      const foes = G.ents.filter(o => alive(o) && o.team !== b.team && Math.max(Math.abs(o.x - b.x), Math.abs(o.y - b.y)) <= 6 && los(G.M, b.x, b.y, o.x, o.y)).sort((a2, b2) => Math.max(Math.abs(a2.x - b.x), Math.abs(a2.y - b.y)) - Math.max(Math.abs(b2.x - b.x), Math.abs(b2.y - b.y)));
+      if (foes.length) { const dd = dirOf(foes[0].x - b.x, foes[0].y - b.y); const nb = { id: BID++, x: b.x, y: b.y, dir: dd, spd: 3, left: 6, dmg: Math.max(1, b.dmg - 1), crit: false, elem: b.elem, team: b.team, owner: b.owner, gun: b.gun, trait: null, syn: [], special: false, pierce: 0, knock: 0, bounce: 0, homing: 1, blast: b.blast || 0, lob: false, kind: b.kind, off: 0, alive: true, tier: 1 };
+        G.bullets.push(nb); ev({ t: 'shoot', id: b.owner, dir: dd, bullets: [{ ...nb }], elem: b.elem, ammo: 0, kind: b.kind }); }
+      if (--b.life <= 0) { b.alive = false; ev({ t: 'orbitEnd', id: b.id }); }
+    }
+  }
   for (const b of G.bullets) if (b.alive && b.orbit && --b.life <= 0) { b.alive = false; ev({ t: 'orbitEnd', id: b.id }); }
   G.bullets = G.bullets.filter(b => b.alive);
   computeDanger();
@@ -1531,6 +1578,7 @@ function tickReload(e) {
   ev({ t: 'reload', id: e.id, left: e.reload, max: st.rel, ammo: g.ammo });
 }
 function statusTick() {
+  for (const g2 of (G.gas || []).slice()) { const e = entAt(g2.x, g2.y); if (e && e.team !== g2.team) damage(e, 1, 'toxic', { dot: true, src: g2.owner, gun: g2.gun }); if (--g2.life <= 0) G.gas.splice(G.gas.indexOf(g2), 1); }
   for (const e of G.ents) {
     if (!alive(e)) continue;
     if (e.st.burn > 0) { e.st.burn--; damage(e, 1, 'fire', { dot: true }); }
@@ -1801,6 +1849,7 @@ function gun2D(g) {
   if (sk === 'wood') { O(2, 7, 11, 10, 5); O(2, 7, 12, 10, 1); O(2, 11, 10, 10, 1); O(1, 7, 2, 1, 5); }
   else if (sk === 'light') { O(3, 7, 4, 9, 1); O(3, 11, 4, 9, 1); O(3, 7, 4, 1, 5); O(4, 8, 2, 1, 3); }
   else if (sk === 'impact') { O(2, 6, 3, 10, 6); O(2, 6, 4, 10, 1); O(1, 6, 17, 2, 6); O(1, 6, 18, 1, 1); }
+  else if (sk === 'adapter') { O(2, 7, 36, 10, 5); O(2, 7, 37, 10, 1); O(4, 9, 20, 3, 2); O(1, 7, 2, 1, 5); }
   else { O(9, 8, 3, 3, 3); }
   // 本体
   O(12, 6, 3, 15, 6); O(12, 6, 5, 15, 1); O(12, 11, 2, 15, 1); O(13, 8, 2, 8, 1);
@@ -1814,6 +1863,21 @@ function gun2D(g) {
   else if (bk === 'shot') { O(27, 6, 4, 9, 2); O(27, 9, 4, 9, 2); O(27, 6, 6, 9, 1); O(27, 9, 5, 9, 1); O(30, 8, 2, 2, 1); O(35, 6, 1, 1, 5); }
   else if (bk === 'twin') { O(27, 6, 4, 8, 2); O(27, 9, 4, 8, 2); O(27, 6, 6, 8, 1); O(27, 9, 6, 8, 1); }
   else if (bk === 'rail') { O(27, 7, 3, 13, 3); O(27, 7, 5, 13, 1); for (let i = 28; i < 40; i += 3) O(i, 8, 31, 1, 1); O(39, 7, 32, 1, 3); }
+  else { const bd = PART.barrel[bk] || {}, col = bd.col || 6, len = bd.len || 8;
+    O(27, 7, 4, len, 3); O(27, 7, col, len, 1); O(27, 9, col, Math.max(2, len - 2), 1); O(26 + len, 6, col, 2, 5);
+    if (bk === 'smg') { O(29, 10, 2, 2, 3); O(33, 10, 2, 2, 2); }
+    else if (bk === 'frost') { O(30, 5, 32, 1, 2); O(34, 5, 32, 1, 2); O(32, 10, 30, 3, 1); }
+    else if (bk === 'gas') { O(28, 5, 25, 6, 2); O(30, 4, 26, 2, 1); }
+    else if (bk === 'grenade') { O(27, 6, 24, 8, 5); O(34, 7, 1, 2, 3); }
+    else if (bk === 'boomer') { O(31, 5, 20, 4, 1); O(34, 6, 20, 1, 3); O(31, 10, 20, 4, 1); }
+    else if (bk === 'chain') { for (let i = 28; i < 37; i += 2) O(i, i % 4 ? 5 : 10, 21, 1, 1); }
+    else if (bk === 'laser') { O(28, 8, 32, 10, 1); O(37, 6, 31, 1, 5); }
+    else if (bk === 'sniper') { O(30, 5, 2, 6, 2); O(35, 6, 17, 1, 1); }
+    else if (bk === 'gravity') { O(29, 5, 36, 6, 1); O(29, 10, 36, 6, 1); O(34, 6, 37, 1, 4); }
+    else if (bk === 'drill') { O(34, 6, 14, 2, 5); O(36, 7, 13, 2, 3); O(38, 8, 20, 2, 1); }
+    else if (bk === 'turret') { O(28, 10, 42, 5, 2); O(29, 12, 2, 1, 3); O(32, 12, 2, 1, 3); }
+    else if (bk === 'timer') { O(29, 5, 18, 5, 2); O(31, 4, 20, 1, 1); }
+  }
   // マガジン
   const mk = P.mag ? P.mag.kind : 'small';
   if (mk === 'small') { O(19, 12, 4, 4, 5); O(19, 12, 5, 1, 5); }
@@ -1878,7 +1942,7 @@ function bulletSprite(elem, kind, dir, team) {
   const k = elem + kind + dir + team; if (bulCache[k]) return bulCache[k];
   const c = mkCanvas(15, 15), [dx, dy] = DIRS[dir], R = ELEM_RAMP[elem], diag = dx && dy;
   const perp = diag ? [1, 0] : [-dy, dx];
-  const len = { short: 4, long: 6, rail: 8, shot: 2, twin: 4 }[kind] || 4;
+  const len = { short: 4, long: 6, rail: 8, shot: 2, twin: 4, smg: 3, frost: 3, gas: 4, grenade: 4, boomer: 4, chain: 6, laser: 8, sniper: 8, gravity: 4, drill: 5, turret: 3, timer: 4 }[kind] || 4;
   const pts = [];
   const put = (x, y, col) => pts.push([x, y, col]);
   for (let i = 0; i < len; i++) {
@@ -2293,6 +2357,8 @@ function drawAimLine(e, d, hostile) {
   }
 }
 function drawBullets() {
+  for (const g2 of G.gas || []) { if (!visible(g2.x, g2.y)) continue; const gx = g2.x * TS - camX, gy = g2.y * TS - camY;
+    for (const [ox, oy, c] of [[3,10,24],[7,8,25],[11,10,24],[5,12,23],[10,13,25],[7,11,26]]) px(ctx, gx + ox, gy + oy, c, 3, 2); }
   for (const b of G.dbul.values()) {
     const pos = bulPos(b);
     const tx = Math.round((pos.x - 8) / TS), ty = Math.round((pos.y - 8) / TS);
@@ -2519,10 +2585,12 @@ const SFX_DATA={
     gameover: o => { sample('explosion_big', o, 0.8, 0.8); sample('kill', { ...o, delay: 0.3 }, 0.5, 0.8); },
     shoot: o => {
       const k = o.kind || 'short';
-      if (k === 'rail') sample('shot_railgun', o, 1, 0.45);
-      else if (k === 'shot') { sample('shot_shotgun', o, 0.9, 0.55); sample('shot_rifle_heavy', o, 0.8, 0.22); }
-      else if (k === 'long') sample('shot_rifle', o, 0.95, 0.5);
-      else if (k === 'twin') { sample('shot_pistol', o, 1.15, 0.45); sample('shot_pistol', { ...o, delay: 0.07 }, 1.05, 0.45); }
+      if (k === 'rail' || k === 'laser' || k === 'chain') sample('shot_railgun', o, k === 'chain' ? 1.25 : 1, 0.45);
+      else if (k === 'shot' || k === 'frost') { sample('shot_shotgun', o, 0.9, 0.55); sample('shot_rifle_heavy', o, 0.8, 0.22); }
+      else if (k === 'long' || k === 'sniper') sample('shot_rifle', o, k === 'sniper' ? 0.8 : 0.95, 0.5);
+      else if (k === 'grenade' || k === 'timer' || k === 'gas') sample('explosion', o, 1.5, 0.35);
+      else if (k === 'smg') { for (let i = 0; i < 3; i++) sample('shot_pistol', { ...o, delay: i * 0.06 }, 1.25, 0.4); }
+      else if (k === 'twin' || k === 'boomer') { sample('shot_pistol', o, 1.15, 0.45); sample('shot_pistol', { ...o, delay: 0.07 }, 1.05, 0.45); }
       else sample('shot_pistol', o, 1.1, 0.5);
       if (o.elem === 'shock') sample('shot_laser_small', o, 1.3, 0.3);
       else if (o.elem === 'fire') sample('explosion', o, 1.8, 0.2);
@@ -3317,6 +3385,18 @@ const EX_BARREL = {
   shot: { gun: 'ショットガン', part: '散弾の銃身', how: '5発散って敵を押し出す' },
   twin: { gun: '二連銃', part: '二連の銃身', how: '敵を追う2発' },
   rail: { gun: 'レールガン', part: 'レール銃身', how: '突き抜けて周りも巻き込む' },
+  smg: { gun: 'SMG', part: '連射の銃身', how: '同じ向きに3発連射する' },
+  frost: { gun: '凍結散弾銃', part: '凍る散弾の銃身', how: '散らばって敵を凍らせる' },
+  gas: { gun: '毒霧銃', part: '毒霧の銃身', how: '弾の通り道に毒の霧が残る' },
+  grenade: { gun: 'グレネード', part: '曲射の銃身', how: '遮蔽を越えて爆発する' },
+  boomer: { gun: 'ブーメラン銃', part: '戻る銃身', how: '弾が折り返して戻ってくる' },
+  chain: { gun: '連鎖雷銃', part: '雷の銃身', how: '当たると近くの敵へ雷が跳ぶ' },
+  laser: { gun: 'レーザー銃', part: '反射レーザーの銃身', how: '壁で2回跳ね返る光線' },
+  sniper: { gun: 'スナイパー', part: '狙撃の銃身', how: '遠くまで届く重い一撃' },
+  gravity: { gun: '引力銃', part: '引力の銃身', how: '当たった敵と周りを吸い寄せる' },
+  drill: { gun: 'ドリル銃', part: 'ドリルの銃身', how: '遮蔽を壊しながら突き進む' },
+  turret: { gun: '設置砲', part: '設置の銃身', how: '前に砲を置いて3手番撃たせる' },
+  timer: { gun: '時限爆弾銃', part: '時限の銃身', how: '3マス先で止まって次の手番に爆発' },
 };
 const EX_ELEM = {
   none: { ic: 'elNone', name: '無属性', eff: () => '追加の効果なし' },
@@ -3338,7 +3418,19 @@ const EX_PART = {
     long: { name: '長い銃身', eff: () => 'ライフルになる：威力+2・弾速3・射程11' },
     shot: { name: '散弾の銃身', eff: () => 'ショットガンになる：3方向へ・威力-1・射程4' },
     twin: { name: '二連の銃身', eff: () => '二連銃になる：2発同時・威力-1・射程7' },
-    rail: { name: 'レール銃身', eff: () => 'レールガンになる：敵を2体まで突き抜ける・威力+1・弾速4・射程12' },
+    rail: { name: 'レール銃身', eff: () => 'レールガンになる：突き抜けて周りも巻き込む' },
+    smg: { name: '連射の銃身', eff: () => 'SMGになる：同じ向きに3発連射する' },
+    frost: { name: '凍る散弾の銃身', eff: () => '凍結散弾銃になる：散らばって敵を凍らせる' },
+    gas: { name: '毒霧の銃身', eff: () => '毒霧銃になる：弾の通り道に毒の霧が残る' },
+    grenade: { name: '曲射の銃身', eff: () => 'グレネードになる：遮蔽を越えて爆発する' },
+    boomer: { name: '戻る銃身', eff: () => 'ブーメラン銃になる：弾が折り返して戻ってくる' },
+    chain: { name: '雷の銃身', eff: () => '連鎖雷銃になる：当たると近くの敵へ雷が跳ぶ' },
+    laser: { name: '反射レーザーの銃身', eff: () => 'レーザー銃になる：壁で2回跳ね返る光線' },
+    sniper: { name: '狙撃の銃身', eff: () => 'スナイパーになる：遠くまで届く重い一撃' },
+    gravity: { name: '引力の銃身', eff: () => '引力銃になる：当たった敵と周りを吸い寄せる' },
+    drill: { name: 'ドリルの銃身', eff: () => 'ドリル銃になる：遮蔽を壊しながら突き進む' },
+    turret: { name: '設置の銃身', eff: () => '設置砲になる：前に砲を置いて3手番撃たせる' },
+    timer: { name: '時限の銃身', eff: () => '時限爆弾銃になる：3マス先で止まって次の手番に爆発' },
   },
   mag: {
     small: { name: '小さいマガジン', eff: t => `${6 + 2 * (t - 1)}発・リロード2手番` },
@@ -3361,9 +3453,10 @@ const EX_PART = {
     light: { name: '軽いストック', eff: () => 'リロードが1手番短くなる（最短1）' },
     wood: { name: '木のストック', eff: t => `構えている間、威力+${2 + t - 1}` },
     impact: { name: '衝撃ストック', eff: () => '当たった敵を1マス押し出す（ノックバック）' },
+    adapter: { name: 'アダプターストック', eff: () => 'この弾も使える：形の弾（散弾・貫通弾・爆発弾・追尾弾）を全部込められる' },
   },
 };
-const EX_PAT = { single: 'まっすぐ1発', spread: '3方向に散る', twin: '2発同時' };
+const EX_PAT = { single: 'まっすぐ1発', spread: '3方向に散る', twin: '2発同時', burst: '同じ向きに3発連射', turret: '前に砲を設置' };
 const elIc = el => 'el' + ({ none: 'None', fire: 'Fire', ice: 'Ice', shock: 'Shock', toxic: 'Toxic' })[el];
 const exGunName = g => EX_BARREL[g.parts.barrel ? g.parts.barrel.kind : 'short'].gun;
 const sbName = o => o.shape ? SBULLET[o.shape].name : EX_ELEM[o.elem].name + 'の属性弾';
@@ -3386,7 +3479,16 @@ function exSpecials(st) {
   if (st.knock) L.push([exIc('knock'), 'ノックバック：当たった敵を1マス押す']);
   if (st.thermal) L.push([exIc('eye'), `熱源：壁の向こうの敵も <b>${st.thermal}</b> マス以内なら見える`]);
   if (st.stance) L.push([exIc('stance'), `構え：構えている間（向きだけ変える状態）威力 <b>+${st.stance}</b>`]);
-  if (st.elem === 'toxic') L.push([exIc('lob'), '山なり：弾が遮蔽物を飛び越える']);
+  if (st.lob || st.elem === 'toxic') L.push([exIc('lob'), '山なり：弾が遮蔽物を飛び越える']);
+  if (st.pat === 'burst') L.push([exIc('pellet'), '連射：同じ向きに3発（弾3つ）']);
+  if (st.pat === 'turret') L.push([exIc('stance'), '設置：前に砲を置き、3手番の間 近くの敵を撃つ']);
+  if (st.chain) L.push([exIc('elShock'), `連鎖：当たると近くの敵へ最大${st.chain}回 雷が跳ぶ`]);
+  if (st.gas) L.push([exIc('elToxic'), '毒霧：弾の通り道に毒の霧が3手番残る']);
+  if (st.pull) L.push([exIc('swap'), '引力：当たった敵と周りを吸い寄せる']);
+  if (st.boom) L.push([exIc('swap'), 'ブーメラン：3マス進んで折り返す']);
+  if (st.drill) L.push([exIc('pierce'), 'ドリル：遮蔽を壊しながら突き進む']);
+  if (st.timer) L.push([exIc('bomb'), '時限：3マス先で止まり、次の手番に爆発する']);
+  if (st.adapter) L.push([exIc('swap'), 'アダプター：形の弾を全部込められる（この弾も使える）']);
   return L;
 }
 function exList(rows, cls = '') { return rows.length ? `<ul class="${cls}">` + rows.map(r => `<li>${r[0]} ${r[1]}</li>`).join('') + '</ul>' : ''; }
@@ -3495,7 +3597,7 @@ function exItemTip(it, from) {
   }
   if (it.kind === 'ammo') return `<div class="hd">${exIc('ammoBox')}<b>予備の弾 ${it.n}発</b></div><div class="ln">リュックに入れておくと、リロードのときここから銃へ込める。どの銃でも使える</div>`;
   if (it.kind === 'sbullet') { const cur = gun(G.player), ok = sbCompat(cur, it);
-    const eff = it.shape ? SBULLET[it.shape].line : `込めると、次の${it.n}発が${EX_ELEM[it.elem].name}属性になって威力+2`;
+    const eff = it.shape ? SBULLET[it.shape].line + (cur.parts.stock && cur.parts.stock.kind === 'adapter' && !SBULLET[it.shape].guns.includes(barrelKind(cur)) ? '。アダプター付きなので、この銃でも使える' : '') : `込めると、次の${it.n}発が${EX_ELEM[it.elem].name}属性になって威力+2`;
     return `<div class="hd">${exIc('bullet')}${exIc(sbIcon(it))}<b>${sbName(it)} ×${it.n}</b></div><div class="ln" style="font-size:1.2em"><b>${eff}</b></div><div class="ln">${ok ? `使える銃：${sbGuns(it)}` : `<b>いまの銃（${exGunName(cur)}）には使えない。</b>使えるのは${sbGuns(it)}`}。持ち数は合計12発まで。${TOUCH ? '弾のボタン' : exKeyPC('G')}でいまの銃に込める（手番を使わない）</div>`; }
   if (it.kind === 'heal') return `<div class="hd">${exIc('heal')}<b>回復薬</b></div><div class="ln">${exIc('heart')} 体力を10回復。${TOUCH ? '回復ボタン' : exKeyPC('X')}で使うと1手番${inLoot ? '' : '（カスタム画面で使えば手番を使わない）'}</div>`;
   if (it.kind === 'food') return `<div class="hd">${exIc('food')}<b>食料</b></div><div class="ln">${exIc('food')} 満腹度が50回復する。満腹度は歩くと減り、0になると体力が削れていく。${TOUCH ? 'カスタム画面で選んで食べるボタン' : exKeyPC('B')}で食べると1手番${inLoot ? '' : '（カスタム画面で食べれば手番を使わない）'}</div>`;
@@ -4433,7 +4535,7 @@ function buildDev() {
   h += `<div class="row">
     <button data-a="spawn">敵を出す</button><button data-a="kill">敵を一掃</button><button data-a="next">次の階</button>
     <button data-a="zone">次のゾーン</button><button data-a="parts">パーツを配る</button><button data-a="reveal">地図を全部</button>
-    <button data-a="heal">全回復</button><button data-a="die">倒れる(遺品)</button><button data-a="norelic">遺品を消す</button><button data-a="lineup">全キャラ見本</button>
+    <button data-a="heal">全回復</button><button data-a="die">倒れる(遺品)</button><button data-a="norelic">遺品を消す</button><button data-a="lineup">全キャラ見本</button><button data-a="gunlineup">全銃種見本</button>
     </div><div class="row"><label class=t>階 <input type=number data-a="floor" min=1 max=99 value=1 style="width:48px"></label><button data-a="go">へ</button>
     <button data-a="save">保存</button><button data-a="reset">初期値</button><button data-a="copy">JSONコピー</button></div>
     <div class="row small" id="devinfo"></div>`;
@@ -4468,6 +4570,7 @@ function devAction(a) {
   else if (a === 'die') { if (alive(p)) { damage(p, 999, 'none', {}); } }
   else if (a === 'norelic') clearRelic();
   else if (a === 'lineup') { openLineup(); return; }
+  else if (a === 'gunlineup') { openGunLineup(); return; }
   else if (a === 'save') saveSettings();
   else if (a === 'reset') { S = Object.assign({}, DEF_SETTINGS); saveSettings(); resize(); lightDirty = true; }
   else if (a === 'copy') { navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(S, null, 1)); }
@@ -4492,13 +4595,33 @@ const LINEUP = [
 ];
 const LINEUP_DIRS = [[2, '正面'], [1, '斜め'], [0, '横'], [6, '背中']];
 let lineupEl = null;
-function openLineup() { G.prevPhase = G.phase; G.phase = 'lineup'; G.linePage = 0; if (devEl && devEl.classList.contains('on')) toggleDev(); }
+function openLineup() { G.prevPhase = G.phase; G.phase = 'lineup'; G.lineMode = 'chars'; G.linePage = 0; if (devEl && devEl.classList.contains('on')) toggleDev(); }
 function closeLineup() { G.phase = 'play'; if (lineupEl) lineupEl.style.display = 'none'; }
+function openGunLineup() { G.prevPhase = G.phase; G.phase = 'lineup'; G.lineMode = 'guns'; G.linePage = 0; if (devEl && devEl.classList.contains('on')) toggleDev(); }
 function lineupLayout() {
+  if (G.lineMode === 'guns') { const EW = 150, EH = 62, cols = Math.max(1, Math.floor((VW - 8) / EW)), rows = Math.max(1, Math.floor((VH - 24) / EH)); return { EW, EH, cols, rows, per: cols * rows, pages: Math.ceil(Object.keys(PART.barrel).length / (cols * rows)) }; }
   const LW = TOUCH ? 52 : 36, EW = LW + LINEUP_DIRS.length * 24 + 4, EH = 40, cols = Math.max(1, Math.floor((VW - 8) / EW)), rows = Math.max(1, Math.floor((VH - 20) / EH));
   return { LW, EW, EH, cols, rows, per: cols * rows, pages: Math.ceil(LINEUP.length / (cols * rows)) };
 }
-function drawLineup() {
+function drawGunLineup() {
+  const L = lineupLayout(), kinds = Object.keys(PART.barrel); G.linePage = Math.min(G.linePage || 0, L.pages - 1);
+  ctx.fillStyle = PALHEX[INK]; ctx.fillRect(0, 0, VW, VH);
+  const labels = [];
+  kinds.slice(G.linePage * L.per, (G.linePage + 1) * L.per).forEach((k, n) => {
+    const col = n % L.cols, row = (n / L.cols) | 0, ex = 6 + col * L.EW, ey = 8 + row * L.EH;
+    const g = mkGun({ barrel: mkPart('barrel', k, 2), mag: mkPart('mag', 'small') });
+    plate(ex, ey, L.EW - 6, L.EH - 6, 2);
+    ctx.drawImage(gun2D(g), ex + 8, ey + 1, 88, 48);
+    labels.push([EX_BARREL[k].gun + '：' + EX_BARREL[k].how, ex + 4, ey + 49]);
+  });
+  if (!lineupEl) { lineupEl = document.createElement('div'); lineupEl.id = 'lineup'; document.body.appendChild(lineupEl); }
+  const r = cv.getBoundingClientRect(), kk = r.width / VW;
+  let h = labels.map(([t, x, y]) => `<span style="left:${(r.left + x * kk) | 0}px;top:${(r.top + y * kk) | 0}px">${t}</span>`).join('');
+  h += `<span style="left:${(r.left + 4 * kk) | 0}px;top:${(r.bottom - 22) | 0}px">全銃種見本 ${kinds.length}種 ${G.linePage + 1}/${L.pages}　${TOUCH ? 'タップで次' : (L.pages > 1 ? '←→で次 / ' : '') + 'Esc で戻る'}</span>`;
+  if (lineupEl.dataset.h !== h) { lineupEl.innerHTML = h; lineupEl.dataset.h = h; }
+  lineupEl.style.display = 'block';
+}
+function drawLineup() { if (G.lineMode === 'guns') return drawGunLineup();
   const L = lineupLayout(); G.linePage = Math.min(G.linePage || 0, L.pages - 1);
   ctx.fillStyle = PALHEX[INK]; ctx.fillRect(0, 0, VW, VH);
   const sx0 = camX, sy0 = camY; camX = 0; camY = 0;
