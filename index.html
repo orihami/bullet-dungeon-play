@@ -19,8 +19,8 @@ html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden;overscroll-beh
 #dev button{background:#2b2738;color:#f2f0ea;border:1px solid #0d0b14;border-top-color:#3e394f;padding:3px 6px;font:inherit;cursor:pointer}
 #dev button:hover{background:#3e394f}
 #dev .small{color:#777189}
-.ex{position:fixed;z-index:5;left:0;top:0;pointer-events:none;display:none;background:#1b1826;color:#f2f0ea;border:2px solid #0d0b14;box-shadow:inset 0 2px 0 #3e394f;
- font:15px/1.45 system-ui,"Noto Sans CJK JP","Hiragino Sans","Yu Gothic UI",sans-serif;padding:7px 10px;box-sizing:border-box;max-width:min(470px,calc(100vw - 12px));overflow:hidden}
+.ex{position:fixed;z-index:5;max-height:62vh;left:0;top:0;pointer-events:none;display:none;background:#1b1826;color:#f2f0ea;border:2px solid #0d0b14;box-shadow:inset 0 2px 0 #3e394f;
+ font:15px/1.45 system-ui,"Noto Sans CJK JP","Hiragino Sans","Yu Gothic UI",sans-serif;padding:7px 10px;box-sizing:border-box;max-width:min(380px,calc(100vw - 12px));overflow:hidden}
 .ex img{image-rendering:pixelated;vertical-align:middle}
 .ex .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #3e394f;padding-bottom:4px;margin-bottom:4px}
 .ex .hd>div{flex:1 1 190px;min-width:min(190px,100%)}
@@ -48,9 +48,13 @@ html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden;overscroll-beh
 #evo .sub{color:#9c97ab;font-size:.88em}
 #evo button{display:block;width:100%;text-align:left;background:#2b2738;color:#f2f0ea;border:2px solid #0d0b14;border-top-color:#3e394f;font:inherit;padding:8px 10px;margin:6px 0;cursor:pointer}
 #evo button span{display:block;color:#c7c3d1;font-size:.9em}
+#bossbar{position:fixed;z-index:4;left:50%;top:8px;transform:translateX(-50%);width:min(520px,86vw);display:none;pointer-events:none;text-align:center;font:700 14px/1.3 system-ui,"Noto Sans CJK JP",sans-serif;color:#fff;text-shadow:0 2px 0 #0d0b14,2px 0 0 #0d0b14,-2px 0 0 #0d0b14,0 -2px 0 #0d0b14}
+#bosshp{height:10px;background:#0d0b14;border:2px solid #f2f0ea;margin-top:2px}#bosshp i{display:block;height:100%;background:#f0643f;width:100%}
+#bossbanner{position:fixed;z-index:7;left:0;right:0;top:26%;display:none;pointer-events:none;text-align:center;padding:14px 10px;background:rgba(13,11,20,.82);border-top:3px solid #f0643f;border-bottom:3px solid #f0643f;color:#fff;font:700 clamp(20px,5vw,40px)/1.25 system-ui,"Noto Sans CJK JP",sans-serif;text-shadow:0 3px 0 #0d0b14}
+#bossbanner small{display:block;font-size:clamp(13px,2.6vw,18px);color:#ffd05a;margin-top:4px}
 </style></head><body>
 <canvas id="game" tabindex="0"></canvas>
-<div id="tip" class="ex"></div><div id="hint" class="ex"></div><div id="guide" class="ex"></div><div id="evo"></div>
+<div id="bossbar"><div id="bossname"></div><div id="bosshp"><i></i></div></div><div id="bossbanner"></div><div id="tip" class="ex"></div><div id="hint" class="ex"></div><div id="guide" class="ex"></div><div id="evo"></div>
 <script>
 // ---- src/00_core.js ----
 'use strict';
@@ -2535,6 +2539,12 @@ function drawBullets() {
     if (b.elem === 'toxic' && Math.random() < 0.08) spawn(1, pos.x, pos.y, 5, { c: 24, sp: 2, vz: 0, g: 120, life: 500, decal: true });
     if (b.elem === 'ice' && Math.random() < 0.2) spawn(1, pos.x, pos.y, 5, { c: 32, sp: 4, vz: 4, g: 0, life: 160 });
     px(ctx, pos.x - 2 - camX, pos.y - camY, INK, 4, 1); px(ctx, pos.x - 1 - camX, pos.y - 1 - camY, INK, 2, 3); // 影はいるマスの中心
+    if (b.team === 'e') { // 敵の弾は赤い輪で「当たる物」だと一目で分かる。次のマスにも印
+      const bx = Math.round(pos.x - camX), by = Math.round(pos.y - 5 - camY), r = 5 + (((NOW / 160) | 0) % 2);
+      for (const [ox, oy] of [[-r,0],[r,0],[0,-r],[0,r],[-r+1,-r+1],[r-1,-r+1],[-r+1,r-1],[r-1,r-1]]) px(ctx, bx + ox, by + oy, 17, 2, 2);
+      const nx = b.x + DIRS[b.dir][0], ny = b.y + DIRS[b.dir][1];
+      if (visible(nx, ny)) { const mx = nx * TS - camX, my = ny * TS - camY; for (const [cx, cy, sx2, sy2] of [[1,1,1,1],[14,1,-1,1],[1,14,1,-1],[14,14,-1,-1]]) { px(ctx, mx + cx, my + cy, 17); px(ctx, mx + cx + sx2, my + cy, 17); px(ctx, mx + cx, my + cy + sy2, 17); } }
+    }
     ctx.drawImage(bulletSprite(b.elem, b.kind, b.dir, b.team), Math.round(pos.x - 7 - camX), Math.round(pos.y - 7 - 5 - camY));
   }
 }
@@ -3726,10 +3736,10 @@ function exEnemyTip(e) {
   if (e.boss || e.midboss) h += `<div class="ln" style="font-size:1.2em"><b>${exIc('skull')} ${e.boss ? 'ボス' : '中ボス'}：階段を守っている。倒すと名前付きのいい武器を落とす</b></div>`;
   const role = roleOf(e); if (role) h += `<div class="ln y"><b>${exIc(ROLES[role].icon)} ${ROLES[role].name}：${ROLES[role].line}</b></div>`;
   h += `<div class="ln">当たると <b class="r">${hit}</b> ダメージ（会心なら${Math.ceil(hit * 1.8)}）・残弾 ${Math.max(0, D.ammo ?? g.ammo)}/${st.mag}</div>`;
-  h += exStatTable(st, null, ['spd', 'rng', 'rel'], false);
+  h += `<div class="ln">${exIc('spd')} 弾速 <b>${st.spd}</b>マス／手番　${exIc('rng')} 射程 <b>${st.rng}</b>マス　${exIc('relt')} リロード <b>${st.rel}</b>手番</div>`;
   h += `<div class="ln">${exIc(el.ic)} <b>${el.name}</b>：${el.eff(g.parts.core ? g.parts.core.tier : 1)}</div>`;
   h += exList(exSpecials(st));
-  h += `<div class="ft">倒すと体をあさって、この銃と弾が手に入る</div>`;
+  h += `<div class="ft">倒すとあさって手に入る／${TOUCH ? '画面をタップ' : exKeyPC('Esc') + '・もう一度選ぶ'}で閉じる（4秒で自動で消える）</div>`;
   return h;
 }
 // あさり・リュックの物
@@ -3802,7 +3812,7 @@ function exShow(el, html, a, mode, slot) {
   const m = 6, vw = innerWidth, vh = innerHeight;
   if (mode === 'box') { // 決めた場所に置く。ただし文字が読める幅・高さは必ず確保する（空き地が狭ければ広げて寄せる）
     let bw = Math.min(vw - 2 * m, Math.max(R.w, slot === 'html' ? 360 : 0));
-    let bh = Math.min(vh - 2 * m, Math.max(R.h, 140));
+    let bh = Math.min(Math.round(vh * 0.62), Math.max(R.h, 140));
     let wide = bw > 600 && slot === 'html';
     el.classList.toggle('wide', wide); // 横に広い空き地は2段組み
     el.style.width = bw + 'px'; el.style.maxHeight = bh + 'px'; el.style.height = wide ? bh + 'px' : '';
@@ -3818,7 +3828,7 @@ function exShow(el, html, a, mode, slot) {
     el.style.left = clamp(R.x, m, vw - bw - m) + 'px';
     el.style.top = clamp(R.y, m, vh - hh - m) + 'px'; return;
   }
-  el.classList.remove('wide'); el.style.height = ''; el.style.maxHeight = (vh - 2 * m) + 'px';
+  el.classList.remove('wide'); el.style.height = ''; el.style.maxHeight = Math.min(vh - 2 * m, Math.round(vh * 0.62)) + 'px';
   el.style.width = slot === 'hhtml' ? Math.min(300, vw - 2 * m) + 'px' : '';
   el.style.minWidth = slot === 'html' ? Math.min(330, vw - 2 * m) + 'px' : '';
   if (el.scrollHeight > vh - 2 * m && slot === 'html') { // 縦に収まらない（横持ちのスマホ）→横に広げて2段組み
@@ -3840,7 +3850,8 @@ function exHoverSlot() { if (TOUCH) return G.selSlot; const r = UI.find(r => r.s
 function exFrame() {
   let tip = null, ta = null, tmode = 'above', hint = null, ha = null, hmode = 'above', gd = null;
   const ph = G.phase;
-  if (G.info && (ph !== 'play' || G.info.turn !== G.turn)) G.info = null; // 手番が進んだら閉じる
+  if (G.info && (ph !== 'play' || G.info.turn !== G.turn || (G.info.until && NOW > G.info.until))) G.info = null; // 手番が進む／4秒で自動で閉じる（画面を覆い続けない）
+  if (G.gridTip && G.gridTipUntil && NOW > G.gridTipUntil) G.gridTip = false;
   if (ph === 'play') {
     let want = G.info;
     if (!want && !TOUCH && G.rCard && inR(G.rCard, mouse.x, mouse.y)) want = { kind: 'enemy', e: G.rCard.e };
@@ -3856,7 +3867,7 @@ function exFrame() {
   } else if (ph === 'loot' || ph === 'custom') {
     const sl = exHoverSlot(), it = TOUCH ? (sl && !G.sel ? null : hoverItem()) : (sl ? null : hoverItem()), from = it && (G.inv.items.includes(it) ? G.inv : G.lootC);
     if (TOUCH) {
-      if (it && !it.hidden && (it.kind === 'part' || it.kind === 'gun') && !SEEN.autotip) { G.gridTip = true; markSeen('autotip'); }
+      if (it && !it.hidden && (it.kind === 'part' || it.kind === 'gun') && !SEEN.autotip) { G.gridTip = true; G.gridTipUntil = NOW + 4000; markSeen('autotip'); }
       if (!it && !sl) G.gridTip = false;
       if (G.gridTip) { tip = it && !it.hidden ? exItemTip(it, from) : sl ? exSlotTip(sl) : null; ta = G.rInfo || { x: 4, y: VH - 40, w: VW - 8, h: 36 }; tmode = 'above'; }
       else if (!SEEN.itemtip && G.rInfo) { hint = it || sl ? '? で説明（手番は使わない）' : '物やスロットをタップで選ぶと、? で説明が出る'; ha = G.rQ || G.rInfo; }
@@ -3874,10 +3885,11 @@ function exFrame() {
   exShow(EX.el, tip && ta ? tip : '', ta, tmode, 'html');
   exShow(EX.hint, hint && ha ? hint : '', ha, hmode, 'hhtml');
   exShow(EX.guide, gd || '', G.rGuide, 'box', 'ghtml');
+  if (window.bossFrame) bossFrame();
 }
 EX.guide.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.g === '1') G.helpPage = 1; else closeScreen(); });
-function exToggleGun() { if (G.phase !== 'play') return; G.info = G.info && G.info.kind === 'gun' ? null : { kind: 'gun', turn: G.turn }; }
-function exToggleEnemy(e) { if (G.phase !== 'play') return; G.info = G.info && G.info.e === e ? null : { kind: 'enemy', e, turn: G.turn }; }
+function exToggleGun() { if (G.phase !== 'play') return; G.info = G.info && G.info.kind === 'gun' ? null : { kind: 'gun', turn: G.turn, until: NOW + 4000 }; }
+function exToggleEnemy(e) { if (G.phase !== 'play') return; G.info = G.info && G.info.e === e ? null : { kind: 'enemy', e, turn: G.turn, until: NOW + 4000 }; }
 // タッチ：札が開いているときのタップは「閉じる」だけ（誤射・誤操作をしない）
 function exTouchEat() { if (!(G.info || G.gridTip)) return false; G.info = null; G.gridTip = false; return true; }
 
@@ -4088,6 +4100,31 @@ function drawGunSlots(x, y, vertical) {
     hot(X, Y, 54, 28, { gunSlot: i, tb: 1 });
   }
 }
+
+// ---- src/69_v12.js ----
+// ===== v0.12：ボス戦を「やばっ」と認識させる（登場演出・HPバー・武器の予告） =====
+const SPECIES_NAME = { goblin: 'ゴブリン', rat: 'ネズミ', bat: 'コウモリ', skeleton: '骸骨の社員', cyclops: '一つ目', golem: 'ゴーレム', zombie: 'ゾンビ', robodog: 'ロボ犬', cone: 'コーン小僧', orc: 'ヤンキー', oni: '鬼', wolf: '狼男' };
+const BOSSUI = { bar: document.getElementById('bossbar'), name: document.getElementById('bossname'), hp: document.querySelector('#bosshp i'), banner: document.getElementById('bossbanner'), until: 0, cur: null };
+function bossFrame() {
+  const e = G.ents.find(x => (x.boss || x.midboss) && !x.dead && x.disp && !x.disp.dead);
+  const show = e && G.phase === 'play' && visible(e.disp.x, e.disp.y);
+  if (show && !e.introDone) { // 初めて目に入った瞬間だけ登場演出
+    e.introDone = true;
+    const g = gun(e), wk = ENEMY[e.type];
+    BOSSUI.banner.innerHTML = `⚠ ${e.boss ? 'ボス' : '中ボス'}：${SPECIES_NAME[e.type] || e.type}<small>${exGunTitle(g)}（${EX_BARREL[g.parts.barrel ? g.parts.barrel.kind : 'short'].how}）${g.trait ? '『' + TRAITS[g.trait].name + '』' : ''}／弱点は${EX_ELEM[wk.weak].name}　倒すと名前付きのいい武器</small>`;
+    BOSSUI.banner.style.display = 'block'; BOSSUI.until = NOW + 2400;
+    FX.shakeT = Math.max(FX.shakeT, 260);
+    if (window.SFX) { SFX.play('warning'); SFX.play('fanfare', { tier: e.boss ? 3 : 2 }); }
+  }
+  if (BOSSUI.until && NOW > BOSSUI.until) { BOSSUI.banner.style.display = 'none'; BOSSUI.until = 0; }
+  if (show && e.disp.aware === 2) { // 戦っている間は上に名前＋HPバー（小さく）
+    BOSSUI.bar.style.display = 'block';
+    const nm = `${e.boss ? 'ボス' : '中ボス'} ${SPECIES_NAME[e.type] || e.type}　${exGunName(gun(e))}`;
+    if (BOSSUI.cur !== nm) { BOSSUI.name.textContent = nm; BOSSUI.cur = nm; }
+    BOSSUI.hp.style.width = Math.max(0, Math.min(100, e.disp.hp / e.maxhp * 100)) + '%';
+  } else { BOSSUI.bar.style.display = 'none'; BOSSUI.cur = null; }
+}
+window.bossFrame = bossFrame;
 
 // ---- src/70_input.js ----
 // ===== 入力：WASD（斜め同時押し）・マウス8方向吸着・キーボード完結。IME中も e.code で動く =====
@@ -4630,7 +4667,7 @@ function gridButtons(x, y, cols = 99) {
   }
   if (!it && G.phase === 'custom' && G.selSlot && gun(G.player).parts[G.selSlot] && G.selSlot !== 'barrel' && G.selSlot !== 'mag') list.push(['down', () => { unequip(G.selSlot); G.selSlot = null; }]);
   G.rQ = null;
-  if ((it && !it.hidden) || (G.phase === 'custom' && G.selSlot)) list.push(['quest', () => { G.gridTip = !G.gridTip; }]);
+  if ((it && !it.hidden) || (G.phase === 'custom' && G.selSlot)) list.push(['quest', () => { G.gridTip = !G.gridTip; G.gridTipUntil = NOW + 6000; }]);
   if (G.phase === 'loot') list.push(['sparkle', () => { for (const i2 of G.lootC.items.slice()) if (!i2.hidden) transfer(i2, G.lootC, G.inv); G.sel = null; }]);
   if (G.phase === 'custom' && G.player.guns.length > 1) list.push(['wheel', () => swapGun()]);
   list.push(['cross', () => { G.sel = null; G.selSlot = null; closeScreen(); }]);
