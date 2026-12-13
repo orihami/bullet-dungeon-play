@@ -1888,46 +1888,23 @@ function onFloorBuilt() {
 }
 function decal(fn) { if (floorCv) fn(floorCv.x); }
 
-// ---- 光：滑らかで十字にならない。4x4ディザでドット絵に揃える ----
+// ---- 光：見たことがあるマスは常に同じ明るさ、未探索だけ真っ暗 ----
+// 明るさをプレイヤーからの距離で変えると、同じ壁マスの模様・見え方が
+// 立った位置によって変わってしまう（本人の指摘）。距離減衰はしない。
+// 一度見た壁は、どこから見てもピクセル単位で同じ模様になる。
 function buildLight() {
-  const M = G.M, W = M.w, H = M.h, p = G.player, R = S.sightR;
-  const L = new Float32Array(W * H);
-  const px0 = p.x, py0 = p.y;
-  // 明るさは「見たことがあるか」とプレイヤーからの距離だけで決める。
-  // 視界判定や部屋判定で切り替えると、同じ壁マスの模様・明るさが
-  // 見る位置によって跳ねて変わってしまう（気持ち悪い、という指摘）。
-  // 距離だけなら移動しても滑らかな減衰にしかならない。
+  const M = G.M, W = M.w, H = M.h;
+  if (!lightCv || lightCv.width !== W * TS || lightCv.height !== H * TS) lightCv = mkCanvas(W * TS, H * TS);
+  const c = lightCv.x;
+  c.globalCompositeOperation = 'source-over';
+  px(c, 0, 0, INK, W * TS, H * TS);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x;
-    if (!M.seen[i]) continue;
-    const d = Math.hypot(x - px0, y - py0) / (R + 1);
-    L[i] = clamp(1 - d * d * (1 - S.memDim) * 1.15, S.memDim, 1);
+    // 壁の天面は北のマスに6ドットはみ出して描かれるので、
+    // 見た壁の北マスも明るくする（でないと天面だけ黒く切れる）
+    const lit = M.seen[i] || (y + 1 < H && M.seen[i + W] && M.t[i + W] === T_WALL);
+    if (lit) c.clearRect(x * TS, y * TS, TS, TS);
   }
-  const L2 = L.slice();
-  // 壁の天面は北のマスに描かれるので、北のマスは壁の明るさを受け継ぐ
-  for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (M.t[i] !== T_FLOOR && M.t[i + W] === T_WALL) L2[i] = Math.max(L2[i], L2[i + W]); }
-  const CW = W + 1, Cn = new Float32Array(CW * (H + 1));
-  const g = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : L2[y * W + x];
-  for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) Cn[y * CW + x] = (g(x - 1, y - 1) + g(x, y - 1) + g(x - 1, y) + g(x, y)) / 4;
-  if (!lightCv || lightCv.width !== W * TS) lightCv = mkCanvas(W * TS, H * TS);
-  const img = lightCv.x.createImageData(W * TS, H * TS), D = img.data, IW = W * TS, LV = 32;
-  const [ir, ig, ib] = RGB[INK];
-  for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
-    const a = Cn[ty * CW + tx], b = Cn[ty * CW + tx + 1], c = Cn[(ty + 1) * CW + tx], d = Cn[(ty + 1) * CW + tx + 1];
-    if (a === 0 && b === 0 && c === 0 && d === 0) { for (let yy = 0; yy < TS; yy++) { let p0 = ((ty * TS + yy) * IW + tx * TS) * 4; for (let xx = 0; xx < TS; xx++, p0 += 4) { D[p0] = ir; D[p0 + 1] = ig; D[p0 + 2] = ib; D[p0 + 3] = 255; } } continue; }
-    for (let yy = 0; yy < TS; yy++) {
-      const fy = (yy + 0.5) / TS, l0 = a + (c - a) * fy, l1 = b + (d - b) * fy;
-      let p0 = ((ty * TS + yy) * IW + tx * TS) * 4; const Y = ty * TS + yy;
-      for (let xx = 0; xx < TS; xx++, p0 += 4) {
-        const l = l0 + (l1 - l0) * (xx + 0.5) / TS;
-        // ディザ（斑点）で量子化しない。斑点の出方が明るさで変わると、
-        // 同じ壁の模様が見る位置で変わって見えてしまう。細かい段の滑らかな減衰だけにする
-        const lvl = Math.round((1 - l) * LV);
-        D[p0] = ir; D[p0 + 1] = ig; D[p0 + 2] = ib; D[p0 + 3] = Math.min(255, lvl * 8);
-      }
-    }
-  }
-  lightCv.x.putImageData(img, 0, 0);
   lightDirty = false;
 }
 function isRoomWall(M, x, y, rid) { const r = M.rooms[rid]; return x >= r.x - 1 && x <= r.x + r.w && y >= r.y - 1 && y <= r.y + r.h; }
