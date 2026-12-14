@@ -5652,6 +5652,7 @@ function drawInteractMarks(idle) {
 }
 // 近づいたときの大きなプロンプト（キー＋アイコン＋短い言葉）
 function drawInteractPrompt(X, Y) {
+  if (G.bellyAuto) return Y; // 捕食の自動進行中はプロンプトを出さない
   const M = G.M, p = G.player;
   const st = (M.stairsList || [M.stairs]).find(s => p.x === s.x && p.y === s.y);
   const inter = !st && typeof v17InteractTarget === 'function' ? v17InteractTarget() : null;
@@ -5667,6 +5668,7 @@ function drawInteractPrompt(X, Y) {
   else if (loot.isChest) { ic = 'sparkle'; col = 20; label = 'CHEST'; }
   else if (loot.isRelic) { ic = 'slime'; col = 31; label = 'RELIC'; }
   else if (loot.isPropLoot && PROP_BADGE[loot.propKind]) { [ic, col] = PROP_BADGE[loot.propKind]; label = loot.propKind === 'campfire' ? 'REST' : loot.propKind === 'fridge' ? 'FOOD' : loot.propKind === 'gunRack' ? 'GUNS' : 'LOOT'; }
+  else if (!loot.isChest && !loot.isRelic && !loot.isPile && !loot.propKind) { ic = 'hand'; col = 20; label = 'EAT!'; } // 死体はE一回で捕食が最後まで進む
   const kw = TOUCH ? 0 : 11;
   const w = kw + 14 + textW(label) + 8, h = 16;
   const bx = Math.round(X - w / 2), by = Math.round(Y - 52 + Math.round(Math.sin(NOW / 260) * 1.5));
@@ -10545,10 +10547,20 @@ function drawTouchControls(T) {
     tbtn(x, y, B, B, 'stance', () => { G.stanceLatch = !G.stanceLatch; G.stance = G.stanceLatch; }, { z: 2, bg: G.stance ? 16 : 2, hl: G.stance ? 17 : 0, col: G.stance ? 21 : undefined }); }
   const onStairs = (G.M.stairsList || [G.M.stairs]).some(st => p.x === st.x && p.y === st.y);
   const inter = !onStairs && typeof v17InteractTarget === 'function' ? v17InteractTarget() : null;
-  const lt = !onStairs && !inter && lootTarget();
+  const lt = !onStairs && !inter && !G.bellyAuto && lootTarget(); // 捕食の自動進行中はボタンを出さない
   if (onStairs || inter || lt) {
     const [x, y] = at(A.ctx), blink = ((NOW / 400) | 0) % 2;
-    tbtn(x, y, B, B, onStairs ? (X, Y) => ctx.drawImage(icon('stairsUp'), X + 7, Y + 7, 12, 12) : (inter ? inter.icon : 'hand'), () => playerAct({ t: onStairs ? 'stairs' : 'loot' }), { z: 2, hl: blink ? 20 : 0, col: onStairs ? undefined : (inter ? inter.col : 8), name: 'ctx' });
+    const isCorpse = lt && !lt.isChest && !lt.isRelic && !lt.isPile && !lt.propKind;
+    if (isCorpse) {
+      // 捕食は大きなボタン一回で、丸呑み→咀嚼→自動回収まで完結する
+      const W = 52, H = 40, bx = Math.round(x + B / 2 - W / 2), by = Math.round(y + B / 2 - H / 2);
+      tbtn(bx, by, W, H, (X, Y) => {
+        ctx.drawImage(icon('hand', 8), X + ((W - 24) >> 1), Y + 2, 24, 24);
+        if (typeof townText === 'function') townText('捕食', X + W / 2, Y + 26, 8, 11, 'center');
+      }, () => playerAct({ t: 'loot' }), { hl: blink ? 20 : 0, name: 'eat' });
+    } else {
+      tbtn(x, y, B, B, onStairs ? (X, Y) => ctx.drawImage(icon('stairsUp'), X + 7, Y + 7, 12, 12) : (inter ? inter.icon : 'hand'), () => playerAct({ t: onStairs ? 'stairs' : 'loot' }), { z: 2, hl: blink ? 20 : 0, col: onStairs ? undefined : (inter ? inter.col : 8), name: 'ctx' });
+    }
   }
   const sb = G.inv.items.find(i => i.kind === 'sbullet' && sbCompat(g, i)) || G.inv.items.find(i => i.kind === 'sbullet');
   if (sb || g.special) { const [x, y] = at(A.special); const so = g.special || sb;
@@ -12417,6 +12429,7 @@ enterFloor = function (f) {
   const want = ZONES.findIndex(z => z.key === stage[1]);
   if (want >= 0 && want !== zoneIdx) { const tmp = ZONES[zoneIdx]; ZONES[zoneIdx] = ZONES[want]; ZONES[want] = tmp; }
   const prevBest = G.best || 1;
+  G.bellyAuto = false; G.bellyChew = null; G.bellyCollectPending = null;
   const r = bellyEnterFloor0(f);
   G.bellyLayer = layer; G.bellyStage = stage[0];
   const rng = G.M.rng;
@@ -12440,6 +12453,11 @@ enterFloor = function (f) {
 // ---- 捕食（ぐにっと伸びてグワン、バクッ、咀嚼、反芻、ゲップ／ペッ）----
 function startPredation(target) {
   const st = currentBuild();
+  // ボタン一回で完結：丸呑み→咀嚼（自動で手番が進む）→反芻して自動回収→ゲップ／ペッまで一連。
+  // 途中で選ぶ画面は開かない。咀嚼中も敵と弾は通常どおり進む。
+  G.bellyAuto = true;
+  G.bellyAutoNextT = NOW + 650 / S.animSpeed; // 咀嚼の演出が見える間隔で自動進行する
+  G.bellyCollectPending = null;
   G.bellyChew = { e: target, left: st.chew, total: st.chew, t0: NOW };
   G.vulnTurn = G.turn;
   const p = G.player;
@@ -12447,11 +12465,12 @@ function startPredation(target) {
   if (p.dir < 0) p.dir = 0;
   p.disp.dir = p.dir;
   ev({ t: 'bash', id: p.id, dir: p.dir });
-  logAdd(`銃がぐにっと伸びて、口がグワンと開いた！ バクッ！（咀嚼あと${st.chew}手番。敵も弾も進む）`, 20);
+  logAdd(`銃がぐにっと伸びて、口がグワンと開いた！ バクッ！（咀嚼あと${st.chew}手番。自動で進む。敵も弾も進む）`, 20);
   if (window.SFX) SFX.play('pickup');
   return endPlayerTurn({ t: 'loot' });
 }
 function finishPredation(e) {
+  G.bellyAuto = false;
   if (!e || e.isChest || e.isRelic || e.isPile || e.propKind) return;
   if (!e.bellyEaten) return;
   e.bellyEaten = false;
@@ -12465,27 +12484,58 @@ function finishPredation(e) {
     if (st.digest >= 1 && p.hp < p.maxhp) { p.hp = Math.min(p.maxhp, p.hp + 1); p.disp.hp = p.hp; }
     if (window.SFX) SFX.play('heal');
   } else {
-    logAdd(`残りはペッと吐き出した（${left}個残っている）`, 19);
+    logAdd(`腹に入りきらない分はペッと吐き出した（${left}個残っている。腹を空けて、もう一度E一回で飲み込める）`, 19);
     G.bellyFx = { kind: 'spit', x: e.x, y: e.y, t0: NOW };
     if (window.SFX) SFX.play('deny');
   }
 }
-// 空っぽの死体でも捕食できる（全部回収＝ゲップ）
+// 咀嚼が終わったら反芻して自動回収する（選ぶ画面は開かない）。
+// 入りきらない分だけペッと吐き出して死体に残す。腹を空ければ、もう一度ボタン一回で飲み込める。
+function autoCollectPredation(target) {
+  if (!target || !target.cont) { G.bellyAuto = false; return; }
+  target.bellyEaten = true;
+  const items = target.cont.items.slice();
+  for (const it of items) it.hidden = false;
+  const prio = it => it.kind === 'organ' ? 100 + (it.taste || 0) * 10 + (it.special ? 5 : 0)
+    : it.kind === 'restore' ? 80 : it.kind === 'heal' ? 70 : it.kind === 'coins' ? 60
+    : it.kind === 'ammo' ? 50 : it.kind === 'food' ? 40 : 10;
+  items.sort((a, b) => prio(b) - prio(a));
+  const taken = [];
+  for (const it of items) {
+    const beforeN = it.n || 1;
+    const beforeName = itemDisplayName(it);
+    if (moveItemTo(it, target.cont, G.inv)) {
+      taken.push(it.kind === 'ammo' && it.n ? `肉片の弾${beforeN - it.n}発` : beforeName);
+    }
+  }
+  if (taken.length) logAdd(`反芻して飲み込んだ：${taken.join('、')}`, 25);
+  else if (!items.length) logAdd('反芻した。中身はなかった', 31);
+  buildCacheKey = '';
+  finishPredation(target);
+  bellySave();
+}
+// 空っぽの死体でも捕食できる（全部回収＝ゲップ）。吐き出した残りがある死体は、もう一度一回で飲み込める。
+// 食べ終わって空の死体は対象にしない（ゲップの繰り返し防止）。
 lootTarget = function () {
   const p = G.player;
-  let best = null;
+  let best = null, bestScore = -1;
   for (const e of G.ents) if (e.dead && e.cont && !(e.lockedBy && G.ents.some(o => o.id === e.lockedBy && alive(o))) && Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) <= 1) {
-    if (!best || (e.x === p.x && e.y === p.y)) best = e;
+    const isCorpse = !e.isChest && !e.isRelic && !e.isPile && !e.propKind;
+    if (isCorpse && e.chewed && !e.cont.items.length) continue;
+    const score = (e.x === p.x && e.y === p.y ? 4 : 0) + (isCorpse && !e.chewed ? 2 : 0) + (e.cont.items.length ? 1 : 0);
+    if (score > bestScore) { best = e; bestScore = score; }
   }
   return best;
 };
 const bellyPlayerAct0 = playerAct;
 playerAct = function (a) {
+  // 捕食中はボタン一回で最後まで自動で進む。途中の入力で止まらない。
+  if (G.bellyAuto && !(a && a.t === 'wait' && a.bellyAuto)) return false;
   if (!a || G.inHome) return bellyPlayerAct0(a);
   const p = G.player;
   if (a.t === 'loot' && G.phase === 'play' && !G.queue.length && alive(p)) {
     const target = lootTarget();
-    if (target && !target.isChest && !target.isRelic && !target.isPile && !target.propKind && !target.chewed && !G.bellyChew) {
+    if (target && !target.isChest && !target.isRelic && !target.isPile && !target.propKind && !(target.chewed && !target.cont.items.length) && !G.bellyChew) {
       return startPredation(target);
     }
   }
@@ -12538,9 +12588,13 @@ endPlayerTurn = function (a) {
     if (G.bellyChew.left <= 0) {
       const target = G.bellyChew.e;
       G.bellyChew = null;
-      target.bellyEaten = true;
-      logAdd('反芻した。口の中で噛み直している…', 20);
-      G.bellyOpenPending = target;
+      if (alive(G.player)) {
+        logAdd('反芻した。口の中で噛み直して、飲み込む…', 20);
+        G.bellyCollectPending = target;
+      } else {
+        G.bellyAuto = false;
+        G.bellyCollectPending = null;
+      }
     } else {
       logAdd(`咀嚼中…（あと${G.bellyChew.left}手番）`, 31);
     }
@@ -12739,7 +12793,7 @@ townRenderPanel = function () {
       <button class="depart" data-town="depart">出発する</button>`;
   } else if (kind === 'sign') {
     body = `<div>北：マンション入口（出発）／北西：ぷるぷる鍛冶屋（内臓の修理・戻し・売却）／北東：にこにこ商店<br>西：依頼掲示板／東：つながりの木<br>南西：内臓図鑑／南東：お宝保管庫</div>
-      <div class="sub">銃は1丁だけ。腹（Cキー）に内臓を詰めてビルドする。敵を倒したら隣でE：捕食して咀嚼し、反芻で中身を選ぶ。全部回収でゲップ、残すとペッ。</div>
+      <div class="sub">銃は1丁だけ。腹（Cキー）に内臓を詰めてビルドする。敵を倒したら隣でE一回：丸呑み→咀嚼→反芻して自動回収まで進む。全部回収でゲップ、入りきらない分はペッ。</div>
       <div class="sub">いま受けているもの：${townSelectedText()}</div>`;
   } else body = `<div class="v192list">${townRowsBelly(kind)}</div>`;
   el.innerHTML = townPanelHead(heads[kind][0], heads[kind][1]) + body + townCloseBtn();
@@ -12841,7 +12895,7 @@ newRun = function () {
   g.ammo = gunStats(g).mag;
   G.player.disp.ammo = g.ammo;
   G.bellyRevived = false;
-  G.bellyChew = null; G.bellyOpenPending = null;
+  G.bellyChew = null; G.bellyCollectPending = null; G.bellyAuto = false;
   const maxhp = S.playerHp + Math.min(10, B.level - 1);
   G.player.maxhp = maxhp;
   if (G.inHome) { G.player.hp = maxhp; G.player.disp.hp = maxhp; }
@@ -12916,10 +12970,21 @@ drawHUD = function () {
     townText(`${st.usedCells}/${st.totalCells}`, 37, 27, 7, 7);
   }
   if (G.phase !== 'loot' && G.phase !== 'custom' && bellyEl && bellyEl.style.display !== 'none') hideBellyUI();
-  if (G.bellyOpenPending && !G.queue.length && (typeof cur === 'undefined' || !cur) && G.phase === 'play') {
-    const target = G.bellyOpenPending;
-    G.bellyOpenPending = null;
-    openLoot(target);
+  // ボタン一回で完結：アニメが終わるたび、咀嚼の手番を自動で進め、終わったら自動回収する。
+  if (!G.queue.length && (typeof cur === 'undefined' || !cur) && G.phase === 'play' && alive(G.player)) {
+    if (G.bellyCollectPending) {
+      if (NOW >= (G.bellyAutoNextT || 0)) {
+        const target = G.bellyCollectPending;
+        G.bellyCollectPending = null;
+        autoCollectPredation(target);
+      }
+    } else if (G.bellyAuto && G.bellyChew && NOW >= (G.bellyAutoNextT || 0)) {
+      G.bellyAutoNextT = NOW + 520 / S.animSpeed;
+      playerAct({ t: 'wait', bellyAuto: true });
+    }
+  } else if (!alive(G.player)) {
+    G.bellyAuto = false;
+    G.bellyCollectPending = null;
   }
   // ゲップ／ペッの粒（ドット絵のみ）
   if (G.bellyFx && NOW - G.bellyFx.t0 < 700) {
