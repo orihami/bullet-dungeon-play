@@ -85,7 +85,7 @@ html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden;overscroll-beh
 @media (max-height:520px){#homeboard{font-size:12px;padding:8px 10px}#homeboard button{padding:5px 8px;margin:4px 0}#homeboard .res{grid-template-columns:repeat(3,minmax(0,1fr))}#homeboard h3{margin:6px 0 2px}}
 @media (max-width:560px){#records .grid,#records .dex{grid-template-columns:1fr 1fr}#restchoice,#records{font-size:13px;padding:10px}}
 
-#homeboard{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);display:none;background:#1b1826;color:#f2f0ea;border:3px solid #ffd05a;box-shadow:inset 0 2px 0 #3e394f,0 6px 0 rgba(13,11,20,.65);font:14px/1.45 system-ui,"Noto Sans CJK JP",sans-serif;padding:12px 14px;box-sizing:border-box;width:min(680px,calc(100vw - 12px));max-height:calc(100vh - 12px);overflow:auto;touch-action:pan-y}
+#homeboard{position:fixed;z-index:9;left:50%;bottom:8px;transform:translateX(-50%);display:none;background:#1b1826;color:#f2f0ea;border:3px solid #ffd05a;box-shadow:inset 0 2px 0 #3e394f,0 6px 0 rgba(13,11,20,.65);font:14px/1.45 system-ui,"Noto Sans CJK JP",sans-serif;padding:12px 14px;box-sizing:border-box;width:min(620px,calc(100vw - 12px));max-height:min(58vh,520px);overflow:auto;touch-action:pan-y}
 #homeboard .hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border-bottom:1px solid #3e394f;padding-bottom:7px;margin-bottom:8px}
 #homeboard .hd b{font-size:1.35em}#homeboard .sub{color:#9c97ab;font-size:.9em}
 #homeboard h3{margin:10px 0 4px;font-size:.95em;color:#7fd4f5}
@@ -106,7 +106,7 @@ html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden;overscroll-beh
 #missionchip .gauge{width:64px;height:8px;background:#0d0b14;border:1px solid #f2f0ea}
 #missionchip .gauge i{display:block;height:100%;background:#7fd4f5}
 #missionchip.done{border-color:#ffd05a}
-@media (max-width:560px){#homeboard{font-size:13px;padding:10px}#homeboard .res{grid-template-columns:1fr 1fr}#missionchip{top:40px;font-size:12px}}
+@media (max-width:560px){#homeboard{font-size:13px;padding:10px;bottom:6px;max-height:54vh}#homeboard .res{grid-template-columns:1fr 1fr}#missionchip{top:40px;font-size:12px}}
 </style></head><body>
 <canvas id="game" tabindex="0"></canvas>
 <div id="bossbar"><div id="bossname"></div><div id="bosshp"><i></i></div></div><div id="bossbanner"></div><div id="stagebanner"></div><div id="tip" class="ex"></div><div id="hint" class="ex"></div><div id="guide" class="ex"></div><div id="evo"></div><div id="restchoice"></div><div id="records"></div><div id="getbanner"></div><div id="hurtbanner"></div><div id="homeboard"></div><div id="missionchip"></div>
@@ -4082,8 +4082,9 @@ function exGuide() {
     [exIc('heart'), 'ゾーンが変わる節目（4・7・10・13階…）は休憩所。回復／武器強化／補充／食事から1つだけ選ぶ'],
     [exIc('sparkle', 20), '登った記録は階の札を押すかPキー。最高到達階・倒したボス・集めた名前付きが見られる'],
   ])}</section>`;
-  h += `<section><h3>ホームと依頼（v0.18）</h3>${exList([
-    [exIc('homeI'), '最初はホームから出発する。住民の依頼を1つ受けて登り、達成したら階段の上で帰還（Lキー／帰還ボタン）すると報酬が確定する。未達成でも帰還できるが報酬は少ない'],
+  h += `<section><h3>ホームの町と依頼（v0.18.1）</h3>${exList([
+    [exIc('homeI'), '最初はホームの町にいる。歩いて住民に話しかけるか西の依頼掲示板で依頼を1つ受け、北のマンション入口から出発する。鍛冶屋・ショップ・保管庫・武器図鑑・つながりの木も町の中にある。Eキー／スマホは右下ボタンで話す・使う、クリックやタップした場所へも歩く'],
+    [exIc('stairsUp'), '依頼を達成したら階段の上で帰還（Lキー／帰還ボタン）すると町へ戻って報酬が確定する。未達成でも帰還できるが報酬は少ない'],
     [exIc('skull'), '倒れたら依頼は失敗。遺品は死んだ階のその場所に残り、次にその階へ行くと回収できる'],
     [exIc('orbI'), '住民の依頼を果たすと仲良くなり、つながりオーブ（小さな加護）を1つ装備できる。コインで買った物は保管庫から出発時に持っていく'],
     [exIc('awakenI'), '覚醒バレットタイムはYキー／覚醒ボタン。ゲージ満タンで3手番、敵の弾だけ遅くなる切り札'],
@@ -7210,6 +7211,759 @@ exEnemyTip = function (e) {
   const g = gun(e); if (g) v181EnsureGun(g);
   const a = V181_ENEMY_AFFIX.find(x => x.id === e.affix);
   return v181ExEnemyTip0(e) + `<div class="ln y"><b>${a && a.name ? a.name : ''}${SPECIES_NAME[e.type] || e.type}</b>の銃：<b>${g ? v181GunName(g) : ''}</b>（${g ? V181_SOURCE_NAME[g.source] || '' : ''}）。武器ドロップは極稀で、コインが中心</div>`;
+};
+
+// ---- src/69_v182.js ----
+// ===== v0.18.1：ホームを「歩ける町」にする =====
+// 一画面メニューを廃止し、ポケダンの町のように歩いて住民・施設へ近づき、話しかけて使う。
+// 既存の依頼／鍛冶屋／ショップ／保管庫／図鑑／出発／帰還／死亡復帰のデータと流れはそのまま使う。
+// 壁の描画・光の作りには触らない（既存の壁スプライトと光をそのまま使う）。
+
+// ---- 住民モデル（24人。全員ミームのサングラス） ----
+const TOWN_RESIDENT_LOOK = {
+  mio:   { torso: 'pink', torsoL: 1, skirt: ['red', 2], hair: ['wood', 1], acc: 20 },
+  goro:  { torso: 'purple', torsoL: 1, coat: ['gray', 1], chain: true, pompadour: ['gray', 1], acc: 17 },
+  saki:  { torso: 'gray', torsoL: 8, skirt: ['pink', 2], cross: true, cap: ['gray', 8], capCross: true, hair: ['wood', 1], acc: 17 },
+  tetsu: { torso: 'olive', torsoL: 2, cap: ['red', 2], hair: ['gray', 1], acc: 20 },
+  yuki:  { torso: 'blue', torsoL: 1, skirt: ['blue', 0], tie: true, hair: ['gray', 1], acc: 31 },
+  baba:  { torso: 'teal', torsoL: 1, towelHead: true, leg: 'gray', legL: 8, skin: 'pink', skinL: 2, acc: 31 },
+  aoi:   { torso: 'blue', torsoL: 3, cap: ['blue', 2], hair: ['wood', 2], acc: 20 },
+  ken:   { torso: 'gray', torsoL: 2, coat: ['blue', 0], cap: ['blue', 0], hair: ['gray', 1], acc: 20 },
+  rin:   { torso: 'teal', torsoL: 2, skirt: ['teal', 1], hair: ['gray', 6], acc: 25 },
+  sho:   { torso: 'olive', torsoL: 1, cap: ['olive', 2], hair: ['wood', 1], acc: 31 },
+  mei:   { torso: 'pink', torsoL: 2, skirt: ['purple', 1], tie: true, hair: ['gray', 1], acc: 36 },
+  gen:   { torso: 'wood', torsoL: 2, coat: ['wood', 1], hair: ['gray', 7], acc: 20 },
+  hana:  { torso: 'green', torsoL: 2, skirt: ['pink', 1], hair: ['wood', 2], acc: 38 },
+  ryu:   { torso: 'red', torsoL: 2, coat: ['gray', 1], pompadour: ['gray', 1], acc: 20 },
+  nana:  { torso: 'gray', torsoL: 7, skirt: ['teal', 1], cross: true, hair: ['gray', 6], acc: 25 },
+  dai:   { torso: 'blue', torsoL: 2, cap: ['gray', 2], hair: ['gray', 1], acc: 21 },
+  yuna:  { torso: 'purple', torsoL: 1, skirt: ['blue', 1], tie: true, hair: ['wood', 1], acc: 20 },
+  sora:  { torso: 'teal', torsoL: 3, towelHead: true, hair: ['gray', 6], acc: 32 },
+  kaito: { torso: 'red', torsoL: 1, cap: ['red', 1], hair: ['gray', 1], acc: 20 },
+  ren:   { torso: 'gray', torsoL: 6, coat: ['red', 1], chain: true, hair: ['gray', 1], acc: 17 },
+  mika:  { torso: 'gray', torsoL: 8, skirt: ['blue', 2], cross: true, cap: ['gray', 8], capCross: true, hair: ['wood', 2], acc: 31 },
+  toma:  { torso: 'olive', torsoL: 3, cap: ['wood', 2], hair: ['gray', 6], acc: 20 },
+  io:    { torso: 'blue', torsoL: 0, skirt: ['gray', 2], tie: true, hair: ['gray', 1], acc: 20 },
+  fumi:  { torso: 'pink', torsoL: 1, skirt: ['teal', 1], towelHead: true, hair: ['gray', 6], acc: 38 },
+};
+for (const r of V18_RESIDENTS) {
+  const look = TOWN_RESIDENT_LOOK[r.id] || { torso: 'gray', torsoL: 3, hair: ['wood', 1], acc: 20 };
+  defModel('town_' + r.id, v18Human({
+    ...look,
+    extra: m => { // 職業の小物（鞄・道具・本などを手元に出す）
+      const a = m.flat(look.acc || 20), dark = m.mat('wood', 1);
+      m.box(12, 8, 4, 14, 10, 7, dark); m.box(12, 9, 7, 14, 9, 8, a); m.set(13, 10, 5, a);
+    },
+  }));
+}
+
+// ---- 町の小物（施設の顔） ----
+defModel('townForge', () => { const m = new Model(16, 16, 13); const stone = m.mat('gray', 3), dark = m.mat('gray', 1), fire = m.flat(19), fy = m.flat(20), steel = m.mat('steel', 5);
+  m.box(1, 4, 0, 14, 11, 8, stone); m.box(4, 9, 2, 11, 12, 6, dark); m.ell(8, 11, 3, 3, 1.6, 2.4, fire); m.ell(8, 11, 5, 1.8, 1, 1.8, fy);
+  m.box(6, 5, 9, 9, 10, 12, dark); m.box(2, 6, 9, 13, 7, 9, steel); m.set(8, 11, 8, fy); return m; });
+defModel('townAnvil', () => { const m = new Model(16, 16, 9); const steel = m.mat('steel', 5), dark = m.mat('steel', 2), wood = m.mat('wood', 2);
+  m.box(4, 5, 0, 11, 10, 2, wood); m.box(6, 6, 3, 9, 9, 4, dark); m.box(2, 6, 5, 13, 9, 6, steel); m.box(11, 7, 7, 14, 8, 7, steel); m.box(1, 7, 6, 3, 8, 6, dark); return m; });
+defModel('townShop', () => { const m = new Model(16, 16, 12); const wood = m.mat('wood', 3), dark = m.mat('wood', 1), cloth = m.mat('red', 2), cloth2 = m.mat('gray', 8), gold = m.flat(20);
+  m.box(1, 5, 0, 14, 11, 5, wood); for (let x = 1; x <= 14; x++) m.front(x, 5, dark);
+  for (let x = 0; x < 16; x++) m.box(x, 6, 9, x, 12, 10, ((x >> 1) % 2) ? cloth : cloth2);
+  m.box(1, 6, 6, 2, 7, 9, dark); m.box(13, 6, 6, 14, 7, 9, dark);
+  for (const [x, c] of [[4, 25], [7, 20], [10, 31], [12, 38]]) { m.cyl(x, 9, 1.4, 6, 7, m.flat(c)); }
+  m.front(7, 3, gold); m.front(8, 3, gold); return m; });
+defModel('townBoard', () => { const m = new Model(16, 16, 14); const wood = m.mat('wood', 2), dark = m.mat('wood', 1), paper = m.mat('gray', 8), red = m.flat(17), blue = m.flat(31), gold = m.flat(20);
+  m.box(2, 6, 0, 3, 9, 4, dark); m.box(12, 6, 0, 13, 9, 4, dark); m.box(1, 5, 5, 14, 10, 12, wood); m.box(0, 5, 13, 15, 10, 13, dark);
+  for (const [x, z, c] of [[3, 9, paper], [6, 10, paper], [9, 9, paper], [4, 7, paper], [8, 7, paper], [11, 8, paper]]) m.box(x, 10, z, x + 1, 11, z + 1, c);
+  m.front(4, 11, red); m.front(7, 11, gold); m.front(10, 10, blue); m.front(5, 8, blue); m.front(9, 8, red); return m; });
+defModel('townShelf', () => { const m = new Model(16, 16, 14); const wood = m.mat('wood', 2), dark = m.mat('wood', 1);
+  m.box(1, 5, 0, 14, 10, 13, wood); const cols = [17, 20, 25, 31, 36, 38, 14, 42];
+  for (let z = 2; z <= 11; z += 3) { for (let x = 2; x <= 13; x++) { if ((x + z) % 5) m.front(x, z, m.flat(cols[(x * 3 + z) % cols.length])); } for (let x = 1; x <= 14; x++) m.front(x, z + 1, dark); }
+  return m; });
+defModel('townWarehouse', () => { const m = new Model(16, 16, 11); const wood = m.mat('wood', 3), dark = m.mat('wood', 1), steel = m.mat('steel', 4), gold = m.flat(20);
+  m.box(1, 4, 0, 14, 11, 7, wood); m.box(2, 5, 8, 13, 10, 9, dark);
+  for (let x = 1; x <= 14; x++) { m.front(x, 3, steel); m.front(x, 6, dark); }
+  m.box(6, 10, 4, 9, 12, 6, steel); m.front(7, 5, gold); m.front(8, 5, gold); return m; });
+defModel('townOrbTree', () => { const m = new Model(16, 16, 18); const trunk = m.mat('wood', 1), leaf = m.mat('green', 3), leafD = m.mat('green', 2), orb = m.flat(31), orbL = m.flat(32), heart = m.flat(17);
+  m.cyl(8, 8, 2.2, 0, 8, trunk); m.ell(8, 8, 11, 6.5, 6, 5.5, leafD); m.ell(5, 6, 13, 3.5, 3, 3, leaf); m.ell(11, 9, 13, 3.5, 3, 3, leaf); m.ell(8, 8, 16, 3, 3, 2.5, leaf);
+  for (const [x, y, z] of [[3, 10, 10], [6, 12, 12], [10, 12, 11], [13, 9, 12], [8, 13, 15], [5, 7, 15], [11, 6, 15]]) { m.set(x, y, z, orb); m.set(x, y, z + 1, orbL); }
+  m.set(7, 12, 8, heart); m.set(9, 12, 8, heart); m.set(8, 12, 7, heart); return m; });
+defModel('townSign', () => { const m = new Model(16, 16, 12); const wood = m.mat('wood', 2), dark = m.mat('wood', 1), paper = m.mat('gray', 8), gold = m.flat(20);
+  m.box(7, 7, 0, 8, 9, 6, dark); m.box(2, 6, 7, 13, 10, 11, wood); m.box(3, 10, 8, 12, 11, 10, paper); m.front(5, 10, gold); m.front(8, 9, gold); m.front(10, 10, m.flat(31)); return m; });
+defModel('townLamp', () => { const m = new Model(16, 16, 15); const steel = m.mat('steel', 2), lamp = m.flat(21), warm = m.flat(20);
+  m.cyl(8, 8, 2.4, 0, 1, steel); m.box(7, 7, 2, 8, 8, 11, steel); m.box(5, 5, 12, 10, 10, 14, steel); m.box(6, 6, 12, 9, 9, 13, lamp); m.set(8, 10, 13, warm); return m; });
+defModel('townBench', () => { const m = new Model(16, 16, 7); const wood = m.mat('wood', 3), dark = m.mat('wood', 1);
+  m.box(1, 5, 3, 14, 10, 4, wood); m.box(1, 4, 5, 14, 5, 6, dark); m.box(2, 5, 0, 3, 9, 2, dark); m.box(12, 5, 0, 13, 9, 2, dark); return m; });
+defModel('townFountain', () => { const m = new Model(16, 16, 9); const stone = m.mat('gray', 5), dark = m.mat('gray', 3), water = m.flat(31), lite = m.flat(32);
+  m.cyl(8, 8, 7.2, 0, 2, stone, 5.2); m.cyl(8, 8, 5.2, 1, 2, water); m.cyl(8, 8, 1.6, 2, 6, dark); m.cyl(8, 8, 3.2, 6, 6, stone, 1.8); m.cyl(8, 8, 1.8, 6, 6, water);
+  m.set(8, 8, 8, lite); m.set(5, 8, 7, water); m.set(11, 8, 7, water); m.set(8, 5, 7, water); m.set(8, 11, 7, water); return m; });
+defModel('townDoor', () => { const m = new Model(16, 16, 13); const wood = m.mat('wood', 2), dark = m.mat('wood', 1), gold = m.flat(20), glass = m.flat(32);
+  m.box(3, 6, 0, 12, 11, 12, wood); for (let x = 3; x <= 12; x++) m.front(x, 12, dark);
+  for (let z = 8; z <= 10; z++) { m.front(5, z, glass); m.front(6, z, glass); m.front(9, z, glass); m.front(10, z, glass); }
+  m.front(10, 5, gold); m.front(7, 1, dark); m.front(8, 1, dark); return m; });
+
+// ---- 町の配置 ----
+const TOWN_W = 48, TOWN_H = 34;
+const TOWN_FACILITIES = [
+  { kind: 'depart', name: 'マンション入口', x: 24, y: 5, icon: 'stairsUp', col: 20, labelY: 3 },
+  { kind: 'board', name: '依頼掲示板', x: 4, y: 14, icon: 'quest', col: 20, labelY: 12 },
+  { kind: 'smith', name: '鍛冶屋', x: 7, y: 9, icon: 'gear', col: 19, labelY: 7 },
+  { kind: 'shop', name: 'ショップ', x: 40, y: 9, icon: 'coin', col: 20, labelY: 7 },
+  { kind: 'dex', name: '武器図鑑', x: 7, y: 24, icon: 'magnify', col: 31, labelY: 22 },
+  { kind: 'storage', name: '保管庫', x: 40, y: 24, icon: 'pack', col: 25, labelY: 22 },
+  { kind: 'orb', name: 'つながりの木', x: 44, y: 14, icon: 'orbI', col: 31, labelY: 12 },
+  { kind: 'sign', name: '町の案内', x: 27, y: 20, icon: 'homeI', col: 21, labelY: 18 },
+];
+const TOWN_POSTS = {
+  mio: [6, 14], goro: [35, 22], saki: [31, 12], tetsu: [9, 11], yuki: [9, 22], baba: [41, 14],
+  aoi: [18, 10], ken: [30, 10], rin: [14, 16], sho: [33, 16], mei: [16, 22], gen: [24, 27],
+  hana: [34, 11], ryu: [36, 18], nana: [41, 11], dai: [12, 11], yuna: [12, 22], sora: [38, 15],
+  kaito: [20, 24], ren: [28, 24], mika: [31, 22], toma: [6, 11], io: [6, 22], fumi: [43, 18],
+};
+
+function townBuildMap() {
+  const W = TOWN_W, H = TOWN_H;
+  const M = {
+    w: W, h: H, t: new Uint8Array(W * H), room: new Int16Array(W * H),
+    cover: new Int16Array(W * H).fill(-1), coverHp: new Int16Array(W * H),
+    seen: new Uint8Array(W * H).fill(1), rooms: [{ id: 0, x: 1, y: 1, w: W - 2, h: H - 2, cx: 24, cy: 17 }],
+    stairs: { x: 24, y: 5, route: 'danger' }, stairsList: [{ x: 24, y: 5, route: 'danger' }],
+    zone: ZONES[0], floor: 0, rng: RNG(182), propKind: new Array(W * H).fill(null), propState: {},
+    specialRooms: [], modifier: null, isTown: true, townGround: new Array(W * H).fill('grass'),
+  };
+  M.idx = (x, y) => y * W + x;
+  M.isDoor = () => false;
+  M.start = M.rooms[0];
+  const id = (x, y) => y * W + x;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) M.t[id(x, y)] = T_FLOOR;
+  const wallRect = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) M.t[id(x, y)] = T_WALL; };
+  const groundRect = (x0, y0, x1, y1, g) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (M.t[id(x, y)] === T_FLOOR) M.townGround[id(x, y)] = g; };
+  const prop = (x, y, kind) => { const i = id(x, y); M.t[i] = T_FLOOR; M.cover[i] = 0; M.coverHp[i] = 999; M.propKind[i] = kind; };
+
+  wallRect(0, 0, W - 1, 0); wallRect(0, H - 1, W - 1, H - 1); wallRect(0, 0, 0, H - 1); wallRect(W - 1, 0, W - 1, H - 1);
+  // 建物（壁ブロック＋手前のカウンター／小物で施設として読ませる）
+  wallRect(17, 1, 31, 4);                 // モンスターのマンション正面
+  wallRect(3, 3, 12, 8);                  // 鍛冶屋
+  wallRect(36, 3, 45, 8);                 // ショップ
+  wallRect(13, 3, 16, 7); wallRect(32, 3, 35, 7); // 北の家
+  wallRect(3, 19, 11, 22); wallRect(37, 19, 45, 22); // 中の家
+  wallRect(3, 25, 12, 30);                // 図鑑の家
+  wallRect(36, 25, 45, 30);               // 保管庫
+  wallRect(14, 26, 20, 30); wallRect(28, 26, 34, 30); // 南の家
+
+  groundRect(22, 5, 26, 32, 'street');
+  groundRect(1, 15, 46, 18, 'street');
+  groundRect(17, 11, 31, 22, 'plaza');
+  groundRect(3, 9, 12, 12, 'deck'); groundRect(36, 9, 45, 12, 'deck');
+  groundRect(3, 22, 12, 24, 'deck'); groundRect(36, 22, 45, 24, 'deck');
+  groundRect(1, 12, 8, 18, 'plaza'); groundRect(39, 12, 46, 18, 'plaza');
+
+  // 施設の顔
+  for (let x = 4; x <= 11; x++) prop(x, 9, x === 7 ? 'townForge' : x % 3 === 0 ? 'townAnvil' : 'gunRack');
+  for (let x = 37; x <= 44; x++) prop(x, 9, x === 40 ? 'townShop' : x % 3 === 0 ? 'supplyCrate' : 'vending');
+  for (let x = 4; x <= 11; x++) prop(x, 24, x === 7 ? 'townShelf' : 'townShelf');
+  for (let x = 37; x <= 44; x++) prop(x, 24, x === 40 ? 'townWarehouse' : x % 2 ? 'supplyCrate' : 'chest');
+  prop(3, 13, 'townBoard'); prop(4, 13, 'townBoard'); prop(5, 13, 'townBoard');
+  prop(3, 14, 'townBoard'); prop(4, 14, 'townBoard'); prop(5, 14, 'townBoard');
+  prop(3, 15, 'plant'); prop(5, 15, 'plant');
+  prop(44, 13, 'townOrbTree');
+  prop(43, 14, 'plant'); prop(44, 14, 'townOrbTree'); prop(45, 14, 'plant');
+  prop(27, 20, 'townSign');
+  prop(20, 16, 'townFountain'); prop(19, 16, 'townBench'); prop(21, 16, 'townBench');
+  prop(20, 13, 'townBench'); prop(28, 13, 'townBench'); prop(20, 21, 'townBench'); prop(28, 21, 'townBench');
+  for (const [x, y] of [[21, 7], [27, 7], [21, 12], [27, 12], [15, 14], [33, 14], [15, 19], [33, 19], [21, 25], [27, 25]]) prop(x, y, 'townLamp');
+  for (const [x, y] of [[2, 10], [14, 10], [34, 10], [46, 10], [2, 21], [46, 21], [2, 31], [14, 31], [34, 31], [46, 31], [16, 24], [32, 24]]) prop(x, y, 'plant');
+  // 家のドア（入らなくても、住んでいる場所として読める）
+  for (const [x, y] of [[14, 8], [33, 8], [7, 23], [41, 23], [17, 31], [31, 31]]) prop(x, y, 'townDoor');
+  // マンション入口の両脇
+  prop(21, 5, 'townLamp'); prop(27, 5, 'townLamp'); prop(20, 5, 'plant'); prop(28, 5, 'plant');
+  return M;
+}
+
+function townPaintGround() {
+  if (!floorCv || !G.M || !G.M.isTown) return;
+  const M = G.M, c = floorCv.x;
+  for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) {
+    const i = y * M.w + x; if (M.t[i] !== T_FLOOR) continue;
+    const X = x * TS, Y = y * TS, g = M.townGround[i];
+    if (g === 'grass') {
+      px(c, X, Y, (x + y) % 2 ? 23 : 22, 16, 16);
+      for (let k = 0; k < 5; k++) px(c, X + ((x * 7 + y * 3 + k * 5) % 15), Y + ((x * 3 + y * 11 + k * 7) % 15), k % 2 ? 24 : 25);
+      if ((x * 5 + y * 7) % 13 === 0) { px(c, X + 7, Y + 7, 38); px(c, X + 8, Y + 7, 20); }
+    } else if (g === 'street') {
+      px(c, X, Y, (x + y) % 2 ? 4 : 3, 16, 16);
+      px(c, X, Y + 15, 2, 16, 1); px(c, X + 15, Y, 2, 1, 16);
+      if (x >= 23 && x <= 25 && y % 2 === 0) px(c, X + 7, Y + 3, 20, 2, 8);
+    } else if (g === 'plaza') {
+      px(c, X, Y, (x + y) % 2 ? 6 : 5, 16, 16);
+      px(c, X, Y + 15, 3, 16, 1); px(c, X + 15, Y, 3, 1, 16);
+      if ((x + y) % 4 === 0) px(c, X + 7, Y + 7, 20, 2, 2);
+    } else if (g === 'deck') {
+      px(c, X, Y, 11, 16, 16);
+      for (let yy = 0; yy < 16; yy += 4) px(c, X, Y + yy + 3, 10, 16, 1);
+    }
+  }
+}
+
+function townResidentEnt(r) {
+  const [x, y] = TOWN_POSTS[r.id] || [24, 17];
+  const e = mkEnt('x', 'town_' + r.id, x, y, 99);
+  e.residentId = r.id; e.homeX = x; e.homeY = y; e.dir = 2; e.disp.dir = 2;
+  e.guns = []; e.aware = 0; e.aim = -1;
+  return e;
+}
+
+function townSelectedText() {
+  const h = v18Home();
+  if (!h.offers) v18MakeOffers();
+  if (h.sel >= 3) return '自由に登る';
+  const m = h.offers[h.sel], r = V18_RESIDENTS.find(x => x.id === m.resident);
+  return `${r ? r.name : ''}の依頼：${m.title}`;
+}
+
+function townEnter(result) {
+  v181SeedStarter();
+  const h = v181HomeExtra();
+  if (!h.offers) v18MakeOffers();
+  G.homeResult = result || G.homeResult || '';
+  G.mission = null;
+  G.inHome = true;
+  G.phase = 'play';
+  G.floor = 0;
+  G.turn = 0; G.floorTurns = 0; G.hunger = 100; G.volt = 0; G.voltDisp = 0;
+  G.awaken = 0; G.stance = false; G.stanceLatch = false;
+  G.bullets = []; G.gas = []; G.queue = []; G.buffer = null; G.townWalk = null;
+  G.inv = { w: 6, h: 4, items: [] };
+  const M = G.M = townBuildMap();
+  const p = G.player;
+  p.x = 24; p.y = 20; p.dir = 6; p.hp = p.maxhp; p.reload = 0; p.aim = -1;
+  p.st = { burn: 0, freeze: 0, poison: 0 }; p.dead = false; p.down = false;
+  const load = h.loadout.map(uid => h.guns.find(g => g.uid === uid)).filter(Boolean).slice(0, 2);
+  const showGuns = load.length ? load : h.guns.slice(0, 1);
+  if (showGuns.length) {
+    p.guns = showGuns.map(g => v181EnsureGun(JSON.parse(JSON.stringify(g))));
+    p.gi = 0;
+    for (const g of p.guns) g.ammo = gunStats(g).mag;
+  }
+  if (G.partner) { G.partner.x = -99; G.partner.y = -99; G.partner.down = true; G.partner.hp = 0; }
+  G.ents = [p, ...V18_RESIDENTS.map(townResidentEnt)];
+  G.dangerE = new Uint8Array(M.w * M.h); G.dangerP = new Uint8Array(M.w * M.h);
+  computeFOV(); G.visShown = G.vis;
+  onFloorBuilt();
+  townPaintGround();
+  syncAll();
+  lightDirty = true;
+  const chip = document.getElementById('missionchip'); if (chip) chip.style.display = 'none';
+  for (const bid of ['stagebanner', 'bossbanner', 'bossbar', 'getbanner', 'hurtbanner', 'tip', 'hint']) {
+    const b = document.getElementById(bid); if (b) b.style.display = 'none';
+  }
+  if (G.homeResult) townOpenPanel('result');
+  else townClosePanel();
+  if (typeof cv !== 'undefined') cv.focus();
+}
+
+// 旧 openHome（DOM一画面）を町の入口に差し替える。呼び出し側は従来どおり。
+openHome = function (result) { townEnter(result); };
+closeHome = function () {
+  G.inHome = false; G.townWalk = null;
+  townClosePanel();
+  const chip = document.getElementById('missionchip'); if (chip && G.phase !== 'play') chip.style.display = 'none';
+};
+
+// ダンジョンへ入ったら町モードを抜ける（出発・テストの enterFloor どちらでも）
+const townEnterFloor0 = enterFloor;
+enterFloor = function (f) {
+  if (G.inHome) closeHome();
+  return townEnterFloor0(f);
+};
+
+// 町では依頼チップ（覚醒・押す・帰還）を出さない
+const townUpdateChip0 = v18UpdateChip;
+v18UpdateChip = function (force) {
+  if (G.inHome) { const el = document.getElementById('missionchip'); if (el) el.style.display = 'none'; return; }
+  return townUpdateChip0(force);
+};
+
+// 町は全部見えている（視界制限はダンジョンのもの）
+const townComputeFOV0 = computeFOV;
+computeFOV = function () {
+  if (G.inHome && G.M && G.M.isTown) {
+    G.vis = new Uint8Array(G.M.w * G.M.h).fill(1);
+    G.M.seen.fill(1);
+    return G.vis;
+  }
+  return townComputeFOV0();
+};
+
+// ---- 近くの相手・施設 ----
+function townTarget() {
+  if (!G.inHome || !G.player) return null;
+  const p = G.player;
+  const [fdx, fdy] = DIRS[p.dir];
+  const fx = p.x + fdx, fy = p.y + fdy;
+  const cands = [];
+  for (const e of G.ents) {
+    if (!e.residentId) continue;
+    const d = Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y));
+    if (d <= 1) cands.push({ kind: 'resident', id: e.residentId, ent: e, x: e.x, y: e.y, d, face: e.x === fx && e.y === fy ? 0 : 1 });
+  }
+  for (const f of TOWN_FACILITIES) {
+    const d = Math.max(Math.abs(f.x - p.x), Math.abs(f.y - p.y));
+    if (d <= 1) cands.push({ kind: f.kind, fac: f, x: f.x, y: f.y, d, face: f.x === fx && f.y === fy ? 0 : 1 });
+  }
+  cands.sort((a, b) => a.face - b.face || a.d - b.d);
+  return cands[0] || null;
+}
+function townTargetLabel(t) {
+  if (!t) return '';
+  if (t.kind === 'resident') {
+    const r = V18_RESIDENTS.find(x => x.id === t.id);
+    return `${r.name}に話しかける`;
+  }
+  if (t.kind === 'depart') return 'マンション入口を見る';
+  return `${t.fac.name}を使う`;
+}
+function townInteract(t) {
+  t = t || townTarget();
+  if (!t) return false;
+  const p = G.player;
+  if (t.x !== p.x || t.y !== p.y) { p.dir = dirOf(t.x - p.x, t.y - p.y); p.disp.dir = p.dir; }
+  if (t.ent) { t.ent.dir = dirOf(p.x - t.ent.x, p.y - t.ent.y); t.ent.disp.dir = t.ent.dir; }
+  if (window.SFX) SFX.play('pickup');
+  if (t.kind === 'resident') townOpenPanel('resident', t.id);
+  else townOpenPanel(t.kind);
+  return true;
+}
+
+// ---- 文脈パネル（近づいた相手・施設の分だけ。町全体のメニューにはしない） ----
+function townHearts(id) {
+  const n = v18Home().hearts[id] || 0;
+  return `<span class="heart">${'♥'.repeat(n)}${'♡'.repeat(Math.max(0, 5 - n))}</span>`;
+}
+function townPanelHead(title, sub) {
+  const h = v18Home();
+  return `<div class="hd"><div><b>${title}</b><div class="sub">${sub || ''}</div></div><div>🪙 ${h.coins}<div class="sub">依頼達成 ${h.completed}回</div></div></div>`;
+}
+function townCloseBtn() { return `<button data-town="close">閉じる（Esc）</button>`; }
+function townOpenPanel(kind, id) {
+  G.townPanel = { kind, id };
+  townRenderPanel();
+}
+function townClosePanel() {
+  G.townPanel = null;
+  const el = document.getElementById('homeboard');
+  if (el) { el.style.display = 'none'; el.classList.remove('townpanel'); }
+}
+function townRenderPanel() {
+  const el = document.getElementById('homeboard'); if (!el || !G.townPanel) return;
+  const h = v181HomeExtra();
+  if (!h.offers) v18MakeOffers();
+  const kind = G.townPanel.kind, id = G.townPanel.id;
+  let html = '';
+  if (kind === 'result') {
+    html = townPanelHead('ホームの町', '住民と施設の間を歩いて、次の登りの準備をしよう') +
+      `<div>${G.homeResult}</div><div class="sub">依頼は住民か掲示板で受け、北のマンション入口から出発する。</div>` + townCloseBtn();
+  } else if (kind === 'resident') {
+    const r = V18_RESIDENTS.find(x => x.id === id);
+    const oi = h.offers.findIndex(m => m.resident === id);
+    const m = oi >= 0 ? h.offers[oi] : null;
+    const unlocked = (h.hearts[id] || 0) >= 1;
+    html = townPanelHead(`${r.name}（${r.role}）`, `${townHearts(id)}　${r.rel}`) +
+      `<div>${r.line}</div>` +
+      (m ? `<h3>依頼</h3><button data-town="mission" data-i="${oi}" class="${h.sel === oi ? 'sel' : ''}"><b>${m.title}</b><span>${m.detail}／報酬 ${m.coins}コイン＋${v18ItemName({ kind: m.rewardItem })}</span><span>${h.sel === oi ? '受けている依頼。北の入口から出発しよう' : '押すとこの依頼を受ける'}</span></button>`
+         : `<div class="sub">いまこの住民からの依頼はない。掲示板の依頼か、自由登りで登れる。</div>`) +
+      `<h3>つながりオーブ</h3><button data-town="orb" data-id="${id}" ${unlocked ? '' : 'disabled'} class="${h.orb === id ? 'sel' : ''}">${h.orb === id ? 'オーブ装備中' : 'つながりオーブ'}：${r.orb}${unlocked ? '' : '（依頼を果たすと解放）'}</button>` +
+      townCloseBtn();
+  } else if (kind === 'board') {
+    const btns = h.offers.map((m, i) => {
+      const r = V18_RESIDENTS.find(x => x.id === m.resident);
+      return `<button data-town="mission" data-i="${i}" class="${h.sel === i ? 'sel' : ''}"><b>${r.name}の依頼：${m.title}</b><span>${r.line}</span><span>${m.detail}／報酬 ${m.coins}コイン＋${v18ItemName({ kind: m.rewardItem })}</span></button>`;
+    }).join('') + `<button data-town="mission" data-i="3" class="${h.sel === 3 ? 'sel' : ''}"><b>自由に登る</b><span>依頼なし。登った分だけ少しコインになる</span></button>`;
+    html = townPanelHead('依頼掲示板', '住民の依頼が貼ってある。受けたら北のマンション入口へ') + btns + townCloseBtn();
+  } else if (kind === 'smith') {
+    const rows = h.guns.length ? h.guns.map((g, i) => {
+      v181EnsureGun(g);
+      const inLoad = h.loadout.includes(g.uid), cost = v181RepairCost(g);
+      return `<div><b>${v181GunName(g)}</b> <small>${V181_SOURCE_NAME[g.source] || ''}／Lv${v181GunLevel(g)}／耐久 ${Math.ceil(g.dur)}/${g.durMax}／つよさ ${gunPower(g)}</small>
+        <button data-town="loadout" data-i="${i}" class="${inLoad ? 'sel' : ''}">${inLoad ? '持っていく（装備）' : '持っていく'}</button>
+        <button data-town="repair" data-i="${i}" ${cost <= 0 || h.coins < cost ? 'disabled' : ''}>修理する ${cost}コイン</button>
+        <button data-town="sellgun" data-i="${i}" ${h.guns.length <= 1 ? 'disabled' : ''}>売る ${v181SellPrice(g)}コイン</button></div>`;
+    }).join('') : '<div class="sub">銃がない。ショップで雑魚めの武器を買おう</div>';
+    html = townPanelHead('鍛冶屋', '「耐久が減ったら、ここで直す。持っていく銃は最大2丁だ」') +
+      `<div class="sub">耐久は撃つと減り、0で威力低下＋ジャム。修理はここだけ。</div><div class="res">${rows}</div>` + townCloseBtn();
+  } else if (kind === 'shop') {
+    const items = V18_SHOP.map((s, i) => `<button data-town="shop" data-i="${i}" ${h.coins < s.price ? 'disabled' : ''}>${s.name} ${s.price}コイン</button>`).join('');
+    const guns = v181ShopGuns().map((s, i) => `<button data-town="shopgun" data-i="${i}" ${h.coins < s.price ? 'disabled' : ''}>${v181GunName(s.gun)}（ショップ限定・白） ${s.price}コイン</button>`).join('');
+    html = townPanelHead('ショップ', '買った物は保管庫に入り、出発時に持っていく') +
+      `<h3>消耗品</h3><div class="row">${items}</div><h3>雑魚めの武器（白・修理代が安い）</h3><div class="row">${guns}</div>` +
+      `<button data-town="shoprefresh" ${h.coins < 10 ? 'disabled' : ''}>品揃えを入れ替える（10コイン）</button>` + townCloseBtn();
+  } else if (kind === 'storage') {
+    const rows = h.storage.length ? h.storage.map((s, i) => `<button data-town="storage" data-i="${i}" class="${s.take ? 'sel' : ''}">${v18ItemName(s)}：${s.take ? '持っていく' : '置いていく'}</button>`).join('') : '<div class="sub">保管庫は空。ショップで買うか、帰還で持ち帰ると入る</div>';
+    const load = h.loadout.map(uid => h.guns.find(g => g.uid === uid)).filter(Boolean).map(g => v181GunName(g)).join('、') || 'なし';
+    html = townPanelHead('保管庫', '押すと持っていく／置いていくを切り替える') +
+      `<div class="sub">持っていく銃：${load}（鍛冶屋で変更）</div><div class="row">${rows}</div>` + townCloseBtn();
+  } else if (kind === 'dex') {
+    const got = Object.keys(h.dex).length;
+    const rows = V181_WEAPONS.map(w => h.dex[w.id]
+      ? `<div><b>${w.name}</b><small>${V181_SOURCE_NAME[w.source]}／${w.line}</small></div>`
+      : `<div><b>？？？</b><small>${V181_SOURCE_NAME[w.source]}／まだ出会っていない</small></div>`).join('');
+    html = townPanelHead(`武器図鑑 ${got}/${V181_WEAPONS.length}種`, '入手経路ごとに限定の銃がある。敵ドロップは極稀、基本は箱だが格段に低い確率') +
+      `<div class="sub">おもろい武器が欲しいなら、その階層に繰り返し潜って手に入れる。</div><div class="res">${rows}</div>` + townCloseBtn();
+  } else if (kind === 'orb') {
+    const rows = V18_RESIDENTS.map(r => {
+      const unlocked = (h.hearts[r.id] || 0) >= 1;
+      return `<div><b>${r.name}</b>（${r.role}） ${townHearts(r.id)}<small>${r.rel}</small><button data-town="orb" data-id="${r.id}" ${unlocked ? '' : 'disabled'} class="${h.orb === r.id ? 'sel' : ''}">${h.orb === r.id ? 'オーブ装備中' : 'つながりオーブ'}：${r.orb}${unlocked ? '' : '（依頼を果たすと解放）'}</button></div>`;
+    }).join('');
+    html = townPanelHead('つながりの木', '住民とのつながりが実になっている。オーブは1つだけ装備できる') + `<div class="res">${rows}</div>` + townCloseBtn();
+  } else if (kind === 'depart') {
+    const load = h.loadout.map(uid => h.guns.find(g => g.uid === uid)).filter(Boolean);
+    const take = h.storage.filter(s => s.take).length;
+    html = townPanelHead('マンション入口', 'ここからモンスターのマンションを登る') +
+      `<div><b>${townSelectedText()}</b></div>` +
+      `<div class="sub">持っていく銃：${load.length ? load.map(g => `${v181GunName(g)}（耐久 ${Math.ceil(g.dur)}/${g.durMax}）`).join('、') : 'なし'}／保管庫から持っていく物：${take}個</div>` +
+      `<div class="sub">登っている間、階段の上でLキー／帰還ボタンで町へ戻れる。倒れたら遺品はその階に残る。</div>` +
+      `<button class="depart" data-town="depart">出発する</button>` + townCloseBtn();
+  } else if (kind === 'sign') {
+    html = townPanelHead('町の案内', '歩いて近づき、話しかけて使う町') +
+      `<div>北：マンション入口（出発）／北西：鍛冶屋／北東：ショップ<br>西：依頼掲示板／東：つながりの木<br>南西：武器図鑑／南東：保管庫</div>` +
+      `<div class="sub">PC：WASD・矢印で歩く、E・Enterで話す／使う、クリックした場所へ歩く。スマホ：方向パッドで歩く、右下ボタンで話す／使う、タップした場所へ歩く。</div>` +
+      `<div class="sub">いま受けているもの：${townSelectedText()}</div>` + townCloseBtn();
+  }
+  el.innerHTML = html;
+  el.classList.add('townpanel');
+  el.style.display = 'block';
+  el.scrollTop = 0;
+}
+document.getElementById('homeboard')?.addEventListener('click', e => {
+  const b = e.target.closest('[data-town]'); if (!b || b.disabled) return;
+  const h = v181HomeExtra(), act = b.dataset.town, i = +b.dataset.i;
+  if (act === 'close') { townClosePanel(); if (typeof cv !== 'undefined') cv.focus(); return; }
+  if (act === 'depart') { townClosePanel(); v18Depart(); return; }
+  if (act === 'mission') { h.sel = i; if (window.SFX) SFX.play('pickup'); }
+  else if (act === 'orb') { h.orb = b.dataset.id; if (window.SFX) SFX.play('powerup'); }
+  else if (act === 'loadout') {
+    const g = h.guns[i];
+    if (h.loadout.includes(g.uid)) h.loadout = h.loadout.filter(u => u !== g.uid);
+    else { h.loadout.push(g.uid); if (h.loadout.length > 2) h.loadout.shift(); }
+  } else if (act === 'repair') {
+    const g = h.guns[i], cost = v181RepairCost(g);
+    if (h.coins >= cost && cost > 0) { h.coins -= cost; g.dur = g.durMax; if (window.SFX) SFX.play('equip'); }
+  } else if (act === 'sellgun') {
+    if (h.guns.length > 1) { const g = h.guns[i]; h.coins += v181SellPrice(g); h.loadout = h.loadout.filter(u => u !== g.uid); h.guns.splice(i, 1); if (window.SFX) SFX.play('pickup'); }
+  } else if (act === 'shop') {
+    const s = V18_SHOP[i];
+    if (h.coins >= s.price) { h.coins -= s.price; h.storage.push(s.kind === 'ammo' ? { kind: 'ammo', n: s.n, take: true } : { kind: s.kind, take: true }); if (window.SFX) SFX.play('pickup'); }
+  } else if (act === 'shopgun') {
+    const s = v181ShopGuns()[i];
+    if (s && h.coins >= s.price) {
+      h.coins -= s.price;
+      const g = JSON.parse(JSON.stringify(s.gun)); g.uid = UID++;
+      h.guns.push(g); h.dex[g.variant] = (h.dex[g.variant] || 0) + 1;
+      if (h.loadout.length < 2) h.loadout.push(g.uid);
+      h.shopSeed++;
+      if (window.SFX) SFX.play('pickup');
+    }
+  } else if (act === 'shoprefresh') {
+    if (h.coins >= 10) { h.coins -= 10; h.shopSeed++; }
+  } else if (act === 'storage') {
+    h.storage[i].take = !h.storage[i].take;
+  }
+  v18SaveHome();
+  // 鍛冶屋で装備を変えたら、手に持つ銃の見た目も追随させる
+  if (act === 'loadout' || act === 'sellgun' || act === 'shopgun' || act === 'repair') {
+    const load = h.loadout.map(uid => h.guns.find(g => g.uid === uid)).filter(Boolean).slice(0, 2);
+    const show = load.length ? load : h.guns.slice(0, 1);
+    if (show.length) { G.player.guns = show.map(g => v181EnsureGun(JSON.parse(JSON.stringify(g)))); G.player.gi = 0; G.player.disp.ammo = gun(G.player).ammo; }
+  }
+  townRenderPanel();
+  if (typeof cv !== 'undefined') cv.focus();
+});
+
+// ---- 町の移動（手番・敵・危険・空腹なし。歩く／向く／話すだけ） ----
+const townPlayerAct0 = playerAct;
+playerAct = function (a) {
+  if (!G.inHome) return townPlayerAct0(a);
+  if (G.phase !== 'play' || !a) return false;
+  const p = G.player;
+  if (a.t === 'face') { p.dir = a.d; p.disp.dir = a.d; return false; }
+  if (G.queue.length || (typeof cur !== 'undefined' && cur)) { if (a.t === 'move' || a.t === 'face') G.buffer = a; return false; }
+  if (a.t === 'move') {
+    if (G.townPanel) townClosePanel();
+    if (!G.townAutoStep) G.townWalk = null;
+    const nx = p.x + DIRS[a.d][0], ny = p.y + DIRS[a.d][1];
+    const o = entAt(nx, ny);
+    p.dir = a.d; p.disp.dir = a.d;
+    if (o && o.residentId) { townInteract({ kind: 'resident', id: o.residentId, ent: o, x: o.x, y: o.y }); return true; }
+    const fac = TOWN_FACILITIES.find(f => f.x === nx && f.y === ny && f.kind !== 'depart');
+    if (fac && !passable(G.M, nx, ny)) { townInteract({ kind: fac.kind, fac, x: fac.x, y: fac.y }); return true; }
+    if (!canStep(p, p.x, p.y, a.d) || o) { ev({ t: 'bump', id: p.id, dir: a.d }); return false; }
+    moveEnt(p, a.d, { keepDir: false });
+    computeFOV(); G.visShown = G.vis; lightDirty = true;
+    return true;
+  }
+  if (a.t === 'loot' || a.t === 'stairs' || a.t === 'shoot') return townInteract();
+  if (a.t === 'wait') return false;
+  return false; // 撃つ・リロード・回復・押す・覚醒・帰還は町では使わない
+};
+
+// クリック／タップした場所へ歩く（住民・施設なら隣まで行って話しかける）
+function townPathTo(tx, ty, adjacent) {
+  const M = G.M, p = G.player, W = M.w;
+  const goal = (x, y) => adjacent ? Math.max(Math.abs(x - tx), Math.abs(y - ty)) <= 1 : (x === tx && y === ty);
+  if (goal(p.x, p.y)) return [];
+  const prev = new Int32Array(M.w * M.h).fill(-2), q = [p.y * W + p.x];
+  prev[p.y * W + p.x] = -1;
+  for (let head = 0; head < q.length; head++) {
+    const c = q[head], x = c % W, y = (c / W) | 0;
+    if (c !== p.y * W + p.x && goal(x, y)) {
+      const dirs = []; let k = c;
+      while (prev[k] >= 0) { const pk = prev[k]; dirs.unshift(dirOf(k % W - pk % W, ((k / W) | 0) - ((pk / W) | 0))); k = pk; }
+      return dirs;
+    }
+    for (let d = 0; d < 8; d++) {
+      if (!canStep(p, x, y, d)) continue;
+      const nx = x + DIRS[d][0], ny = y + DIRS[d][1], n = ny * W + nx;
+      if (prev[n] !== -2 || entAt(nx, ny)) continue;
+      prev[n] = c; q.push(n);
+    }
+  }
+  return null;
+}
+function townGoTo(tx, ty) {
+  if (!G.inHome || G.phase !== 'play') return false;
+  if (G.townPanel) townClosePanel();
+  const resident = G.ents.find(e => e.residentId && e.x === tx && e.y === ty);
+  const fac = TOWN_FACILITIES.find(f => f.x === tx && f.y === ty);
+  const target = resident ? { kind: 'resident', id: resident.residentId, ent: resident, x: tx, y: ty }
+    : fac ? { kind: fac.kind, fac, x: tx, y: ty } : null;
+  if (target && Math.max(Math.abs(tx - G.player.x), Math.abs(ty - G.player.y)) <= 1) return townInteract(target);
+  const path = townPathTo(tx, ty, !!target);
+  if (!path) return false;
+  G.townWalk = { path, target, lastT: 0 };
+  return true;
+}
+function townTick() {
+  const w = G.townWalk;
+  if (!G.inHome || !w || G.phase !== 'play' || G.townPanel) return;
+  if (G.queue.length || (typeof cur !== 'undefined' && cur)) return;
+  if (!w.path.length) {
+    G.townWalk = null;
+    if (w.target) {
+      const t = w.target.ent ? { ...w.target, x: w.target.ent.x, y: w.target.ent.y } : w.target;
+      if (Math.max(Math.abs(t.x - G.player.x), Math.abs(t.y - G.player.y)) <= 1) townInteract(t);
+    }
+    return;
+  }
+  if (NOW - (w.lastT || 0) < 70) return;
+  w.lastT = NOW;
+  const d = w.path[0], p = G.player;
+  const nx = p.x + DIRS[d][0], ny = p.y + DIRS[d][1];
+  if (entAt(nx, ny) || !canStep(p, p.x, p.y, d)) {
+    const tx = w.target ? (w.target.ent ? w.target.ent.x : w.target.x) : nx;
+    const ty = w.target ? (w.target.ent ? w.target.ent.y : w.target.y) : ny;
+    const path = townPathTo(tx, ty, !!w.target);
+    if (!path || !path.length) { G.townWalk = null; if (w.target) townInteract(w.target); return; }
+    w.path = path;
+    return;
+  }
+  w.path.shift();
+  G.townAutoStep = true;
+  playerAct({ t: 'move', d });
+  G.townAutoStep = false;
+}
+const townInputTick0 = inputTick;
+inputTick = function () {
+  townInputTick0();
+  townTick();
+};
+// スマホで盤面をタップしたら、そこへ歩く／相手なら話しかける
+const townMapTap0 = mapTap;
+mapTap = function (m) {
+  if (!G.inHome) return townMapTap0(m);
+  const md = screenToDraw(m), tx = Math.floor((md.x + camX) / TS), ty = Math.floor((md.y + camY + 6) / TS);
+  townGoTo(tx, ty);
+};
+// PCマウス：クリックした場所へ歩く。相手・施設なら隣まで行って使う
+cv.addEventListener('mousedown', e => {
+  if (!G.inHome || G.phase !== 'play' || e.button !== 0) return;
+  if (typeof fromTouch === 'function' && fromTouch(e)) return;
+  const m = toLocal(e);
+  const r = [...UI].reverse().find(q => q.click && inR(q, m.x, m.y));
+  if (r) return; // HUDボタンは通常処理へ
+  e.preventDefault(); e.stopImmediatePropagation();
+  cv.focus();
+  if (G.townPanel) { townClosePanel(); return; }
+  const md = screenToDraw(m), tx = Math.floor((md.x + camX) / TS), ty = Math.floor((md.y + camY + 6) / TS);
+  townGoTo(tx, ty);
+});
+
+// ---- 町のキー操作 ----
+window.addEventListener('keydown', e => {
+  if (!G.inHome || G.phase !== 'play') return;
+  const c = e.code;
+  const moveCodes = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    'Numpad8', 'Numpad2', 'Numpad4', 'Numpad6', 'Numpad7', 'Numpad9', 'Numpad1', 'Numpad3'];
+  if (G.townPanel) {
+    if (['Escape', 'KeyE', 'Enter', 'Space'].includes(c)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) townClosePanel(); return; }
+    if (/^Digit[1-9]$/.test(c)) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const btns = [...document.querySelectorAll('#homeboard [data-town]:not([disabled])')];
+      const b = btns[+c.slice(5) - 1]; if (b && !e.repeat) b.click();
+      return;
+    }
+    if (moveCodes.includes(c) && !e.shiftKey) { townClosePanel(); return; } // 歩き出したら会話を閉じる
+    if (['Slash', 'F1', 'KeyP', 'KeyM', 'Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract', 'Backquote', 'F2'].includes(c)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); return;
+  }
+  if (['KeyE', 'Enter', 'Space'].includes(c)) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat) townInteract();
+    return;
+  }
+  if (e.shiftKey && moveCodes.includes(c)) { e.preventDefault(); e.stopImmediatePropagation(); return; } // 町では押さない
+  if (['KeyY', 'KeyN', 'KeyL', 'KeyC', 'Tab', 'KeyX', 'KeyV', 'KeyB', 'KeyG', 'KeyR', 'KeyJ', 'KeyF', 'KeyK', 'KeyU', 'KeyQ', 'KeyH', 'Period'].includes(c) || /^Digit[0-9]$/.test(c)) {
+    e.preventDefault(); e.stopImmediatePropagation();
+  }
+}, true);
+
+// 住民は少しだけうろうろする（町が生きて見えるように。施設と入口はふさがない）
+setInterval(() => {
+  if (!G.inHome || G.phase !== 'play' || G.townPanel || G.queue.length || (typeof cur !== 'undefined' && cur)) return;
+  const residents = G.ents.filter(e => e.residentId);
+  for (const e of residents) if (Math.random() < 0.22) { e.dir = (Math.random() * 8) | 0; e.disp.dir = e.dir; }
+  if (Math.random() < 0.45) {
+    const e = residents[(Math.random() * residents.length) | 0];
+    if (!e || Math.max(Math.abs(e.x - G.player.x), Math.abs(e.y - G.player.y)) <= 1) return;
+    const d = (Math.random() * 8) | 0, nx = e.x + DIRS[d][0], ny = e.y + DIRS[d][1];
+    if (Math.max(Math.abs(nx - e.homeX), Math.abs(ny - e.homeY)) > 2) return;
+    if (nx === 24 && ny <= 20) return; // 入口への道は空けておく
+    if (!passable(G.M, nx, ny) || entAt(nx, ny)) return;
+    if (TOWN_FACILITIES.some(f => f.x === nx && f.y === ny)) return;
+    moveEnt(e, d);
+  }
+}, 2600);
+
+// ---- 町の描画（照準・危険・敵HUDなし。施設名・住民名・依頼の印を場所に出す） ----
+const townDrawAimLine0 = drawAimLine;
+drawAimLine = function (e, d, hostile) {
+  if (G.inHome) return;
+  return townDrawAimLine0(e, d, hostile);
+};
+function townText(str, x, y, col = 8, size = 8, align = 'left') {
+  ctx.save();
+  ctx.font = `700 ${size}px system-ui,"Noto Sans CJK JP",sans-serif`;
+  ctx.textAlign = align; ctx.textBaseline = 'top';
+  ctx.fillStyle = PALHEX[INK]; ctx.fillText(str, x + 1, y + 1);
+  ctx.fillStyle = PALHEX[col]; ctx.fillText(str, x, y);
+  ctx.restore();
+}
+function townTextW(str, size = 8) {
+  ctx.save(); ctx.font = `700 ${size}px system-ui,"Noto Sans CJK JP",sans-serif`;
+  const w = ctx.measureText(str).width; ctx.restore(); return w;
+}
+function townLabel(str, cx, y, col = 8) {
+  const w = Math.ceil(townTextW(str, 8)) + 8;
+  px(ctx, cx - w / 2, y, INK, w, 12);
+  rect(ctx, cx - w / 2, y, w, 12, col);
+  townText(str, cx, y + 2, 8, 8, 'center');
+}
+const townDrawInteractMarks0 = drawInteractMarks;
+drawInteractMarks = function (idle) {
+  if (!G.inHome) return townDrawInteractMarks0(idle);
+  const h = v18Home();
+  const questIds = new Set((h.offers || []).map(m => m.resident));
+  for (const f of TOWN_FACILITIES) {
+    interactRing(f.x, f.y, f.col, f.kind === 'depart');
+    interactBadge(f.x * TS + 8 - camX, f.y * TS - 12 - camY + Math.round(Math.sin(NOW / 300) * 1.5), f.icon, f.col, f.kind === 'depart');
+  }
+  for (const e of G.ents) {
+    if (!e.residentId) continue;
+    const near = Math.max(Math.abs(e.x - G.player.x), Math.abs(e.y - G.player.y)) <= 6;
+    if (questIds.has(e.residentId)) {
+      interactRing(e.x, e.y, 20, false);
+      drawIconO(ctx, 'quest', e.x * TS + 11 - camX, e.y * TS - 18 - camY + Math.round(Math.sin(NOW / 260) * 1.5), 20);
+    } else if (h.orb === e.residentId) {
+      drawIconO(ctx, 'heart', e.x * TS + 11 - camX, e.y * TS - 18 - camY, 17);
+    }
+    if (near) {
+      const r = V18_RESIDENTS.find(x => x.id === e.residentId);
+      townLabel(r.name, e.x * TS + 8 - camX, e.y * TS - 24 - camY, questIds.has(e.residentId) ? 20 : 5);
+    }
+  }
+};
+const townDrawV17Marks0 = drawV17Marks;
+drawV17Marks = function (idle) {
+  if (!G.inHome) return townDrawV17Marks0(idle);
+  for (const f of TOWN_FACILITIES) {
+    townLabel(f.name, f.x * TS + 8 - camX, f.labelY * TS - 4 - camY, f.col);
+  }
+};
+const townDrawWorldHints0 = drawWorldHints;
+drawWorldHints = function (idle) {
+  if (!G.inHome) return townDrawWorldHints0(idle);
+  if (!idle || G.townPanel) return;
+  const p = G.player, X = p.x * TS + 8 - camX, Y = p.y * TS + 8 - camY;
+  if (((NOW / 400) | 0) % 2 === 0) {
+    for (const [cx, cy, a, b] of [[-8, -8, 1, 1], [7, -8, -1, 1], [-8, 7, 1, -1], [7, 7, -1, -1]]) {
+      px(ctx, X + cx, Y + cy, 31); px(ctx, X + cx + a, Y + cy, 31); px(ctx, X + cx, Y + cy + b, 31);
+    }
+  }
+  const t = townTarget();
+  if (t) townLabel(`${TOUCH ? '右下ボタン' : 'E'}：${townTargetLabel(t)}`, X, Y - 42, 20);
+};
+
+const townDrawHUD0 = drawHUD;
+drawHUD = function () {
+  if (!G.inHome) return townDrawHUD0();
+  UIL = UI; UI = [];
+  const T = TOUCH ? touchLayout() : null; G.lay = T;
+  G.rGun = G.rCard = G.rInfoBtn = null;
+  const h = v181HomeExtra();
+  // 左上：町・コイン・受けている依頼
+  let mission = townSelectedText();
+  const port = T && T.port;
+  const infoW = port ? Math.min(104, VW - 84) : Math.min(VW - 86, Math.max(132, Math.ceil(townTextW(mission, 8)) + 18));
+  while (mission.length > 4 && townTextW(mission, 8) > infoW - 10) mission = mission.slice(0, -2) + '…';
+  plate(3, 3, infoW, port ? 29 : 34);
+  drawIcon(ctx, 'homeI', 7, 6);
+  townText('ホームの町', 17, 5, 8, 9);
+  drawIcon(ctx, 'coin', 7, 16);
+  townText(port ? `${h.coins}　達成 ${h.completed}回` : `${h.coins}　依頼達成 ${h.completed}回`, 17, 15, 20, 8);
+  townText(mission, 7, port ? 23 : 27, 31, 8);
+  hot(3, 3, infoW, port ? 29 : 34, { click: () => townOpenPanel('sign'), ic: 'townSign' });
+  // 右上：小地図と小ボタン
+  const mmY = T && T.port ? 40 : 3;
+  drawMinimap(VW - 3, mmY, !!T);
+  const by = mmY + 2 + MM.h + 4;
+  if (T) drawTouchUtil(VW - 3, by, T.port);
+  else {
+    const bx = VW - 3 - 11;
+    const sw = drawKey(ctx, '?', bx, by); hot(bx, by, sw, 10, { click: () => openScreen('help') });
+    const spd = 'X' + S.animSpeed.toFixed(S.animSpeed % 1 ? 1 : 0);
+    const kw = keycap(spd).width; drawKey(ctx, spd, bx - kw - 3, by); hot(bx - kw - 3, by, kw, 10, { click: cycleSpeed });
+    drawIcon(ctx, 'spd', bx - kw - 12, by + 2);
+  }
+  if (T) {
+    drawPad(T);
+    // 右下は撃つボタンではなく「話す／使う」ボタン
+    const t = townTarget();
+    drawCircle(T.fx, T.fy, T.r, t ? 16 : 2, t ? 20 : 5, false);
+    const ic = t && t.fac ? t.fac.icon : 'hand';
+    ctx.drawImage(icon(ic), T.fx - 6, T.fy - 10, 12, 12);
+    townText(t ? '使う' : '話す', T.fx, T.fy + 4, 8, 8, 'center');
+    if (t && !G.townPanel) {
+      const label = townTargetLabel(t);
+      const w = Math.ceil(townTextW(label, 8)) + 12;
+      plate(Math.max(3, VW - w - 3), T.fy - T.r - 24, w, 16);
+      townText(label, VW - w / 2 - 3, T.fy - T.r - 20, 20, 8, 'center');
+    }
+  } else {
+    // 左下：操作と持っていく銃
+    const load = h.loadout.map(uid => h.guns.find(g => g.uid === uid)).filter(Boolean);
+    const gunText = load.length ? load.map(g => v181GunName(g)).join('／') : '銃なし';
+    const w = Math.min(VW - 12, Math.max(264, Math.ceil(townTextW(gunText, 8)) + 58));
+    plate(3, VH - 34, w, 31);
+    townText('WASD・矢印：歩く　E：話す／使う　クリック：そこへ歩く', 8, VH - 31, 7, 8);
+    if (load.length) ctx.drawImage(gun2D(load[0]), 8, VH - 20, 36, 14);
+    townText(gunText, 48, VH - 17, 20, 8);
+  }
 };
 
 // ---- src/70_input.js ----
