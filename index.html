@@ -2439,6 +2439,7 @@ function updateQueue() {
 function onIdle() {
   if (G.phase === 'play' || G.phase === 'loot') { syncAll(); lightDirty = true; }
   G.curActor = G.player.id;
+  if (G.pendingScreen) { const s = G.pendingScreen; G.pendingScreen = null; if (G.phase === 'play') { openScreen(s); return; } }
   if (G.buffer && G.phase === 'play') { const a = G.buffer; G.buffer = null; playerAct(a); }
 }
 
@@ -3740,7 +3741,11 @@ function drawDead() {
 }
 function restart() { G.phase = 'play'; newRun(); }
 function openScreen(s) {
-  if (G.queue.length || cur) return;
+  if (G.queue.length || cur) { // アニメ中でも編成の希望は捨てず、終わった瞬間に開く
+    if (s === 'custom' && G.phase === 'play') G.pendingScreen = 'custom';
+    return;
+  }
+  G.pendingScreen = null;
   G.sel = null; G.selSlot = null;
   G.info = null; G.gridTip = false; G.tipDetail = false; G.detailItem = null;
   if (s === 'custom') { G.phase = 'custom'; G.kbCursor = { tag: 'inv', x: 0, y: 0 }; markSeen('custom'); }
@@ -6004,7 +6009,8 @@ cv.addEventListener('touchcancel', tEndEv, { passive: false });
 
 function hitButton(m) { return [...UI].reverse().find(r => r.click && inR(r, m.x, m.y)); }
 function tStart(id, m) {
-  if (exTouchEat()) { TCH.eat = id; return; }
+  // 説明札が出ていても、ボタン（銃の欄＝編成など）へのタップは食べない
+  if (!hitButton(m) && exTouchEat()) { TCH.eat = id; return; }
   const T = G.lay || touchLayout();
   if (G.phase === 'loot' || G.phase === 'custom') return gridStart(id, m);
   const r = hitButton(m);
@@ -6363,10 +6369,17 @@ function fadeDissolve(k) { // ドットが散るように暗転（グラデな�
 }
 function frame(t) {
   NOW = t; const dt = Math.min(50, t - (lastT || t)); lastT = t;
-  try {
-    updateQueue(); inputTick(); updateFX(dt);
-    renderWorld();
-    if (G.phase === 'lineup') drawLineup(); else drawHUD();
+  // 描画のどこかで例外が出ても、変形（ズーム・回転）や透明度を残さない。
+  // 残ると次のフレームから画面がずれ続け、床だけの表示になって戻れなくなる。
+  // 工程ごとに切り分けるので、ワールド描画が落ちてもHUDと編成／あさり画面は出る。
+  const step = f => {
+    try { f(); } catch (err) { console.error(err); G.lastErr = err; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  };
+  step(() => { updateQueue(); inputTick(); updateFX(dt); });
+  step(renderWorld);
+  step(() => { if (G.phase === 'lineup') drawLineup(); else drawHUD(); });
+  step(() => {
     if (G.phase === 'loot') drawLoot();
     else if (G.phase === 'custom') drawCustom();
     else if (G.phase === 'help') drawHelp();
@@ -6374,9 +6387,9 @@ function frame(t) {
     if (G.fadeT && G.phase === 'stairs') fadeDissolve(clamp((NOW - G.fadeT - 300 / S.animSpeed) / (500 / S.animSpeed), 0, 1));
     if (G.fadeIn) { const k = 1 - (NOW - G.fadeIn) / 400; if (k > 0) fadeDissolve(k); else G.fadeIn = 0; }
     if (G.failT && NOW - G.failT < 200 && (G.phase === 'loot' || G.phase === 'custom')) rect(ctx, 0, 0, VW, VH, 17);
-    exFrame(); evoFrame(); if (typeof v17Frame === 'function') v17Frame(); updateHurtUI(); // v0.17 通知・休憩・記録
-    if (devEl && devEl.classList.contains('on') && ((t / 500) | 0) % 2) devSync();
-  } catch (err) { console.error(err); G.lastErr = err; }
+  });
+  step(() => { exFrame(); evoFrame(); if (typeof v17Frame === 'function') v17Frame(); updateHurtUI(); }); // v0.17 通知・休憩・記録
+  if (devEl && devEl.classList.contains('on') && ((t / 500) | 0) % 2) step(devSync);
   requestAnimationFrame(frame);
 }
 resize();
