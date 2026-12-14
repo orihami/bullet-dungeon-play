@@ -3377,9 +3377,10 @@ function lootSearch(c) { // 探す（1つずつ判明）
 function drawLootT() {
   dimScreen();
   const c = G.lootC, gw1 = c.w * CELL, gw2 = G.inv.w * CELL, gh1 = c.h * CELL, gh2 = G.inv.h * CELL;
-  const side = VW >= VH, total = gw1 + gw2 + (side ? 80 : 34);
+  const side = VW >= VH, listShift = side && VW >= 470; // v0.19.2 左に持ち物リストを置くぶん右へ寄せる
+  const total = gw1 + gw2 + (listShift ? 58 : side ? 80 : 34);
   let x0, y0 = 22, bx, by;
-  if (side) { x0 = ((VW - total) / 2) | 0; bx = x0 + gw1 + 72; by = y0; }
+  if (side) { x0 = listShift ? Math.max(164, ((VW - total) / 2) | 0) : ((VW - total) / 2) | 0; bx = x0 + gw1 + (listShift ? 58 : 72); by = y0; }
   else { x0 = ((VW - gw1) / 2) | 0; bx = ((VW - gw2) / 2) | 0; by = y0 + gh1 + 26; }
   const { hid, prog } = lootSearch(c);
   plate(x0 - 6, y0 - 18, gw1 + 10, gh1 + 24);
@@ -3396,7 +3397,7 @@ function drawLootT() {
   if (G.revealIt && NOW - G.revealT < 250) { const it = G.revealIt; if (c.items.includes(it)) rect(ctx, x0 + it.x * CELL - 2, y0 + it.y * CELL - 2, itemW(it) * CELL + 2, itemH(it) * CELL + 2, 21); }
   const iy = side ? y0 + Math.max(gh1, gh2) + 10 : by + gh2 + 10, ix = side ? x0 - 6 : 4, iw = side ? Math.min(total + 4, 214) : VW - 8;
   drawItemInfo(hoverItem(), ix, iy, iw); G.rInfo = { x: ix, y: iy, w: iw, h: 36 };
-  if (side) drawGunSlots(x0 + gw1 + 10, y0, true); // 銃セット（ドラッグで装備）
+  if (side) drawGunSlots(x0 + gw1 + (listShift ? 2 : 10), y0, true); // 銃セット（ドラッグで装備）
   else drawGunSlots(((VW - 112) / 2) | 0, iy + 42, false);
   const ky = side ? Math.max(iy + 40, VH - 26) : iy + 78;
   gridButtons(side ? x0 - 6 : 6, Math.min(ky, VH - 32), side ? 99 : Math.max(3, Math.floor((VW - 12) / 32))); // 縦持ちはボタン列を折り返す
@@ -3569,8 +3570,9 @@ function drawCustomT() {
     wx = ((VW - 156) / 2 | 0) + 34; wy = 64; sx = 6; sy = wy + 80;
     bx = 6; by = sy + 60; ix = 4; iy = by + G.inv.h * CELL + 6; iw = VW - 8; kx = bx + G.inv.w * CELL + 8; ky = by; kc = 2;
   } else {
-    gx0 = 4; gy0 = 4; gdx = 0; gdy = 32;
-    wx = 104; wy = 32; sx = 66; sy = wy + 80;
+    const ls = VW >= 470 ? 130 : 0; // v0.19.2 左に持ち物リストを置くぶん右へ寄せる
+    gx0 = 4 + ls; gy0 = 4; gdx = 0; gdy = 32;
+    wx = 104 + ls; wy = 32; sx = 66 + ls; sy = wy + 80;
     bx = VW - G.inv.w * CELL - 6; by = 22; ix = Math.max(240, bx - 100); iy = by + G.inv.h * CELL + 6; iw = VW - ix - 4; kx = ix; ky = Math.max(iy + 40, VH - 32); kc = 99;
     if (ky + 28 > VH) { kx = 4; ky = 72; kc = 2; }
   }
@@ -3613,7 +3615,8 @@ function drawCustom() {
   if (TOUCH) return drawCustomT();
   dimScreen();
   const p = G.player, g = gun(p), st = gunStats(g);
-  const W = Math.min(VW - 12, 400), H = Math.min(VH - 14, 210), x0 = ((VW - W) / 2) | 0, y0 = ((VH - H) / 2) | 0;
+  const listShift = VW >= 460; // v0.19.2 左に持ち物リストを置くぶん作業台を右へ寄せる
+  const W = listShift ? Math.min(VW - 98, 382) : Math.min(VW - 12, 400), H = Math.min(VH - 14, 210), x0 = listShift ? VW - W - 8 : ((VW - W) / 2) | 0, y0 = ((VH - H) / 2) | 0;
   plate(x0, y0, W, H);
   drawGunSlots(x0 + 6, y0 + 8, true); // 左：持っている銃（ドラッグでセット／戻す）
   drawIcon(ctx, 'wheel', x0 + 8, y0 + 75); drawKey(ctx, 'U', x0 + 16, y0 + 74);
@@ -9299,6 +9302,594 @@ tEnd = function (id, m, cancel) {
     if (consumed) { if (typeof TCH !== 'undefined' && TCH.tap && TCH.tap.id === id) TCH.tap = null; return; } // 長押しは見るだけ。離しても動かない・撃たない
   }
   return v191TEnd0(id, m, cancel);
+};
+
+// ---- src/69_v192.js ----
+// ===== v0.19.2：UI/UX第3段階（メニュー/持ち物のポケダン式化。仕様・核は不変、壁には触らない） =====
+// 左にリスト（アイコン＋名前＋数値1行）、下に説明文。銃の比較は「いまの銃 → この銃」で
+// 差分だけ色付け（上がる=シアン、下がる=赤）。グリッドのドラッグ＆ドロップ・タップ選択・
+// キーボードの枠はそのまま残し、リスト選択と両立させる（リストで選ぶと枠／選択が追随する）。
+// 銃は体より小さく横に持つ。ダメージ数字は小さく、被弾者ごとに色分け（自分=赤、敵=白、弱点=黄）。
+// 敵図鑑・銃図鑑はログのキーワード（敵名・銃名）を押すと手帳カードが開く。数値は体感待ち。
+
+const V192 = { listKey: '', descKey: '', drawer: false, townSel: {}, lastRow: null, lastRowT: 0, pendingHit: null, handGun: { w: 18, h: 10 } };
+
+// ---- DOM（リスト・説明・手帳カード） ----
+const v192Style = document.createElement('style');
+v192Style.textContent = `
+#menulist,#menudesc,#dexcard{position:fixed;z-index:9;display:none;background:rgba(27,24,38,.97);color:#f2f0ea;border:3px solid #0d0b14;box-shadow:inset 0 2px 0 #3e394f,0 4px 0 rgba(13,11,20,.65);font:13px/1.4 system-ui,"Noto Sans CJK JP","Hiragino Sans","Yu Gothic UI",sans-serif;box-sizing:border-box}
+#menulist{font-size:13px;overflow:auto;touch-action:pan-y;padding:6px}
+#menulist .hd{font-weight:700;color:#7fd4f5;border-bottom:1px solid #3e394f;padding:2px 4px 4px;margin-bottom:4px}
+#menulist .hd small{display:block;color:#9c97ab;font-weight:400;font-size:.82em}
+#menulist .sec{color:#ffd05a;font-size:.85em;font-weight:700;margin:7px 2px 3px}
+#menulist .row{display:flex;align-items:center;gap:6px;padding:4px 5px;margin:2px 0;background:#241f33;border:2px solid transparent;cursor:pointer;min-height:30px}
+#menulist .row:hover{background:#2e2942}
+#menulist .row.sel{border-color:#7fd4f5;background:#33304a}
+#menulist .row img{image-rendering:pixelated;flex:none;max-width:34px;height:auto}
+#menulist .row .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;max-width:64%}
+#menulist .row .nums{margin-left:auto;color:#c7c3d1;font-size:.84em;white-space:nowrap;text-align:right;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#menulist .row .up{color:#7fd4f5}#menulist .row .dn{color:#f0643f}
+#menulist .empty{color:#9c97ab;padding:4px}
+#menudesc{line-height:1.35;overflow:auto;touch-action:pan-y;padding:7px 10px}
+#menudesc .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#menudesc .hd img{image-rendering:pixelated}
+#menudesc .hd b{font-size:1.12em}
+#menudesc .one{color:#ffd05a;font-weight:700}
+#menudesc .sub{color:#9c97ab;font-size:.88em}
+#menudesc .ft{color:#9c97ab;font-size:.86em;border-top:1px solid #3e394f;margin-top:5px;padding-top:4px}
+#menudesc .cmpH{color:#7fd4f5;font-weight:700;margin-top:5px}
+#menudesc .cmp{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:2px}
+#menudesc .cmp span{white-space:nowrap}
+#menudesc .cmp .lab{color:#9c97ab}
+#menudesc .cmp .old{color:#9c97ab}
+#menudesc .cmp .up{color:#7fd4f5;font-weight:800}
+#menudesc .cmp .dn{color:#f0643f;font-weight:800}
+#menudesc .cmp .same{color:#c7c3d1}
+#menudesc button.listbtn{float:right;background:#2b2738;color:#f2f0ea;border:2px solid #0d0b14;font:inherit;padding:3px 10px;cursor:pointer}
+#dexcard{left:8px;bottom:64px;width:min(340px,calc(100vw - 16px));padding:10px 12px;z-index:10}
+#dexcard .hd{display:flex;align-items:center;gap:8px}
+#dexcard .hd img{image-rendering:pixelated}
+#dexcard .hd b{font-size:1.15em}
+#dexcard .sub{color:#9c97ab;font-size:.88em}
+#dexcard button{float:right;background:#2b2738;color:#f2f0ea;border:2px solid #0d0b14;font:inherit;padding:2px 10px;cursor:pointer}
+#msglog .kw{pointer-events:auto;cursor:pointer;text-decoration:underline dotted #7fd4f5 2px;text-underline-offset:2px}
+#homeboard .v192list{overflow:auto;touch-action:pan-y;min-height:0;flex:1 1 auto}
+#homeboard .v192row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:5px 7px;margin:3px 0;background:#241f33;border:2px solid transparent;cursor:pointer}
+#homeboard .v192row:hover{background:#2e2942}
+#homeboard .v192row.sel{border-color:#7fd4f5;background:#33304a}
+#homeboard .v192row img{image-rendering:pixelated;flex:none}
+#homeboard .v192row .nm{font-weight:700}
+#homeboard .v192row .nums{color:#c7c3d1;font-size:.88em}
+#homeboard .v192row .acts{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap}
+#homeboard .v192row .acts button{width:auto;margin:0;padding:4px 9px}
+#homeboard .v192desc{flex:none;border-top:2px solid #3e394f;margin-top:6px;padding-top:6px;max-height:42%;overflow:auto;touch-action:pan-y}
+#homeboard .v192desc .cmpH{color:#7fd4f5;font-weight:700;margin-top:4px}
+#homeboard .v192desc .cmp{display:flex;flex-wrap:wrap;gap:2px 14px}
+#homeboard .v192desc .cmp .lab{color:#9c97ab}
+#homeboard .v192desc .cmp .old{color:#9c97ab}
+#homeboard .v192desc .cmp .up{color:#7fd4f5;font-weight:800}
+#homeboard .v192desc .cmp .dn{color:#f0643f;font-weight:800}
+#homeboard .v192desc .cmp .same{color:#c7c3d1}
+#homeboard .v192desc .one{color:#ffd05a;font-weight:700}
+`;
+document.head.appendChild(v192Style);
+const v192ListEl = document.createElement('div'); v192ListEl.id = 'menulist'; document.body.appendChild(v192ListEl);
+const v192DescEl = document.createElement('div'); v192DescEl.id = 'menudesc'; document.body.appendChild(v192DescEl);
+const v192DexEl = document.createElement('div'); v192DexEl.id = 'dexcard'; document.body.appendChild(v192DexEl);
+
+// ---- 物の名前・数値1行・アイコン ----
+function v192ItemName(it) {
+  if (!it) return '';
+  if (it.hidden) return '？？？';
+  if (it.kind === 'gun') return v181GunName(it.gun);
+  if (it.kind === 'part') return exPartName(it.part) + ' ' + '★'.repeat(it.part.tier);
+  if (it.kind === 'heal') return '回復薬';
+  if (it.kind === 'food') return '食料';
+  if (it.kind === 'ammo') return `予備の弾 ×${it.n}`;
+  if (it.kind === 'sbullet') return `${sbName(it)} ×${it.n}`;
+  if (it.kind === 'coin') return `コイン ×${it.n || 1}`;
+  return it.kind;
+}
+function v192GunNums(g) {
+  const st = gunStats(g);
+  return `つよさ${gunPower(g)} 威力${st.dmg} 装弾${st.mag} 耐久${Math.ceil(g.dur ?? g.durMax ?? 0)}/${g.durMax ?? '-'}`;
+}
+function v192ItemNums(it) {
+  if (!it) return '';
+  if (it.hidden) { const t = itemTier(it); return t >= 2 ? `${RARITY[Math.min(4, t)].name}の色` : '探し中…'; }
+  if (it.kind === 'gun') {
+    const p = gunPower(it.gun), cur = gunPower(gun(G.player));
+    const cls = p > cur ? 'up' : p < cur ? 'dn' : '';
+    const mark = p > cur ? '▲' : p < cur ? '▼' : '';
+    return `<span class="${cls}">つよさ${p}${mark}</span> 威力${gunStats(it.gun).dmg}`;
+  }
+  if (it.kind === 'part') return `${EX_SLOT[it.part.slot].name}・${EX_PART[it.part.slot][it.part.kind].eff(it.part.tier).replace(/<[^>]+>/g, '')}`;
+  if (it.kind === 'heal') return '体力+7';
+  if (it.kind === 'food') return '満腹+35';
+  if (it.kind === 'ammo') return 'リロード用';
+  if (it.kind === 'sbullet') return sbCompat(gun(G.player), it) ? 'いまの銃に使える' : 'いまの銃には使えない';
+  return '';
+}
+function v192ItemIcon(it) {
+  if (!it || it.hidden) return exImg(icon('quest'), 2);
+  if (it.kind === 'gun') return exImg(gun2D(it.gun), 1);
+  if (it.kind === 'part') return exImg(partArt(it.part, 26, 22), 1);
+  const ic = { heal: 'heal', food: 'food', ammo: 'ammoBox', sbullet: 'bullet', coin: 'coin' }[it.kind] || 'quest';
+  return exImg(icon(ic), 2);
+}
+function v192GunOneLine(g) {
+  const st = gunStats(g);
+  if (g.trait && TRAITS[g.trait]) return `『${TRAITS[g.trait].name}』${TRAITS[g.trait].line}`;
+  if ((st.syn || []).length) return `相乗効果「${SYNERGIES[st.syn[0]].name}」：${SYNERGIES[st.syn[0]].line.split('：')[1] || ''}`;
+  return EX_BARREL[g.parts.barrel ? g.parts.barrel.kind : 'short'].how;
+}
+
+// ---- 比較「いまの銃 → この銃」：差分だけ色付け（上がる=シアン、下がる=赤） ----
+function v192CompareHTML(curG, newG, newLabel, short) {
+  const a = gunStats(curG), b = gunStats(newG);
+  const rows = [
+    ['つよさ', gunPower(curG), gunPower(newG), false],
+    ['威力', a.dmg, b.dmg, false],
+    ['弾速', a.spd, b.spd, false],
+    ['射程', a.rng, b.rng, false],
+    ['装弾', a.mag, b.mag, false],
+    ['リロード', a.rel, b.rel, true],
+    ['会心', a.crit + '%', b.crit + '%', false],
+    ['耐久', `${Math.ceil(curG.dur ?? curG.durMax ?? 0)}/${curG.durMax ?? '-'}`, `${Math.ceil(newG.dur ?? newG.durMax ?? 0)}/${newG.durMax ?? '-'}`, false],
+  ];
+  const cell = ([lab, va, vb, lowerBetter]) => {
+    const na = parseFloat(va), nb = parseFloat(vb);
+    if (va === vb || na === nb) return `<span><span class="lab">${lab}</span> <span class="same">${vb}</span></span>`;
+    const good = lowerBetter ? nb < na : nb > na;
+    const d = lab === '耐久' ? '' : ` ${good ? '▲' : '▼'}${nb - na > 0 ? '+' : ''}${nb - na}`;
+    return `<span><span class="lab">${lab}</span> <span class="old">${va} →</span> <span class="${good ? 'up' : 'dn'}">${vb}${d}</span></span>`;
+  };
+  let h = `<div class="cmpH">${short ? `いまの銃 → ${v19Esc(newLabel.replace(/（.*）/, ''))}` : `いまの銃（${v19Esc(v181GunName(curG))}）→ ${v19Esc(newLabel)}`}</div><div class="cmp">${rows.map(cell).join('')}</div>`;
+  const notes = [];
+  if (a.elem !== b.elem) notes.push(b.elem === 'none' ? '属性：無属性になる' : `属性：${EX_ELEM[b.elem].name}属性になる`);
+  if (a.pat !== b.pat) notes.push(`撃ち方：「${EX_PAT[b.pat]}」になる`);
+  if (!!a.pierce !== !!b.pierce) notes.push(b.pierce ? `貫通：敵を${b.pierce}体まで突き抜ける` : '貫通がなくなる');
+  if (!!a.knock !== !!b.knock) notes.push(b.knock ? 'ノックバックが付く' : 'ノックバックがなくなる');
+  if (!!a.thermal !== !!b.thermal) notes.push(b.thermal ? '熱源サイト：壁の向こうが見える' : '熱源がなくなる');
+  if (notes.length) h += `<div class="sub">${notes.join('／')}</div>`;
+  return h;
+}
+
+// ---- あさり／カスタム：左リスト＋下説明（グリッド操作はそのまま） ----
+function v192MenuSections() {
+  const secs = [];
+  if (G.phase === 'loot') {
+    secs.push({ title: '相手の持ち物', from: G.lootC, items: G.lootC ? G.lootC.items : [] });
+    secs.push({ title: 'リュック', from: G.inv, items: G.inv.items });
+  } else {
+    secs.push({ title: 'リュック', from: G.inv, items: G.inv.items });
+    secs.push({ title: '装備中の銃', from: null, items: G.player.guns.map((g, i) => ({ kind: 'gun', gun: g, equip: i })) });
+  }
+  return secs;
+}
+function v192SelectedItem() {
+  if (TOUCH) return selItem();
+  const it = hoverItem();
+  return it || null;
+}
+function v192MenuLayout() {
+  // キャンバス論理座標で置き場所を決め、CSS px へ換算する
+  const port = TOUCH && VH > VW;
+  let list = null, desc = null;
+  if (!TOUCH && G.phase === 'loot') {
+    if (VW >= 466) list = { x: 2, y: 2, w: 84, h: VH - 4 };
+    desc = { x: list ? 88 : 4, y: VH - 68, w: list ? Math.min(VW - 94, 262) : VW - 8, h: 52 };
+  } else if (!TOUCH && G.phase === 'custom') {
+    if (VW >= 460) list = { x: 2, y: 2, w: 84, h: VH - 4 };
+    const px0 = VW >= 460 ? VW - Math.min(VW - 98, 382) - 8 : ((VW - Math.min(VW - 12, 400)) / 2) | 0;
+    desc = { x: px0 + 66, y: ((VH - Math.min(VH - 14, 210)) / 2 | 0) + 146, w: VW - px0 - 74, h: 48 };
+  } else if (TOUCH && !port && G.phase === 'loot') {
+    if (VW >= 470) list = { x: 2, y: 2, w: 158, h: VH - 4 };
+    desc = { x: list ? 164 : 4, y: VH - 97, w: VW - (list ? 168 : 8), h: 62 };
+  } else if (TOUCH && !port && G.phase === 'custom') {
+    if (VW >= 470) list = { x: 2, y: 2, w: 128, h: VH - 4 };
+    desc = { x: list ? 132 : 4, y: VH - 83, w: VW - (list ? 136 : 8), h: 48 };
+  } else if (port && G.phase === 'loot') {
+    desc = { x: 4, y: (G.rInfo ? G.rInfo.y : VH - 132) - 14, w: VW - 8, h: 52 };
+  } else if (port && G.phase === 'custom') {
+    desc = { x: 4, y: 146, w: VW - 8, h: 54 }; // 旧・性能バーの場所（下部はボタン列）
+  }
+  const r = cv.getBoundingClientRect(), k = r.width / VW;
+  const css = a => a && ({ left: r.left + a.x * k, top: r.top + a.y * k, width: a.w * k, height: a.h * k });
+  return { list: css(list), desc: css(desc), port };
+}
+function v192Place(el, rect) {
+  if (!rect) { el.style.display = 'none'; return false; }
+  el.style.display = 'block';
+  el.style.left = rect.left + 'px'; el.style.top = rect.top + 'px';
+  el.style.width = rect.width + 'px'; el.style.height = rect.height + 'px';
+  return true;
+}
+function v192MenuFrame() {
+  const lay = v192MenuLayout();
+  const secs = v192MenuSections();
+  const sel = v192SelectedItem();
+  // リスト（中身か選択が変わったときだけ組み直す）
+  const sig = G.phase + '|' + secs.map(s => s.title + ':' + s.items.map(it => it.kind + (it.hidden ? '?' : '') + (it.n || '') + (it.gun ? gunPower(it.gun) + '/' + Math.ceil(it.gun.dur ?? 0) : '') + (it.part ? it.part.slot + it.part.kind + it.part.tier : '')).join(',')).join('|')
+    + '|' + (sel ? secs.flatMap(s => s.items).indexOf(sel) : -1) + '|' + G.player.gi;
+  const showList = lay.list || (lay.port && V192.drawer);
+  if (showList) {
+    if (sig !== V192.listKey) {
+      V192.listKey = sig;
+      const cur = gun(G.player);
+      let h = `<div class="hd">${G.phase === 'loot' ? 'あさり' : 'カスタム'}<small>いまの銃：${v19Esc(v181GunName(cur))}（${v192GunNums(cur)}）</small></div>`;
+      secs.forEach((s, si) => {
+        h += `<div class="sec">${s.title}</div>`;
+        if (!s.items.length) h += '<div class="empty">なし</div>';
+        s.items.forEach((it, ii) => {
+          const isSel = sel === it || (it.equip !== undefined && it.equip === G.player.gi && !sel);
+          h += `<div class="row${isSel ? ' sel' : ''}" data-sec="${si}" data-i="${ii}">${v192ItemIcon(it)}<span class="nm">${v19Esc(v192ItemName(it))}</span><span class="nums">${v192ItemNums(it)}</span></div>`;
+        });
+      });
+      h += `<div class="empty">${TOUCH ? 'タップで選ぶ／もう一度タップで移す・使う' : 'クリックで選ぶ／もう一度クリックで移す・使う。ドラッグもそのまま'}</div>`;
+      const st = v192ListEl.scrollTop;
+      v192ListEl.innerHTML = h;
+      v192ListEl.scrollTop = st;
+      const selRow = v192ListEl.querySelector('.row.sel');
+      if (selRow) selRow.scrollIntoView({ block: 'nearest' });
+    }
+    if (lay.list) v192Place(v192ListEl, lay.list);
+    else { // 縦持ちは引き出し（説明欄の「リスト」ボタンで開閉）
+      v192ListEl.style.display = 'block';
+      v192ListEl.style.left = '6px'; v192ListEl.style.top = '6px';
+      v192ListEl.style.width = Math.min(310, innerWidth - 12) + 'px';
+      v192ListEl.style.height = (innerHeight - 12) + 'px';
+    }
+  } else { v192ListEl.style.display = 'none'; V192.listKey = ''; }
+  // 説明（下）
+  const descHtml = v192DescHTML(sel, lay.port);
+  const dkey = descHtml;
+  if (dkey !== V192.descKey) { V192.descKey = dkey; v192DescEl.innerHTML = descHtml; v192DescEl.scrollTop = 0; }
+  v192DescEl.style.fontSize = TOUCH ? '12px' : '13px';
+  v192Place(v192DescEl, lay.desc);
+}
+function v192DescHTML(sel, port) {
+  const cur = gun(G.player);
+  const listBtn = port ? `<button class="listbtn" data-v192="drawer">${V192.drawer ? 'リストを閉じる' : 'リスト'}</button>` : '';
+  const sl = G.phase === 'custom' ? exHoverSlot() : null;
+  if (sl && !sel) {
+    const S0 = EX_SLOT[sl], p = cur.parts[sl];
+    const cand = G.inv.items.filter(i => i.kind === 'part' && i.part.slot === sl).length;
+    return `${listBtn}<div class="hd"><b>${S0.name}</b><span class="sub">${S0.role}</span></div>`
+      + `<div>${p ? `いま：<b>${exPartName(p)} ${'★'.repeat(p.tier)}</b>　<span class="one">${EX_PART[sl][p.kind].eff(p.tier).replace(/<[^>]+>/g, '')}</span>` : 'いまは空き'}${cand ? `　リュックに合うパーツが${cand}個` : ''}</div>`
+      + `<div class="ft">${S0.off}。${TOUCH ? '合うパーツを選んでスロットをタップ' : 'パーツをドラッグ／クリックで付ける'}</div>`;
+  }
+  if (!sel || sel.hidden) {
+    const guide = G.phase === 'loot'
+      ? '左のリストかグリッドで物を選ぶと、ここに説明と比較が出る。もう一度選ぶと移す。'
+      : '左のリストかリュックでパーツ・銃を選ぶと、ここに説明と比較が出る。もう一度選ぶと付ける・持つ。';
+    return `${listBtn}<div class="hd"><b>いまの銃：${v19Esc(v181GunName(cur))}</b><span class="sub">${v192GunNums(cur)}</span></div><div class="one">${v19Esc(v192GunOneLine(cur))}</div><div class="ft">${guide}</div>`;
+  }
+  const it = sel;
+  let h = `${listBtn}<div class="hd">${v192ItemIcon(it)}<b>${v19Esc(v192ItemName(it))}</b>`;
+  if (it.kind === 'gun') {
+    h += `<span class="sub">${exGunName(it.gun)}${gunStats(it.gun).elem !== 'none' ? '・' + EX_ELEM[gunStats(it.gun).elem].name + '属性' : ''}</span></div>`;
+    h += `<div class="one">${v19Esc(v192GunOneLine(it.gun))}</div>`;
+    if (it.gun !== cur) h += v192CompareHTML(cur, it.gun, `この銃（${v181GunName(it.gun)}）`, TOUCH);
+    if (G.tipDetail) {
+      const sp = exSpecials(gunStats(it.gun)).map(r => r[1]);
+      if (sp.length) h += `<div class="sub">${sp.join('／')}</div>`;
+      h += `<div class="sub">パーツ：${SLOTS.map(s => { const p = it.gun.parts[s]; return p ? exPartName(p) + '★'.repeat(p.tier) : EX_SLOT[s].name + 'なし'; }).join('・')}</div>`;
+    }
+    if (!TOUCH) h += `<div class="ft">${G.phase === 'loot' ? 'もう一度選ぶとリュックへ移す／ドラッグで装備スロットへ' : 'もう一度選ぶと持つ／ドラッグで装備スロットへ'}。右クリック／Xでばらす（戻せない）</div>`;
+    return h;
+  }
+  if (it.kind === 'part') {
+    const P = it.part, alt = JSON.parse(JSON.stringify(cur)); alt.parts[P.slot] = P;
+    const old = cur.parts[P.slot];
+    h += `<span class="sub">${EX_SLOT[P.slot].name}</span></div>`;
+    h += `<div class="one">${EX_PART[P.slot][P.kind].eff(P.tier).replace(/<[^>]+>/g, '')}</div>`;
+    h += v192CompareHTML(cur, alt, '付けた場合', TOUCH);
+    if (G.tipDetail) h += exDiffWords(exStats(cur), exStats(alt), cur.ammo);
+    h += `<div class="ft">${old ? `いまの${exPartName(old)}は外れてリュックへ。` : `${EX_SLOT[P.slot].name}は空いている。`}${TOUCH ? '' : G.phase === 'loot' ? 'まずリュックへ移して、カスタム画面で付ける（手番を使わない）' : 'もう一度選ぶ／スロットへドラッグで付ける（手番を使わない）'}</div>`;
+    return h;
+  }
+  const lines = {
+    heal: '体力を7回復し、燃焼・毒・凍結も消える。',
+    food: '満腹度が35回復する。満腹度は歩くと減り、0になると体力が削れていく。',
+    ammo: 'リュックに入れておくと、リロードのときここから銃へ込める。どの銃でも使える。',
+    sbullet: it.kind === 'sbullet' ? (it.shape ? SBULLET[it.shape].line : `込めると、次の${it.n}発が${EX_ELEM[it.elem].name}属性になって威力+2`) + `。使える銃：${sbGuns(it)}${sbCompat(cur, it) ? '' : `（いまの銃には使えない）`}。持ち数は合計12発まで。` : '',
+    coin: '帰還すると所持金になる。',
+  };
+  h += `</div><div class="one">${lines[it.kind] || ''}</div>`;
+  if (!TOUCH) h += `<div class="ft">${G.phase === 'loot' ? 'もう一度選ぶと移す' : 'もう一度選ぶと使う'}（手番を使わない）</div>`;
+  return h;
+}
+// リストの行を選ぶ：枠／選択を追随させ、もう一度で移す・使う（グリッドのタップと同じ）
+v192ListEl.addEventListener('click', e => {
+  const row = e.target.closest('.row'); if (!row) return;
+  const secs = v192MenuSections();
+  const sec = secs[+row.dataset.sec], it = sec && sec.items[+row.dataset.i];
+  if (!it || it.hidden) return;
+  const now = performance.now();
+  const again = V192.lastRow === it && now - V192.lastRowT < 450;
+  V192.lastRow = it; V192.lastRowT = now;
+  if (it.equip !== undefined) { // 装備中の銃：選ぶと持ち替える
+    if (G.player.gi !== it.equip) swapGun();
+    return;
+  }
+  if (again) {
+    V192.lastRow = null;
+    if (TOUCH) { const from = sec.from; G.sel = null; G.gridTip = false; G.tipDetail = false; quickAct(it, from); }
+    else if (G.phase === 'loot') transfer(it, sec.from, sec.from === G.inv ? G.lootC : G.inv);
+    else useItem(it);
+    return;
+  }
+  if (TOUCH) {
+    G.sel = { item: it, from: sec.from }; G.selSlot = null;
+    if (it.kind === 'gun' || it.kind === 'part') { G.gridTip = true; G.tipDetail = true; G.gridTipUntil = NOW + 9000; }
+    if (VH > VW) V192.drawer = false; // 縦持ちは選んだら引き出しを閉じて説明を見せる
+  } else {
+    G.kbCursor = { tag: sec.from === G.inv ? 'inv' : 'loot', x: it.x, y: it.y };
+    mouse.x = -1; mouse.y = -1; // カーソルの物が説明に出るように
+  }
+  if (window.SFX) SFX.play('pickup');
+});
+v192DescEl.addEventListener('click', e => {
+  if (e.target.closest('[data-v192="drawer"]')) { V192.drawer = !V192.drawer; V192.listKey = ''; }
+});
+
+// ---- フレーム：メニューでは説明札の代わりに下部説明欄を出す ----
+const v192ExFrame0 = exFrame;
+exFrame = function () {
+  if (G.phase === 'loot' || G.phase === 'custom') {
+    for (const id of ['tip', 'hint']) { const el = document.getElementById(id); if (el && el.style.display !== 'none') el.style.display = 'none'; }
+    EX.html = ''; EX.hhtml = ''; EX.pos = ''; EX.hpos = '';
+    v192MenuFrame();
+    if (window.bossFrame) bossFrame();
+    return;
+  }
+  if (v192ListEl.style.display !== 'none') v192ListEl.style.display = 'none';
+  if (v192DescEl.style.display !== 'none') v192DescEl.style.display = 'none';
+  V192.listKey = ''; V192.descKey = ''; V192.drawer = false;
+  v192ExFrame0();
+};
+// 性能バーと小さい性能札は、下部説明欄の比較に一本化する
+drawStatBars = function () { };
+drawItemInfo = function () { };
+drawItemInfoC = function () { };
+
+// ---- 町：保管庫・ショップ・鍛冶屋・図鑑をリスト＋下説明に ----
+function v192TownBaseGun(h) {
+  const load = h.loadout.map(uid => h.guns.find(g => g.uid === uid)).filter(Boolean);
+  return load[0] || h.guns[0] || null;
+}
+function v192TownRows(kind, h) {
+  // {icon, name, nums, acts(ボタンHTML), descHTML}
+  const base = v192TownBaseGun(h);
+  if (kind === 'smith') return h.guns.map((g, i) => {
+    v181EnsureGun(g);
+    const inLoad = h.loadout.includes(g.uid), cost = v181RepairCost(g);
+    return {
+      icon: exImg(gun2D(g), 1), name: v181GunName(g),
+      nums: `${V181_SOURCE_NAME[g.source] || ''} Lv${v181GunLevel(g)} ${v192GunNums(g)}${inLoad ? ' 持っていく' : ''}`,
+      acts: `<button data-town="loadout" data-i="${i}" class="${inLoad ? 'sel' : ''}">${inLoad ? '持っていく（装備）' : '持っていく'}</button>`
+        + `<button data-town="repair" data-i="${i}" ${cost <= 0 || h.coins < cost ? 'disabled' : ''}>修理する ${cost}コイン</button>`
+        + `<button data-town="sellgun" data-i="${i}" ${h.guns.length <= 1 ? 'disabled' : ''}>売る ${v181SellPrice(g)}コイン</button>`,
+      desc: `<div class="one">${v19Esc(v192GunOneLine(g))}</div>`
+        + (base && base !== g ? v192CompareHTML(base, g, `この銃（${v181GunName(g)}）`) : `<div>持っていく銃。耐久は撃つと減り、0で威力低下＋ジャム。修理はここだけ。</div>`)
+        + `<div class="sub">修理代 ${cost}コイン／売却 ${v181SellPrice(g)}コイン。持っていく銃は最大2丁。</div>`,
+    };
+  });
+  if (kind === 'shop') {
+    const items = V18_SHOP.map((s, i) => ({
+      icon: exImg(icon({ heal: 'heal', food: 'food', ammo: 'ammoBox', sbullet: 'bullet' }[s.kind] || 'quest'), 2),
+      name: s.name, nums: `${s.price}コイン`,
+      acts: `<button data-town="shop" data-i="${i}" ${h.coins < s.price ? 'disabled' : ''}>買う ${s.price}コイン</button>`,
+      desc: `<div class="one">${{ heal: '体力を7回復し、燃焼・毒・凍結も消える。', food: '満腹度が35回復する。', ammo: 'リロード用の予備弾10発。どの銃でも使える。', sbullet: '込めると属性・形の弾になる特殊弾。使える銃が決まっている物もある。' }[s.kind] || ''}</div><div class="sub">買った物はお宝保管庫に入り、出発時に持っていく。</div>`,
+    }));
+    const guns = v181ShopGuns().map((s, i) => ({
+      icon: exImg(gun2D(s.gun), 1), name: v181GunName(s.gun),
+      nums: `ショップ限定・白 ${v192GunNums(s.gun)} ${s.price}コイン`,
+      acts: `<button data-town="shopgun" data-i="${i}" ${h.coins < s.price ? 'disabled' : ''}>買う ${s.price}コイン</button>`,
+      desc: `<div class="one">${v19Esc(v192GunOneLine(s.gun))}</div>`
+        + (base ? v192CompareHTML(base, s.gun, `この銃（${v181GunName(s.gun)}）`) : '')
+        + `<div class="sub">白武器は修理代が安い。買うと持っていく銃に空きがあれば自動で入る。</div>`,
+    }));
+    return [...items, ...guns];
+  }
+  if (kind === 'storage') return h.storage.map((s, i) => ({
+    icon: exImg(icon({ heal: 'heal', food: 'food', ammo: 'ammoBox', sbullet: 'bullet' }[s.kind] || 'quest'), 2),
+    name: v18ItemName(s), nums: s.take ? '持っていく' : '置いていく',
+    acts: `<button data-town="storage" data-i="${i}" class="${s.take ? 'sel' : ''}">${s.take ? '持っていく' : '置いていく'}</button>`,
+    desc: `<div class="one">${{ heal: '体力を7回復し、燃焼・毒・凍結も消える。', food: '満腹度が35回復する。', ammo: 'リロード用の予備弾。どの銃でも使える。', sbullet: '込めると属性・形の弾になる特殊弾。' }[s.kind] || ''}</div><div class="sub">押すと持っていく／置いていくを切り替える。出発時に持っていく物だけリュックへ入る。</div>`,
+  }));
+  if (kind === 'dex') {
+    const guns = V181_WEAPONS.map(w => {
+      const got = h.dex[w.id] || 0;
+      return {
+        icon: exImg(icon(got ? 'gunI' : 'quest'), 2),
+        name: got ? w.name : '？？？',
+        nums: `${V181_SOURCE_NAME[w.source]}${got ? ` 入手${got}回` : ' まだ出会っていない'}`,
+        acts: '',
+        desc: got
+          ? `<div class="one">${v19Esc(w.line)}</div><div class="sub">${V181_SOURCE_NAME[w.source]}／入手${got}回。おもろい武器が欲しいなら、その階層に繰り返し潜って手に入れる。</div>`
+          : `<div class="one">まだ出会っていない</div><div class="sub">入手経路：${V181_SOURCE_NAME[w.source]}。敵ドロップは極稀、基本は箱だが格段に低い確率。</div>`,
+      };
+    });
+    const enemies = Object.keys(SPECIES_NAME).map(t => {
+      const k = ENEMY[t], role = ROLE_OF[t] ? ROLES[ROLE_OF[t]] : null;
+      return {
+        icon: exImg(miniPortrait(t), 2), name: SPECIES_NAME[t],
+        nums: `弱点${EX_ELEM[k.weak].name} 耐性${EX_ELEM[k.resist].name}${role ? ' ' + role.name : ''}`,
+        acts: '',
+        desc: v192EnemyDexHTML(t),
+      };
+    });
+    return [...guns, ...enemies];
+  }
+  return [];
+}
+function v192EnemyDexHTML(t) {
+  const k = ENEMY[t], role = ROLE_OF[t] ? ROLES[ROLE_OF[t]] : null;
+  return `<div class="one">${SPECIES_NAME[t]}${role ? `（${role.name}）` : ''}</div>`
+    + `<div>${exIc(elIc(k.weak))} <b>${EX_ELEM[k.weak].name}</b>が弱点（1.8倍）／${exIc(elIc(k.resist))} ${EX_ELEM[k.resist].name}は効きにくい（0.4倍）</div>`
+    + (role ? `<div class="sub">${role.line}</div>` : '<div class="sub">特別な役割はない。撃ってくる前に射線から外れよう。</div>')
+    + `<div class="sub">体力の目安 ${k.hp}（階が深いほど増える）。倒すとあさって、まれに銃を落とす。</div>`;
+}
+const V192_TOWN_HEAD = {
+  smith: ['ぷるぷる鍛冶屋', '「耐久が減ったら、ここで直す。持っていく銃は最大2丁だ」'],
+  shop: ['にこにこ商店', '買った物はお宝保管庫に入り、出発時に持っていく'],
+  storage: ['お宝保管庫', '押すと持っていく／置いていくを切り替える'],
+  dex: ['武器図鑑・敵図鑑', '入手経路ごとに限定の銃がある。ログの敵名・銃名を押しても開ける'],
+};
+const v192TownRender0 = townRenderPanel;
+townRenderPanel = function () {
+  const kind = G.townPanel && G.townPanel.kind;
+  if (!V192_TOWN_HEAD[kind]) { const el0 = document.getElementById('homeboard'); if (el0) el0.style.maxHeight = ''; v192TownRender0(); return; }
+  const el = document.getElementById('homeboard'); if (!el) return;
+  const h = v181HomeExtra();
+  if (!h.offers) v18MakeOffers();
+  const rows = v192TownRows(kind, h);
+  let sel = V192.townSel[kind] || 0;
+  if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
+  V192.townSel[kind] = sel;
+  const [title, sub] = V192_TOWN_HEAD[kind];
+  const got = Object.keys(h.dex).length;
+  const head = townPanelHead(kind === 'dex' ? `武器図鑑 ${got}/${V181_WEAPONS.length}種・敵図鑑` : title, sub);
+  const list = rows.length ? rows.map((r, i) =>
+    `<div class="v192row${i === sel ? ' sel' : ''}" data-v192town="${i}">${r.icon}<span class="nm">${v19Esc(r.name)}</span><span class="nums">${v19Esc(r.nums)}</span><span class="acts">${r.acts}</span></div>`).join('')
+    : `<div class="sub">${kind === 'storage' ? 'お宝保管庫は空。にこにこ商店で買うか、帰還で持ち帰ると入る' : 'まだ何もない'}</div>`;
+  const extra = kind === 'shop' ? `<button data-town="shoprefresh" ${h.coins < 10 ? 'disabled' : ''}>品揃えを入れ替える（10コイン）</button>` : '';
+  const load = h.loadout.map(uid => h.guns.find(g => g.uid === uid)).filter(Boolean).map(g => v181GunName(g)).join('、') || 'なし';
+  const foot = kind === 'storage' ? `<div class="sub">持っていく銃：${v19Esc(load)}（ぷるぷる鍛冶屋で変更）</div>` : '';
+  el.innerHTML = head
+    + `<div class="v192list">${list}</div>`
+    + `<div class="v192desc">${rows[sel] ? `<b>${v19Esc(rows[sel].name)}</b>${rows[sel].desc}` : ''}${foot}</div>`
+    + extra + townCloseBtn();
+  el.classList.add('townpanel');
+  el.style.display = 'flex'; el.style.flexDirection = 'column'; el.style.maxHeight = 'min(74vh,640px)';
+  el.scrollTop = 0;
+};
+// 行を選ぶと下の説明が追随する（ボタンは従来どおりその場で効く）
+document.getElementById('homeboard')?.addEventListener('click', e => {
+  const row = e.target.closest('[data-v192town]');
+  if (!row || e.target.closest('[data-town]')) return;
+  const kind = G.townPanel && G.townPanel.kind;
+  if (!V192_TOWN_HEAD[kind]) return;
+  V192.townSel[kind] = +row.dataset.v192town;
+  const listEl = document.querySelector('#homeboard .v192list');
+  const st = listEl ? listEl.scrollTop : 0;
+  townRenderPanel();
+  const listEl2 = document.querySelector('#homeboard .v192list');
+  if (listEl2) listEl2.scrollTop = st;
+});
+
+// ---- ログのキーワードから図鑑へ（手帳式） ----
+const V192_KW = (() => {
+  const L = [];
+  for (const t of Object.keys(SPECIES_NAME)) L.push({ word: SPECIES_NAME[t], kind: 'enemy', id: t });
+  for (const w of V181_WEAPONS) L.push({ word: w.name, kind: 'gun', id: w.id });
+  return L.sort((a, b) => b.word.length - a.word.length);
+})();
+function v192LogHTML(txt) {
+  let html = v19Esc(txt);
+  for (const kw of V192_KW) {
+    const w = v19Esc(kw.word);
+    if (html.includes(w)) {
+      html = html.replace(w, `<span class="kw" data-dex="${kw.kind}:${kw.id}">${w}</span>`);
+      break; // 1行に1つだけ（押し間違いを防ぐ）
+    }
+  }
+  return html;
+}
+const v192DrawLog0 = v19DrawLog;
+let v192LogKey = '';
+v19DrawLog = function (T) {
+  v192DrawLog0(T);
+  const el = document.getElementById('msglog');
+  if (!el || el.style.display === 'none') return;
+  const key = el.innerHTML;
+  if (key === v192LogKey) return;
+  // v19 が組み立てた2行のうち、本文だけキーワード化する
+  const lines = G.log.slice(-2);
+  const idle = !G.queue.length && !cur && G.phase === 'play' && !G.inHome;
+  el.innerHTML = lines.map((l, i) => {
+    const newest = i === lines.length - 1;
+    const mark = newest && idle ? '<span class="cur">▶</span>' : '<span class="cur"></span>';
+    return `<div class="${newest ? 'new' : 'old'}" style="color:${PALHEX[l.col] || PALHEX[8]}">${mark}${v192LogHTML(l.txt)}</div>`;
+  }).join('') || '<div class="old"><span class="cur"></span></div>';
+  v192LogKey = el.innerHTML;
+};
+function v192OpenDex(kind, id) {
+  let h = '<button data-v192="dexclose">閉じる</button>';
+  if (kind === 'enemy') {
+    h += `<div class="hd">${exImg(miniPortrait(id), 3)}<div><b>${SPECIES_NAME[id]}</b><div class="sub">敵図鑑</div></div></div>` + v192EnemyDexHTML(id);
+  } else {
+    const w = V181_WEAPON_BY_ID[id]; if (!w) return;
+    const got = (v181HomeExtra().dex[id] || 0);
+    h += `<div class="hd">${exImg(icon('gunI'), 3)}<div><b>${got ? v19Esc(w.name) : '？？？'}</b><div class="sub">銃図鑑／${V181_SOURCE_NAME[w.source]}</div></div></div>`
+      + (got ? `<div class="one" style="color:#ffd05a;font-weight:700">${v19Esc(w.line)}</div><div class="sub">入手${got}回。おもろい武器が欲しいなら、その階層に繰り返し潜って手に入れる。</div>`
+             : `<div>まだ出会っていない。入手経路は${V181_SOURCE_NAME[w.source]}。</div>`);
+  }
+  v192DexEl.innerHTML = h;
+  v192DexEl.style.display = 'block';
+  if (window.SFX) SFX.play('pickup');
+}
+document.getElementById('msglog')?.addEventListener('click', e => {
+  const kw = e.target.closest('[data-dex]'); if (!kw) return;
+  const [kind, id] = kw.dataset.dex.split(':');
+  v192OpenDex(kind, id);
+});
+v192DexEl.addEventListener('click', e => {
+  if (e.target.closest('[data-v192="dexclose"]')) v192DexEl.style.display = 'none';
+});
+
+// ---- 銃は体より小さく、横に持つ ----
+drawHandGun = function (e, g, X, Y, sc = 1) {
+  const [dx, dy] = DIRS[e.disp.dir];
+  const rx = -dy, ry = dx; // 右手側
+  const hx = X + (dx * 2 + rx * 8) * sc, hy = Y - 3 * sc + (dy * 2 + ry * 3.5) * sc;
+  const w = V192.handGun.w * sc, h = V192.handGun.h * sc;
+  ctx.save();
+  ctx.translate(Math.round(hx), Math.round(hy));
+  ctx.rotate(Math.atan2(dy, dx));
+  if (dx < 0) ctx.scale(1, -1); // 左向きでも銃が逆さまにならない
+  ctx.drawImage(gun2D(g), -7 * sc, -5 * sc, w, h);
+  ctx.restore();
+};
+
+// ---- ダメージ数字：小さく、被弾者ごとに色分け（自分=赤、敵=白、弱点=黄） ----
+const v192ApplyHit0 = applyHit;
+applyHit = function (h) {
+  const o = entById(h.id);
+  V192.pendingHit = o ? { player: o === G.player, ally: o.team === 'p', weak: !!h.weak, crit: !!h.crit } : null;
+  const r = v192ApplyHit0(h);
+  V192.pendingHit = null;
+  return r;
+};
+const v192NumPop0 = numPop;
+const v192RawNumPop = typeof v18NumPop0 !== 'undefined' ? v18NumPop0 : numPop; // v0.18 の「大きく長く」を通さない
+numPop = function (x, y, txt, col, big) {
+  const p = V192.pendingHit;
+  if (p && /^\d+$/.test(String(txt))) {
+    const n = FX.nums.length;
+    const side = p.player ? -1 : 1; // 自分は左、敵は右にずらして体と重ねない
+    v192RawNumPop(x + side * (11 + (n % 2) * 3), y + 7 - (n % 3) * 5, txt,
+      p.player ? 17 : p.ally ? 25 : (p.weak || p.crit) ? 20 : 8, false);
+    const last = FX.nums[FX.nums.length - 1];
+    if (last) last.life = 800;
+    return;
+  }
+  v192NumPop0(x, y, txt, col, big);
+};
+
+// ---- ヘルプ追記（2ページ目） ----
+const v192ExGuide0 = exGuide;
+exGuide = function () {
+  const h = v192ExGuide0();
+  const sec = `<section><h3>持ち物と図鑑（v0.19.2）</h3>${exList([
+    [exIc('pack'), 'あさり・カスタム・保管庫・ショップ・鍛冶屋は、左にリスト（アイコン＋名前＋数値）、下に説明文。リストで選ぶとグリッドの枠も追随し、もう一度選ぶと移す・使う。ドラッグ＆ドロップもそのまま'],
+    [exIc('sparkle', 20), '銃・パーツの比較は「いまの銃 → この銃」で、つよさ・威力・装弾・耐久などの差分だけ色が付く。上がる=シアン、下がる=赤'],
+    [exIc('gunI'), '銃は体より小さく横に持つ。ダメージ数字は小さく、自分=赤・敵=白・弱点=黄で、体の横に出る'],
+    [exIc('magnify'), 'ログの敵名・銃名（点線の下線）を押すと、敵図鑑・銃図鑑の手帳カードが開く。里の武器図鑑でも敵図鑑が見られる'],
+  ])}</section>`;
+  return h.replace(/<\/div>$/, sec + '</div>');
 };
 
 // ---- src/70_input.js ----
