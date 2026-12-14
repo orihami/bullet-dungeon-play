@@ -3,10 +3,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0d0b14">
 <style>
-html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#17121f;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #lineup{display:none}#lineup span{position:fixed;z-index:4;color:#f2f0ea;font:bold 13px/1.2 sans-serif;text-shadow:0 1px 0 #0d0b14,1px 0 0 #0d0b14,-1px 0 0 #0d0b14,0 -1px 0 #0d0b14;pointer-events:none;white-space:nowrap}
 #game{display:block;touch-action:none;image-rendering:pixelated;image-rendering:crisp-edges;cursor:crosshair;outline:none}
-#dev{position:fixed;right:0;top:0;width:300px;max-height:100%;overflow:auto;background:#1b1826;color:#c7c3d1;border-left:2px solid #0d0b14;
+#dev{position:fixed;right:0;top:0;width:300px;max-height:100%;overflow:auto;background:#2e2739;color:#c7c3d1;border-left:2px solid #0d0b14;
  font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;padding:8px 10px;box-sizing:border-box;display:none;touch-action:pan-y;-webkit-user-select:text;user-select:text;max-width:100vw}
 #dev .x{position:absolute;right:6px;top:4px;font-size:16px;padding:2px 10px}
 #dev.on{display:block}
@@ -16,11 +16,11 @@ html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden;overscroll-beh
 #dev input[type=range]{width:90px;accent-color:#3f9be0}
 #dev b{color:#ffd05a;font-weight:normal;text-align:right}
 #dev .row{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
-#dev button{background:#2b2738;color:#f2f0ea;border:1px solid #0d0b14;border-top-color:#3e394f;padding:3px 6px;font:inherit;cursor:pointer}
+#dev button{background:#3d3450;color:#f2f0ea;border:1px solid #0d0b14;border-top-color:#3e394f;padding:3px 6px;font:inherit;cursor:pointer}
 #dev button:hover{background:#3e394f}
 #dev .small{color:#777189}
-.ex{position:fixed;z-index:5;max-height:62vh;left:0;top:0;pointer-events:none;display:none;background:#1b1826;color:#f2f0ea;border:2px solid #0d0b14;box-shadow:inset 0 2px 0 #3e394f;
- font:13px/1.4 system-ui,"Noto Sans CJK JP","Hiragino Sans","Yu Gothic UI",sans-serif;padding:6px 8px;box-sizing:border-box;max-width:min(300px,calc(100vw - 12px));overflow:hidden}
+.ex{position:fixed;z-index:5;max-height:62vh;left:0;top:0;pointer-events:none;display:none;background:#2e2739;color:#f2f0ea;border:2px solid #a87447;box-shadow:inset 0 2px 0 #574b6b;
+ font:15px/1.5 system-ui,"Noto Sans CJK JP","Hiragino Sans","Yu Gothic UI",sans-serif;padding:6px 8px;box-sizing:border-box;max-width:min(300px,calc(100vw - 12px));overflow:hidden}
 .ex img{image-rendering:pixelated;vertical-align:middle}
 .ex .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #3e394f;padding-bottom:4px;margin-bottom:4px}
 .ex .hd>div{flex:1 1 140px;min-width:min(140px,100%)}.ex .hd img{max-width:64px;height:auto}.ex .stats{display:flex;flex-wrap:wrap;gap:1px 10px;font-size:.95em}.ex .stats b{color:#ffd05a}
@@ -42,54 +42,54 @@ html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden;overscroll-beh
 #guide .cols{column-width:330px;column-gap:20px}#guide section{break-inside:avoid;margin-bottom:9px}
 #guide h3{margin:0 0 3px;font-size:.95em;color:#7fd4f5;border-bottom:1px solid #3e394f}
 #guide .bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:6px}
-#guide button{background:#2b2738;color:#f2f0ea;border:2px solid #0d0b14;border-top-color:#3e394f;font:inherit;padding:4px 10px;cursor:pointer}
-#evo{position:fixed;z-index:6;left:50%;top:18%;transform:translateX(-50%);display:none;background:#1b1826;color:#f2f0ea;border:2px solid #ffd05a;box-shadow:inset 0 2px 0 #3e394f;font:13px/1.4 system-ui,"Noto Sans CJK JP",sans-serif;padding:10px 12px;box-sizing:border-box;width:min(420px,calc(100vw - 16px))}
+#guide button{background:#3d3450;color:#f2f0ea;border:2px solid #a87447;border-top-color:#3e394f;font:inherit;padding:4px 10px;cursor:pointer}
+#evo{position:fixed;z-index:6;left:50%;top:18%;transform:translateX(-50%);display:none;background:#2e2739;color:#f2f0ea;border:2px solid #ffd05a;box-shadow:inset 0 2px 0 #574b6b;font:15px/1.5 system-ui,"Noto Sans CJK JP",sans-serif;padding:10px 12px;box-sizing:border-box;width:min(420px,calc(100vw - 16px))}
 #evo .hd{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #3e394f;padding-bottom:5px;margin-bottom:7px}
 #evo .sub{color:#9c97ab;font-size:.88em}
-#evo button{display:block;width:100%;text-align:left;background:#2b2738;color:#f2f0ea;border:2px solid #0d0b14;border-top-color:#3e394f;font:inherit;padding:8px 10px;margin:6px 0;cursor:pointer}
+#evo button{display:block;width:100%;text-align:left;background:#3d3450;color:#f2f0ea;border:2px solid #a87447;border-top-color:#3e394f;font:inherit;padding:8px 10px;margin:6px 0;cursor:pointer}
 #evo button span{display:block;color:#c7c3d1;font-size:.9em}
 #bossbar{position:fixed;z-index:4;left:50%;top:8px;transform:translateX(-50%);width:min(520px,86vw);display:none;pointer-events:none;text-align:center;font:700 14px/1.3 system-ui,"Noto Sans CJK JP",sans-serif;color:#fff;text-shadow:0 2px 0 #0d0b14,2px 0 0 #0d0b14,-2px 0 0 #0d0b14,0 -2px 0 #0d0b14}
-#bosshp{height:10px;background:#0d0b14;border:2px solid #f2f0ea;margin-top:2px}#bosshp i{display:block;height:100%;background:#f0643f;width:100%}
-#bossbanner{position:fixed;z-index:7;left:0;right:0;top:26%;display:none;pointer-events:none;text-align:center;padding:14px 10px;background:rgba(13,11,20,.82);border-top:3px solid #f0643f;border-bottom:3px solid #f0643f;color:#fff;font:700 clamp(20px,5vw,40px)/1.25 system-ui,"Noto Sans CJK JP",sans-serif;text-shadow:0 3px 0 #0d0b14}
+#bosshp{height:10px;background:#17121f;border:2px solid #f2f0ea;margin-top:2px}#bosshp i{display:block;height:100%;background:#f0643f;width:100%}
+#bossbanner{position:fixed;z-index:7;left:0;right:0;top:26%;display:none;pointer-events:none;text-align:center;padding:14px 10px;background:rgba(46,32,40,.88);border-top:3px solid #f0643f;border-bottom:3px solid #f0643f;color:#fff;font:700 clamp(20px,5vw,40px)/1.25 system-ui,"Noto Sans CJK JP",sans-serif;text-shadow:0 3px 0 #0d0b14}
 .ex .pw{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:1.05em;margin:1px 0 3px}
-.pwg{display:inline-block;min-width:1.5em;text-align:center;font-weight:800;color:#0d0b14;background:#ffd05a;padding:0 4px;border:2px solid #0d0b14}
-#getbanner{position:fixed;z-index:6;left:50%;bottom:12%;transform:translate(-50%,16px);opacity:0;pointer-events:none;text-align:center;padding:8px 18px;background:rgba(27,24,38,.94);border:3px solid #f2f0ea;color:#f2f0ea;font:700 clamp(14px,2.6vw,19px)/1.35 system-ui,"Noto Sans CJK JP",sans-serif;transition:opacity .18s,transform .18s;max-width:min(560px,92vw)}
+.pwg{display:inline-block;min-width:1.5em;text-align:center;font-weight:800;color:#0d0b14;background:#ffd05a;padding:0 4px;border:2px solid #a87447}
+#getbanner{position:fixed;z-index:6;left:50%;bottom:12%;transform:translate(-50%,16px);opacity:0;pointer-events:none;text-align:center;padding:8px 18px;background:rgba(46,39,57,.95);border:3px solid #d3a46a;color:#f2f0ea;font:700 clamp(14px,2.6vw,19px)/1.35 system-ui,"Noto Sans CJK JP",sans-serif;transition:opacity .18s,transform .18s;max-width:min(560px,92vw)}
 #getbanner.show{opacity:1;transform:translate(-50%,0)}
 #getbanner.big{font-size:clamp(17px,3.4vw,25px);padding:12px 24px}
 #getbanner small{display:block;font-size:.72em;color:#c7c3d1;font-weight:400}
 #getbanner .g{color:#a6e06a}#getbanner .r{color:#f0643f}#getbanner .d{color:#9c97ab}
-#hurtbanner{position:fixed;z-index:6;left:10px;bottom:118px;display:none;pointer-events:none;padding:5px 10px;background:rgba(27,24,38,.94);border:2px solid #f0643f;color:#f2f0ea;font:700 14px/1.35 system-ui,"Noto Sans CJK JP",sans-serif;max-width:min(340px,86vw)}
+#hurtbanner{position:fixed;z-index:6;left:10px;bottom:118px;display:none;pointer-events:none;padding:5px 10px;background:rgba(46,39,57,.95);border:2px solid #f0643f;color:#f2f0ea;font:700 15px/1.4 system-ui,"Noto Sans CJK JP",sans-serif;max-width:min(340px,86vw)}
 #hurtbanner small{display:block;font-size:.78em;color:#c7c3d1;font-weight:400}
 #hurtbanner b{color:#f0643f}
 @media (pointer:coarse){#hurtbanner{bottom:auto;top:118px}}
 #bossbanner small{display:block;font-size:clamp(13px,2.6vw,18px);color:#ffd05a;margin-top:4px}
-#stagebanner{position:fixed;z-index:7;left:50%;top:12%;transform:translate(-50%,-8px);opacity:0;pointer-events:none;text-align:center;padding:8px 18px;background:rgba(27,24,38,.94);border:3px solid #ffd05a;color:#f2f0ea;font:700 clamp(16px,3.4vw,26px)/1.3 system-ui,"Noto Sans CJK JP",sans-serif;transition:opacity .16s,transform .16s;max-width:min(620px,92vw);box-shadow:0 4px 0 rgba(13,11,20,.65)}
+#stagebanner{position:fixed;z-index:7;left:50%;top:12%;transform:translate(-50%,-8px);opacity:0;pointer-events:none;text-align:center;padding:8px 18px;background:rgba(46,39,57,.95);border:3px solid #d3a46a;color:#f2f0ea;font:700 clamp(16px,3.4vw,26px)/1.3 system-ui,"Noto Sans CJK JP",sans-serif;transition:opacity .16s,transform .16s;max-width:min(620px,92vw);box-shadow:0 4px 0 rgba(13,11,20,.65)}
 #stagebanner.show{opacity:1;transform:translate(-50%,0)}
 #stagebanner small{display:block;font-size:.62em;color:#c7c3d1;font-weight:400;margin-top:2px}
-#restchoice,#records{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);display:none;background:#1b1826;color:#f2f0ea;border:3px solid #ffd05a;box-shadow:inset 0 2px 0 #3e394f,0 6px 0 rgba(13,11,20,.65);font:14px/1.45 system-ui,"Noto Sans CJK JP",sans-serif;padding:12px 14px;box-sizing:border-box;width:min(520px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;touch-action:pan-y}
+#restchoice,#records{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);display:none;background:#2e2739;color:#f2f0ea;border:3px solid #d3a46a;box-shadow:inset 0 2px 0 #574b6b,0 6px 0 rgba(13,11,20,.65);font:15px/1.5 system-ui,"Noto Sans CJK JP",sans-serif;padding:12px 14px;box-sizing:border-box;width:min(520px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;touch-action:pan-y}
 #restchoice .hd,#records .hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border-bottom:1px solid #3e394f;padding-bottom:7px;margin-bottom:8px}
 #restchoice .hd b,#records .hd b{font-size:1.25em}
 #restchoice .sub,#records .sub{color:#9c97ab;font-size:.9em}
-#restchoice button,#records button{display:block;width:100%;text-align:left;background:#2b2738;color:#f2f0ea;border:2px solid #0d0b14;border-top-color:#3e394f;font:inherit;padding:9px 11px;margin:7px 0;cursor:pointer}
+#restchoice button,#records button{display:block;width:100%;text-align:left;background:#3d3450;color:#f2f0ea;border:2px solid #a87447;border-top-color:#3e394f;font:inherit;padding:9px 11px;margin:7px 0;cursor:pointer}
 #restchoice button:hover,#restchoice button:focus,#records button:hover,#records button:focus{background:#3e394f;outline:2px solid #ffd05a}
 #restchoice button span{display:block;color:#c7c3d1;font-size:.92em}
 #records .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
-#records .stat{background:#2b2738;border:2px solid #0d0b14;padding:7px 9px}
+#records .stat{background:#3d3450;border:2px solid #a87447;padding:7px 9px}
 #records .stat small{display:block;color:#9c97ab}
 #records .stat b{font-size:1.35em;color:#ffd05a}
 #records .dex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-#records .dex div{background:#241f33;border-left:4px solid #575168;padding:6px 8px}
+#records .dex div{background:#362e47;border-left:4px solid #575168;padding:6px 8px}
 #records .dex div.got{border-left-color:#ffd05a}
 #records .dex small{display:block;color:#9c97ab}
 #homeboard .depart{position:sticky;bottom:-12px;z-index:2}
 @media (max-height:520px){#homeboard{font-size:12px;padding:8px 10px}#homeboard button{padding:5px 8px;margin:4px 0}#homeboard .res{grid-template-columns:repeat(3,minmax(0,1fr))}#homeboard h3{margin:6px 0 2px}}
 @media (max-width:560px){#records .grid,#records .dex{grid-template-columns:1fr 1fr}#restchoice,#records{font-size:13px;padding:10px}}
 
-#homeboard{position:fixed;z-index:9;left:50%;bottom:8px;transform:translateX(-50%);display:none;background:#1b1826;color:#f2f0ea;border:3px solid #ffd05a;box-shadow:inset 0 2px 0 #3e394f,0 6px 0 rgba(13,11,20,.65);font:14px/1.45 system-ui,"Noto Sans CJK JP",sans-serif;padding:12px 14px;box-sizing:border-box;width:min(620px,calc(100vw - 12px));max-height:min(58vh,520px);overflow:auto;touch-action:pan-y}
+#homeboard{position:fixed;z-index:9;left:50%;bottom:8px;transform:translateX(-50%);display:none;background:#2e2739;color:#f2f0ea;border:3px solid #d3a46a;box-shadow:inset 0 2px 0 #574b6b,0 6px 0 rgba(13,11,20,.65);font:15px/1.5 system-ui,"Noto Sans CJK JP",sans-serif;padding:12px 14px;box-sizing:border-box;width:min(620px,calc(100vw - 12px));max-height:min(58vh,520px);overflow:auto;touch-action:pan-y}
 #homeboard .hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border-bottom:1px solid #3e394f;padding-bottom:7px;margin-bottom:8px}
 #homeboard .hd b{font-size:1.35em}#homeboard .sub{color:#9c97ab;font-size:.9em}
 #homeboard h3{margin:10px 0 4px;font-size:.95em;color:#7fd4f5}
-#homeboard button{display:block;width:100%;text-align:left;background:#2b2738;color:#f2f0ea;border:2px solid #0d0b14;border-top-color:#3e394f;font:inherit;padding:8px 10px;margin:6px 0;cursor:pointer}
+#homeboard button{display:block;width:100%;text-align:left;background:#3d3450;color:#f2f0ea;border:2px solid #a87447;border-top-color:#3e394f;font:inherit;padding:8px 10px;margin:6px 0;cursor:pointer}
 #homeboard button:hover,#homeboard button:focus{background:#3e394f;outline:2px solid #ffd05a}
 #homeboard button.sel{outline:3px solid #7fd4f5;background:#33304a}
 #homeboard button span{display:block;color:#c7c3d1;font-size:.9em}
@@ -97,17 +97,17 @@ html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden;overscroll-beh
 #homeboard .depart{background:#7a3fa8;border-color:#0d0b14;font-weight:700;font-size:1.1em;text-align:center}
 #homeboard .row{display:flex;gap:6px;flex-wrap:wrap}#homeboard .row button{flex:1 1 140px;width:auto}
 #homeboard .res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-#homeboard .res div{background:#241f33;border-left:4px solid #575168;padding:6px 8px}
+#homeboard .res div{background:#362e47;border-left:4px solid #575168;padding:6px 8px}
 #homeboard .res small{display:block;color:#9c97ab}
 #homeboard .heart{color:#f0643f;letter-spacing:2px}
-#missionchip{position:fixed;z-index:6;left:50%;top:46px;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(27,24,38,.94);border:2px solid #3e394f;color:#f2f0ea;font:700 13px/1.3 system-ui,"Noto Sans CJK JP",sans-serif;padding:4px 8px;max-width:94vw;box-sizing:border-box}
-#missionchip button{background:#2b2738;color:#f2f0ea;border:2px solid #0d0b14;font:inherit;padding:3px 8px;cursor:pointer;white-space:nowrap}
+#missionchip{position:fixed;z-index:6;left:50%;top:46px;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(46,39,57,.95);border:2px solid #3e394f;color:#f2f0ea;font:700 13px/1.3 system-ui,"Noto Sans CJK JP",sans-serif;padding:4px 8px;max-width:94vw;box-sizing:border-box}
+#missionchip button{background:#3d3450;color:#f2f0ea;border:2px solid #a87447;font:inherit;padding:3px 8px;cursor:pointer;white-space:nowrap}
 #missionchip button:disabled{opacity:.45}
-#missionchip .gauge{width:64px;height:8px;background:#0d0b14;border:1px solid #f2f0ea}
+#missionchip .gauge{width:64px;height:8px;background:#17121f;border:1px solid #f2f0ea}
 #missionchip .gauge i{display:block;height:100%;background:#7fd4f5}
 #missionchip.done{border-color:#ffd05a}
 @media (max-width:560px){#homeboard{font-size:13px;padding:10px;bottom:6px;max-height:54vh}#homeboard .res{grid-template-columns:1fr 1fr}#missionchip{top:40px;font-size:12px}}
-#msglog{position:fixed;z-index:5;display:none;pointer-events:none;background:rgba(27,24,38,.94);border:2px solid #0d0b14;box-shadow:inset 0 2px 0 #3e394f;color:#f2f0ea;font:700 14px/1.35 system-ui,"Noto Sans CJK JP","Hiragino Sans","Yu Gothic UI",sans-serif;padding:4px 8px;box-sizing:border-box;overflow:hidden}
+#msglog{position:fixed;z-index:5;display:none;pointer-events:none;background:rgba(46,39,57,.95);border:2px solid #a87447;box-shadow:inset 0 2px 0 #574b6b;color:#f2f0ea;font:700 15px/1.4 system-ui,"Noto Sans CJK JP","Hiragino Sans","Yu Gothic UI",sans-serif;padding:4px 8px;box-sizing:border-box;overflow:hidden}
 #msglog div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #msglog .old{opacity:.55}
 #msglog .cur{display:inline-block;width:1em;color:#7fd4f5}
@@ -9891,6 +9891,284 @@ exGuide = function () {
   ])}</section>`;
   return h.replace(/<\/div>$/, sec + '</div>');
 };
+
+// ---- src/69_v20.js ----
+// ===== v0.20：見た目の根本改善 =====
+// 本人の判定「世界がやっぱりみにくい。キャラやマップのデザインをこだわろう。
+// HOMEが目に優しくない。なんか黒いし、文字もぼやけてるし、虚無いマップだし」への対応。
+// 1) 日本語の文字は低解像度キャンバスに描かず、実解像度の高解像度テキスト層に描く（ぼやけ解消）
+// 2) 黒いパネルを温かい色の窓に（ポケダンの窓：クリームの縁＋温かい茶紫）
+// 3) キャラの陰影：天面は明るく、正面は中間、横は暗く。輪郭も墨黒から温かい濃紫へ
+// 4) 住民に個人の印（リボン・マフラー）を大きく。里の地面に花壇・水たまり・
+//    ピクニック・噴水まわりの円模様など、虚無くない装飾
+// 5) ダンジョンの床にゾーンごとの装飾と、暗すぎる床の明度上げ（壁には触らない）
+
+// ---- 1) 高解像度テキスト層 ----
+const V20 = { inWorld: false, layer: null, lx: null };
+(function v20TextLayer() {
+  const c = document.createElement('canvas');
+  c.id = 'textlayer';
+  c.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:3';
+  document.body.appendChild(c);
+  V20.layer = c; V20.lx = c.getContext('2d');
+  const fit = () => {
+    const dpr = devicePixelRatio || 1;
+    c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr);
+    c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px';
+  };
+  fit(); addEventListener('resize', fit);
+  if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+})();
+const v20RenderWorld0 = renderWorld;
+renderWorld = function () {
+  const lx = V20.lx;
+  if (lx) lx.clearRect(0, 0, V20.layer.width, V20.layer.height);
+  V20.inWorld = true;
+  try { v20RenderWorld0(); } finally { V20.inWorld = false; }
+};
+// ドット座標 → CSSピクセル（ワールド描画中はズーム変換も掛ける）
+function v20DotToCss(x, y) {
+  if (V20.inWorld) {
+    const z = zoomF();
+    x = viewCx + (x - viewCx) * z; y = viewCy + (y - viewCy) * z;
+  }
+  return [x * SCALE, y * SCALE];
+}
+const V20_FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans CJK JP",system-ui,sans-serif';
+townText = function (str, x, y, col = 8, size = 8, align = 'left') {
+  const lx = V20.lx; if (!lx) return;
+  const dpr = devicePixelRatio || 1;
+  const z = V20.inWorld ? zoomF() : 1;
+  const fs = Math.max(10, size * SCALE * z * 0.94);
+  const [cx, cy] = v20DotToCss(x, y);
+  lx.save();
+  lx.scale(dpr, dpr);
+  lx.font = `700 ${fs}px ${V20_FONT}`;
+  lx.textAlign = align; lx.textBaseline = 'top';
+  lx.lineJoin = 'round';
+  lx.strokeStyle = 'rgba(46,32,24,0.85)'; lx.lineWidth = Math.max(2, fs / 7);
+  lx.strokeText(str, cx, cy);
+  lx.fillStyle = PALHEX[col] || '#f2f0ea';
+  lx.fillText(str, cx, cy);
+  lx.restore();
+};
+townTextW = function (str, size = 8) {
+  const lx = V20.lx; if (!lx) return str.length * size;
+  lx.save();
+  lx.font = `700 ${size * SCALE * 0.94}px ${V20_FONT}`;
+  const w = lx.measureText(str).width / SCALE;
+  lx.restore();
+  return w;
+};
+// 名札：黒い板ではなく、クリーム色の木の看板（文字は濃茶）
+townLabel = function (str, cx, y, col = 8) {
+  const lx = V20.lx; if (!lx) return;
+  const dpr = devicePixelRatio || 1;
+  const z = V20.inWorld ? zoomF() : 1;
+  const fs = Math.max(11, 8 * SCALE * z * 0.94);
+  lx.save(); lx.scale(dpr, dpr);
+  lx.font = `700 ${fs}px ${V20_FONT}`;
+  const tw = lx.measureText(str).width;
+  const w = tw + fs * 1.1, h = fs * 1.55;
+  const [ccx, cy] = v20DotToCss(cx, y);
+  const x0 = ccx - w / 2, y0 = cy - h * 0.18, r = h * 0.32;
+  lx.beginPath();
+  lx.roundRect(x0, y0, w, h, r);
+  lx.fillStyle = 'rgba(255,246,223,0.96)'; lx.fill();
+  lx.lineWidth = Math.max(2, fs / 8); lx.strokeStyle = PALHEX[col] && col !== 5 ? PALHEX[col] : '#a87447'; lx.stroke();
+  lx.fillStyle = '#4a2f1d'; lx.textAlign = 'center'; lx.textBaseline = 'middle';
+  lx.fillText(str, ccx, y0 + h / 2 + 1);
+  lx.restore();
+};
+
+// ---- 2) 黒いパネルを温かい窓に ----
+plate = function (x, y, w, h, c = 1) {
+  const fill = c === 1 ? 2 : c;
+  px(ctx, x + 1, y, 13, w - 2, 1); px(ctx, x + 1, y + h - 1, 11, w - 2, 1);
+  px(ctx, x, y + 1, 13, 1, h - 2); px(ctx, x + w - 1, y + 1, 11, 1, h - 2);
+  px(ctx, x + 1, y + 1, fill, w - 2, h - 2);
+  px(ctx, x + 1, y + 1, 4, w - 2, 1); // 上の照り
+  px(ctx, x + 1, y + 2, 3, w - 2, 1);
+};
+
+// ---- 3) キャラの陰影（天面=明るい／正面=中間／横と背面=暗い）＋温かい輪郭 ----
+bakeModel = function (m, opt = {}) {
+  const S = Math.ceil(Math.hypot(m.w, m.d)) + 2 & ~1, H = m.h;
+  const dirs = opt.dirs ?? 8, outline = opt.outline ?? INK;
+  const frames = [];
+  const layer = [];
+  for (let z = 0; z < H; z++) {
+    const L = new Int16Array(m.w * m.d).fill(-1);
+    for (let y = 0; y < m.d; y++) for (let x = 0; x < m.w; x++) {
+      const v = m.v[m.i(x, y, z)]; if (!v) continue;
+      const mt = m.mats[v];
+      if (mt.flat >= 0) { L[y * m.w + x] = mt.flat; continue; }
+      const top = !m.get(x, y, z + 1);
+      const south = !m.get(x, y + 1, z), side = !m.get(x - 1, y, z) || !m.get(x + 1, y, z) || !m.get(x, y - 1, z);
+      let adj = top ? 1 : south ? 0 : side ? -1 : -1;
+      if (z <= 0 && !top) adj -= 1;
+      L[y * m.w + x] = rc(mt.ramp, mt.lvl + adj);
+    }
+    layer.push(L);
+  }
+  for (let d = 0; d < dirs; d++) {
+    const ang = (opt.fixedAngle ?? (d * Math.PI / 4)) - Math.PI / 2;
+    const ca = Math.cos(-ang), sa = Math.sin(-ang);
+    const cw = S + 2, ch = S + H + 2, cv = mkCanvas(cw, ch);
+    const img = cv.x.createImageData(cw, ch), D = img.data;
+    for (let z = 0; z < H; z++) {
+      const L = layer[z], oy = 1 + (H - 1 - z);
+      for (let v = 0; v < S; v++) for (let u = 0; u < S; u++) {
+        const dx = u + 0.5 - S / 2, dy = v + 0.5 - S / 2;
+        const mx = Math.floor(dx * ca - dy * sa + m.w / 2), my = Math.floor(dx * sa + dy * ca + m.d / 2);
+        if (mx < 0 || my < 0 || mx >= m.w || my >= m.d) continue;
+        const c = L[my * m.w + mx]; if (c < 0) continue;
+        const p = ((oy + v) * cw + 1 + u) * 4, rgb = RGB[c];
+        D[p] = rgb[0]; D[p + 1] = rgb[1]; D[p + 2] = rgb[2]; D[p + 3] = 255;
+      }
+    }
+    if (outline >= 0) {
+      const A = new Uint8Array(cw * ch); for (let i = 0; i < cw * ch; i++) A[i] = D[i * 4 + 3];
+      const o = outline === INK ? [52, 36, 48] : RGB[outline]; // 墨黒ではなく温かい濃紫
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+        if (A[y * cw + x]) continue;
+        if ((x > 0 && A[y * cw + x - 1]) || (x < cw - 1 && A[y * cw + x + 1]) || (y > 0 && A[(y - 1) * cw + x]) || (y < ch - 1 && A[(y + 1) * cw + x])) {
+          const p = (y * cw + x) * 4; D[p] = o[0]; D[p + 1] = o[1]; D[p + 2] = o[2]; D[p + 3] = 255;
+        }
+      }
+    }
+    cv.x.putImageData(img, 0, 0);
+    frames.push(cv);
+  }
+  return { frames, ax: 1 + S / 2, ay: 1 + (H - 1) + S / 2, S, H };
+};
+
+// ---- 4) 住民の個人の印を大きく（リボン＋マフラー＋ほっぺ） ----
+for (const r of V18_RESIDENTS) {
+  const base = MODELS['town_' + r.id];
+  if (!base) continue;
+  const acc = (TOWN_SPECIES[r.id] || [])[2] ?? 20;
+  defModel('town_' + r.id, () => {
+    const m = base();
+    const a = m.flat(acc), w = m.flat(8), blush = m.flat(39);
+    // 頭のリボン（天面に大きく）
+    for (const [x, y] of [[4, 6], [5, 5], [5, 7], [6, 6], [10, 6], [11, 5], [11, 7], [12, 6]]) m.topPaint(x, y, a);
+    m.topPaint(8, 6, w);
+    // マフラー（正面の首元に色の帯）
+    for (let x = 4; x <= 11; x++) m.front(x, 4, a);
+    m.front(10, 3, a); m.front(10, 2, a); // 垂れた端
+    // ほっぺ
+    m.front(4, 7, blush); m.front(11, 7, blush);
+    return m;
+  });
+}
+
+// ---- 5) 里の地面：虚無くない装飾（花壇・茂み・水たまり・噴水の円模様） ----
+townPaintGround = function () {
+  if (!floorCv || !G.M || !G.M.isTown) return;
+  const M = G.M, c = floorCv.x;
+  const FLOWERS = [38, 20, 17, 8, 36, 31];
+  const hash = (x, y, k) => ((x * 73856093) ^ (y * 19349663) ^ (k * 83492791)) >>> 0;
+  const flower = (fx, fy, fc) => { px(c, fx, fy, fc); px(c, fx + 1, fy, fc); px(c, fx, fy + 1, fc); px(c, fx + 1, fy + 1, 20); px(c, fx, fy + 2, 24); };
+  for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) {
+    const i = y * M.w + x; if (M.t[i] !== T_FLOOR) continue;
+    const X = x * TS, Y = y * TS, g = M.townGround[i], h1 = hash(x, y, 1), h2 = hash(x, y, 2);
+    if (g === 'grass') {
+      px(c, X, Y, 25, 16, 16);
+      if (h1 % 3 === 0) px(c, X + (h1 >> 3) % 8, Y + (h1 >> 6) % 10, 26, 8, 5); // 明るい草むら
+      if (h1 % 4 === 0) px(c, X + (h2 >> 3) % 9, Y + (h2 >> 6) % 11, 24, 7, 4); // 濃い草むら
+      for (let k = 0; k < 7; k++) { const gx = X + (hash(x, y, k + 3) % 15), gy = Y + (hash(x, y, k + 9) % 14); px(c, gx, gy, 24); px(c, gx, gy + 1, 26); } // 草の穂
+      if (h1 % 5 === 0) flower(X + 3 + h1 % 9, Y + 3 + h2 % 9, FLOWERS[h1 % 6]);
+      if (h1 % 11 === 0) { flower(X + 2 + h2 % 5, Y + 8 + h1 % 5, FLOWERS[h2 % 6]); flower(X + 9 + h1 % 4, Y + 2 + h2 % 5, FLOWERS[(h1 + 2) % 6]); } // 花壇
+      if (h1 % 23 === 0) { // 茂み（影＋丸い葉＋花）
+        px(c, X + 3, Y + 11, 23, 10, 3);
+        for (let dy = 0; dy < 8; dy++) for (let dx = 0; dx < 12; dx++) { const d = Math.hypot(dx - 5.5, (dy - 3.5) * 1.5); if (d < 5.6) px(c, X + 2 + dx, Y + 3 + dy, dy < 3 ? 26 : 24); }
+        flower(X + 4, Y + 4, FLOWERS[h2 % 6]); flower(X + 9, Y + 6, FLOWERS[h1 % 6]);
+      }
+      if (h1 % 29 === 0) { // 水たまり（空の色＋きらめき）
+        for (let dy = 0; dy < 5; dy++) for (let dx = 0; dx < 11; dx++) { const d = Math.hypot(dx - 5, (dy - 2) * 2.2); if (d < 5.2) px(c, X + 2 + dx, Y + 6 + dy, 31); }
+        px(c, X + 5, Y + 7, 32, 3, 1); px(c, X + 8, Y + 9, 8, 2, 1);
+      }
+      if (h1 % 37 === 0) { // ピクニックの敷物
+        for (let dy = 0; dy < 8; dy++) for (let dx = 0; dx < 12; dx++) px(c, X + 2 + dx, Y + 5 + dy, ((dx >> 2) + (dy >> 2)) % 2 ? 38 : 8);
+        px(c, X + 6, Y + 7, 20, 3, 2); px(c, X + 10, Y + 10, 17, 2, 2);
+      }
+    } else if (g === 'street') {
+      px(c, X, Y, 14, 16, 16); // 温かい砂色
+      for (let k = 0; k < 4; k++) px(c, X + (hash(x, y, k + 20) % 13), Y + (hash(x, y, k + 30) % 13), 13, 3, 2); // 石畳の丸み
+      // 境目だけに縁（マスごとの格子線は出さない）
+      const nb = (dx, dy) => M.townGround[(y + dy) * M.w + x + dx];
+      if (nb(0, -1) === 'grass') px(c, X, Y, 12, 16, 1);
+      if (nb(0, 1) === 'grass') px(c, X, Y + 15, 12, 16, 1);
+      if (nb(-1, 0) === 'grass') px(c, X, Y, 12, 1, 16);
+      if (nb(1, 0) === 'grass') px(c, X + 15, Y, 12, 1, 16);
+      if (x >= 23 && x <= 25 && y % 2 === 0) px(c, X + 7, Y + 3, 38, 2, 8); // 桃色の道しるべ
+      if (h1 % 9 === 0) px(c, X + 4 + h1 % 7, Y + 4 + h2 % 7, FLOWERS[h1 % 6], 2, 1); // 紙吹雪
+    } else if (g === 'plaza') {
+      px(c, X, Y, 21, 16, 16);
+      if ((x + y) % 2 === 0) px(c, X + 3, Y + 3, 14, 10, 10); // 淡い市松
+      // 噴水（20,16）を中心にした円模様（小さな菱形だけ）
+      const d = Math.hypot(x - 20, y - 16);
+      if (Math.abs(d - 3.4) < 0.55 || Math.abs(d - 5.6) < 0.55) { px(c, X + 7, Y + 6, 38); px(c, X + 6, Y + 7, 38); px(c, X + 8, Y + 7, 38); px(c, X + 7, Y + 8, 38); px(c, X + 7, Y + 7, 21); }
+      if (h1 % 7 === 0) px(c, X + 3 + h1 % 9, Y + 3 + h2 % 9, FLOWERS[h2 % 6], 2, 1);
+      if (h1 % 13 === 0) flower(X + 2 + h2 % 10, Y + 2 + h1 % 10, FLOWERS[h1 % 6]); // 鉢植え代わりの花
+    } else if (g === 'deck') {
+      px(c, X, Y, 13, 16, 16);
+      for (let yy = 0; yy < 16; yy += 4) px(c, X, Y + yy + 3, 12, 16, 1);
+      const j = (x * 7 + y * 3) % 16; px(c, X + j, Y, 12, 1, 3); px(c, X + (j + 8) % 16, Y + 8, 12, 1, 3); // 板の継ぎ目
+      if (h1 % 6 === 0) px(c, X + 7, Y + 7, 21, 2, 1);
+    }
+  }
+};
+
+// ---- 6) ダンジョンの床：暗すぎる床を明るく＋ゾーンごとの装飾（壁には触らない） ----
+FLOORSTYLE.yankee = { base: 3, dark: 2, light: 4, hall: [34, 33, 35] };
+FLOORSTYLE.parking = { base: 41, dark: 40, light: 42, hall: [3, 2, 4] };
+FLOORSTYLE.arcade.hall = [3, 2, 4];
+FLOORSTYLE.office.hall = [4, 3, 5];
+const v20DrawFloorTile0 = drawFloorTile;
+drawFloorTile = function (ctx2, zone, x0, y0, hall, rng, gx, gy) {
+  v20DrawFloorTile0(ctx2, zone, x0, y0, hall, rng, gx, gy);
+  if (hall) return;
+  const h = ((gx * 73856093) ^ (gy * 19349663)) >>> 0;
+  const k = zone.key;
+  if (k === 'home') { // 絨毯の模様と暮らしの跡
+    if (h % 6 === 0) { for (let dy = 2; dy < 14; dy++) for (let dx = 2; dx < 14; dx++) if (dx === 2 || dx === 13 || dy === 2 || dy === 13) px(ctx2, x0 + dx, y0 + dy, 12); px(ctx2, x0 + 7, y0 + 7, 20, 2, 2); }
+    else if (h % 9 === 0) { px(ctx2, x0 + 4, y0 + 10, 8, 4, 3); px(ctx2, x0 + 10, y0 + 4, 31, 3, 2); } // 置きっぱなしの本とマグ
+  } else if (k === 'office') {
+    if (h % 7 === 0) { px(ctx2, x0 + 3, y0 + 4, 8, 5, 6); px(ctx2, x0 + 4, y0 + 6, 6, 3, 1); px(ctx2, x0 + 4, y0 + 8, 6, 3, 1); } // 散らかった書類
+    else if (h % 11 === 0) px(ctx2, x0 + 6, y0 + 6, 30, 4, 4); // 青いカーペットの印
+  } else if (k === 'parking') {
+    if (gy % 4 === 0 && gx % 3 === 0) { px(ctx2, x0 + 6, y0 + 4, 20, 4, 1); px(ctx2, x0 + 6, y0 + 8, 20, 4, 1); } // 駐車番号の黄色
+    else if (h % 8 === 0) { px(ctx2, x0 + 4, y0 + 9, 22, 6, 3); px(ctx2, x0 + 6, y0 + 8, 22, 3, 1); } // 油の染み
+  } else if (k === 'yankee') {
+    if (h % 7 === 0) { px(ctx2, x0 + 3, y0 + 5, 38, 3, 1); px(ctx2, x0 + 5, y0 + 7, 31, 4, 1); px(ctx2, x0 + 4, y0 + 9, 20, 2, 1); } // 落書き
+    else if (h % 10 === 0) px(ctx2, x0 + 7, y0 + 7, 17, 2, 2); // 吸い殻の火
+  } else if (k === 'hospital') {
+    if (h % 8 === 0) { px(ctx2, x0 + 7, y0 + 4, 17, 2, 8); px(ctx2, x0 + 4, y0 + 7, 17, 8, 2); } // 赤十字のタイル
+    else if (h % 6 === 0) px(ctx2, x0 + 2, y0 + 2, 31, 12, 1); // 青い誘導線
+  } else if (k === 'school') {
+    if (h % 7 === 0) { px(ctx2, x0 + 4, y0 + 5, 8, 6, 4); px(ctx2, x0 + 5, y0 + 6, 17, 1, 1); px(ctx2, x0 + 8, y0 + 7, 30, 1, 1); } // 落ちたノート
+    else if (h % 10 === 0) px(ctx2, x0 + 6, y0 + 10, 38, 4, 2); // 上履き
+  } else if (k === 'sento') {
+    if ((gx + gy) % 2 === 0) px(ctx2, x0 + 7, y0 + 7, 32, 2, 2); // タイルのきらめき
+    if (h % 9 === 0) { px(ctx2, x0 + 4, y0 + 9, 8, 7, 3); px(ctx2, x0 + 5, y0 + 8, 32, 5, 1); } // 泡
+  } else if (k === 'arcade') {
+    if (h % 5 === 0) px(ctx2, x0 + 3 + h % 9, y0 + 3 + (h >> 4) % 9, [38, 31, 20, 25][h % 4], 2, 2); // ネオンの反射
+    else if (h % 11 === 0) { px(ctx2, x0 + 5, y0 + 6, 20, 6, 1); px(ctx2, x0 + 7, y0 + 4, 20, 2, 5); } // 星の絨毯
+  }
+};
+
+// ---- メニュー画面ではHUDの文字を消す（高解像度層が上に残らないように）----
+dimScreen = function () {
+  ctx.globalAlpha = 0.72; ctx.fillStyle = '#2a1e30'; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1;
+};
+for (const fn of ['drawLoot', 'drawCustom', 'drawHelp', 'drawDead']) {
+  if (typeof window[fn] === 'function' || typeof eval(fn) === 'function') {
+    const orig = eval(fn);
+    eval(fn + ' = function () { if (V20.lx) V20.lx.clearRect(0, 0, V20.layer.width, V20.layer.height); return orig.apply(this, arguments); }');
+  }
+}
 
 // ---- src/70_input.js ----
 // ===== 入力：WASD（斜め同時押し）・マウス8方向吸着・キーボード完結。IME中も e.code で動く =====
