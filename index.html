@@ -4082,11 +4082,11 @@ function exGuide() {
     [exIc('heart'), 'ゾーンが変わる節目（4・7・10・13階…）は休憩所。回復／武器強化／補充／食事から1つだけ選ぶ'],
     [exIc('sparkle', 20), '登った記録は階の札を押すかPキー。最高到達階・倒したボス・集めた名前付きが見られる'],
   ])}</section>`;
-  h += `<section><h3>スライムの里と依頼（v0.18.2）</h3>${exList([
-    [exIc('homeI'), '最初はスライムとモンスターの里にいる。歩いてモンスターの住民に話しかけるか西の依頼の骨板で依頼を1つ受け、北のマンション入口から出発する。骨鍛冶・ゲル商店・ねぐら保管庫・武器図鑑・つながりの木も里の中にある。Eキー／スマホは右下ボタンで話す・使う、クリックやタップした場所へも歩く'],
+  h += `<section><h3>スライムの里と依頼（v0.18.3）</h3>${exList([
+    [exIc('homeI'), '最初はスライムとモンスターの里にいる。歩いてモンスターの住民に話しかけるか西の依頼掲示板で依頼を1つ受け、北のマンション入口から出発する。ぷるぷる鍛冶屋・にこにこ商店・お宝保管庫・武器図鑑・つながりの木も里の中にある。Eキー／スマホは右下ボタンで話す・使う、クリックやタップした場所へも歩く'],
     [exIc('stairsUp'), '依頼を達成したら階段の上で帰還（Lキー／帰還ボタン）すると町へ戻って報酬が確定する。未達成でも帰還できるが報酬は少ない'],
     [exIc('skull'), '倒れたら依頼は失敗。遺品は死んだ階のその場所に残り、次にその階へ行くと回収できる'],
-    [exIc('orbI'), '住民の依頼を果たすと仲良くなり、つながりオーブ（小さな加護）を1つ装備できる。コインで買った物はねぐら保管庫から出発時に持っていく'],
+    [exIc('orbI'), '住民の依頼を果たすと仲良くなり、つながりオーブ（小さな加護）を1つ装備できる。コインで買った物はお宝保管庫から出発時に持っていく'],
     [exIc('awakenI'), '覚醒バレットタイムはYキー／覚醒ボタン。ゲージ満タンで3手番、敵の弾だけ遅くなる切り札'],
     [exIc('pushI'), '敵を押すのはNキー、Shift＋移動、隣の敵を右クリック、スマホは押すボタン。手番を使うが照準が外れ、罠や弾のマスへずらしたり壁にぶつけたりできる。ボスは重くて押せない'],
     [exIc('zoneHospital'), '病院（薬棚）・学校（倒せる机）・銭湯（湯船で1回回復）・ゲーセン（筐体ガチャ）が増え、8ゾーンを3階ごとに巡る。駐車場のドラム缶は撃つと爆発する'],
@@ -8129,6 +8129,214 @@ townPaintGround = function () {
       for (let yy = 0; yy < 16; yy += 4) px(c, X, Y + yy + 3, 10, 16, 1);
       if ((x + y) % 5 === 0) px(c, X + 7, Y + 7, 14, 2, 1); // 骨の板
     }
+  }
+};
+
+// ---- src/69_v184.js ----
+// ===== v0.18.3：スライムの里を明るく楽しい場所に（ポケダンの町から学ぶ） =====
+// 陰鬱な骨・苔・紫をやめ、青空の下の緑の草、色とりどりの屋根と旗、市場の屋台、
+// 花と風船と噴水のある、住民が楽しそうな里にする。モンスターの町であることは維持
+// （住民はスライム等のモンスター、全員サングラス）。施設の機能・データはそのまま。
+// 壁の描画・光の作りには触らない。
+
+// ---- 施設の名前も明るく（機能は同じ） ----
+const TOWN_FACILITY_NAMES184 = {
+  board: '依頼掲示板', smith: 'ぷるぷる鍛冶屋', shop: 'にこにこ商店', dex: '武器図鑑',
+  storage: 'お宝保管庫', orb: 'つながりの木', sign: '里の案内', depart: 'マンション入口',
+};
+for (const f of TOWN_FACILITIES) if (TOWN_FACILITY_NAMES184[f.kind]) f.name = TOWN_FACILITY_NAMES184[f.kind];
+
+// 住民の一言も、困りごとは残しつつ里の暮らしが楽しそうに聞こえる言い方へ
+const TOWN_LINES184 = {
+  mio: '「里のみんなで上の階の家賃を取り返してね。帰ったらお茶会よ」',
+  goro: '「押して壁にぶつけんのが一番効く。里の掟だ。あと祭りの屋台も頼む」',
+  saki: '「院長、最近ちょっと様子がおかしいの。元気になったら里で踊りたいな」',
+  hana: '「ベランダの花、今日も満開よ。撃たれないよう守ってね」',
+  baba: '「湯船でぷかぷかしてから登りな。帰ったらまた入れるよ」',
+  aoi: '「上の階へ荷物を届けたいの。翼を休めたら里の上をひと回りするんだ」',
+  gen: '「この里は昔からにぎやかだ。石のように見守ってきた」',
+  fumi: '「ババの風呂、熱いけど気持ちいいよ。里の自慢なんだ」',
+};
+for (const r of V18_RESIDENTS) if (TOWN_LINES184[r.id]) r.line = TOWN_LINES184[r.id];
+
+// 文脈パネルの旧い施設名（骨板・骨鍛冶・ゲル商店・ねぐら保管庫）を明るい名前に置き換える
+const townRenderPanel1840 = townRenderPanel;
+townRenderPanel = function () {
+  townRenderPanel1840();
+  const el = document.getElementById('homeboard');
+  if (!el || el.style.display === 'none') return;
+  el.innerHTML = el.innerHTML
+    .replaceAll('依頼の骨板', '依頼掲示板')
+    .replaceAll('骨鍛冶', 'ぷるぷる鍛冶屋')
+    .replaceAll('ゲル商店', 'にこにこ商店')
+    .replaceAll('ねぐら保管庫', 'お宝保管庫');
+};
+
+// ---- 施設・小物の見た目（色とりどりの屋根・旗・花・風船・屋台） ----
+const TOWN_FLAG_COLS = [17, 20, 25, 31, 38, 36];
+defModel('townForge', () => { const m = new Model(16, 16, 15); const stone = m.mat('gray', 6), dark = m.mat('wood', 1), fire = m.flat(19), fy = m.flat(20), steel = m.mat('steel', 5), roof = m.mat('red', 3), roofW = m.mat('gray', 8);
+  m.box(1, 4, 0, 14, 11, 7, stone); m.box(4, 9, 2, 11, 12, 5, dark); m.ell(8, 11, 3, 3, 1.6, 2.2, fire); m.ell(8, 11, 5, 1.8, 1, 1.6, fy);
+  for (let x = 0; x < 16; x++) m.box(x, 5, 10, x, 12, 11, ((x >> 1) % 2) ? roof : roofW); // 赤白の屋根
+  m.box(11, 5, 12, 12, 6, 14, stone); m.set(11, 5, 15, m.flat(8)); m.set(12, 6, 15, m.flat(8)); // 煙突と煙
+  m.box(2, 12, 1, 13, 12, 1, steel); m.set(8, 11, 8, fy);
+  for (let x = 1; x <= 14; x += 3) m.front(x, 9, m.flat(TOWN_FLAG_COLS[(x / 3 | 0) % 6])); // 旗
+  return m; });
+defModel('townAnvil', () => { const m = new Model(16, 16, 9); const steel = m.mat('steel', 5), dark = m.mat('steel', 2), wood = m.mat('wood', 3);
+  m.box(4, 5, 0, 11, 10, 2, wood); m.box(6, 6, 3, 9, 9, 4, dark); m.box(2, 6, 5, 13, 9, 6, steel); m.box(11, 7, 7, 14, 8, 7, steel); m.box(1, 7, 6, 3, 8, 6, dark);
+  m.set(4, 11, 3, m.flat(38)); m.set(12, 11, 3, m.flat(20)); return m; }); // 花を添えた金床
+defModel('townShop', () => { const m = new Model(16, 16, 14); const wood = m.mat('wood', 3), dark = m.mat('wood', 1), cloth = m.mat('pink', 2), cloth2 = m.mat('gray', 8), gold = m.flat(20);
+  m.box(1, 5, 0, 14, 11, 5, wood); for (let x = 1; x <= 14; x++) m.front(x, 5, dark);
+  for (let x = 0; x < 16; x++) m.box(x, 6, 9, x, 12, 10, ((x >> 1) % 2) ? cloth : cloth2); // 桃白の屋台の屋根
+  m.box(1, 6, 6, 2, 7, 11, wood); m.box(13, 6, 6, 14, 7, 11, wood);
+  for (const [x, c] of [[4, 17], [7, 20], [10, 31], [12, 25]]) { m.cyl(x, 9, 1.4, 6, 7, m.flat(c)); m.set(x, 9, 8, gold); } // 色とりどりの瓶
+  m.ell(3, 12, 12, 1.8, 1.4, 1.8, m.flat(31)); m.ell(13, 12, 12, 1.8, 1.4, 1.8, m.flat(38)); // 風船
+  m.front(7, 3, gold); m.front(8, 3, gold); return m; });
+defModel('townBoard', () => { const m = new Model(16, 16, 15); const wood = m.mat('wood', 3), dark = m.mat('wood', 1), paper = m.mat('gray', 8), roof = m.mat('blue', 3);
+  m.box(2, 6, 0, 3, 9, 4, dark); m.box(12, 6, 0, 13, 9, 4, dark); m.box(1, 5, 5, 14, 10, 12, wood);
+  for (let x = 0; x < 16; x++) m.box(x, 5, 13, x, 11, 13, ((x >> 1) % 2) ? roof : paper); // 青白の屋根
+  const cols = [17, 20, 25, 31, 38, 36];
+  [[3, 9], [6, 10], [9, 9], [4, 7], [8, 7], [11, 8]].forEach(([x, z], i) => { m.box(x, 10, z, x + 1, 11, z + 1, paper); m.front(x, z + 1, m.flat(cols[i])); });
+  for (let x = 1; x <= 14; x += 3) m.set(x, 11, 14, m.flat(TOWN_FLAG_COLS[(x / 3 | 0) % 6])); // 三角旗
+  return m; });
+defModel('townShelf', () => { const m = new Model(16, 16, 14); const wood = m.mat('wood', 3), dark = m.mat('wood', 1);
+  m.box(1, 5, 0, 14, 10, 13, wood); const cols = [17, 20, 25, 31, 36, 38, 14, 42];
+  for (let z = 2; z <= 11; z += 3) { for (let x = 2; x <= 13; x++) { if ((x + z) % 5) m.front(x, z, m.flat(cols[(x * 3 + z) % cols.length])); } for (let x = 1; x <= 14; x++) m.front(x, z + 1, dark); }
+  m.set(3, 11, 13, m.flat(38)); m.set(12, 11, 13, m.flat(20)); return m; });
+defModel('townWarehouse', () => { const m = new Model(16, 16, 13); const wood = m.mat('wood', 3), dark = m.mat('wood', 1), steel = m.mat('steel', 5), gold = m.flat(20), ribbon = m.mat('red', 3);
+  m.box(1, 4, 0, 14, 11, 7, wood); m.box(2, 5, 8, 13, 10, 9, dark); // お宝箱
+  for (let x = 1; x <= 14; x++) { m.front(x, 3, steel); m.front(x, 6, ribbon); }
+  m.box(6, 10, 4, 9, 12, 6, steel); m.front(7, 5, gold); m.front(8, 5, gold);
+  m.ell(3, 12, 10, 1.6, 1.2, 1.6, m.flat(20)); m.ell(12, 12, 10, 1.6, 1.2, 1.6, m.flat(31)); // 風船
+  return m; });
+defModel('townOrbTree', () => { const m = new Model(16, 16, 18); const trunk = m.mat('wood', 2), leaf = m.mat('green', 4), leafD = m.mat('green', 3), orb = m.flat(31), orbL = m.flat(32), heart = m.flat(38);
+  m.cyl(8, 8, 2.2, 0, 8, trunk); m.ell(8, 8, 11, 6.5, 6, 5.5, leafD); m.ell(5, 6, 13, 3.5, 3, 3, leaf); m.ell(11, 9, 13, 3.5, 3, 3, leaf); m.ell(8, 8, 16, 3, 3, 2.5, leaf);
+  for (const [x, y, z] of [[3, 10, 10], [6, 12, 12], [10, 12, 11], [13, 9, 12], [8, 13, 15], [5, 7, 15], [11, 6, 15]]) { m.set(x, y, z, orb); m.set(x, y, z + 1, orbL); } // 光る実
+  for (const [x, y] of [[4, 8], [7, 5], [10, 7], [12, 11], [6, 11]]) m.topPaint(x, y, m.flat(38)); // 桜色の花
+  m.set(7, 12, 8, heart); m.set(9, 12, 8, heart); m.set(8, 12, 7, heart); return m; });
+defModel('townSign', () => { const m = new Model(16, 16, 13); const wood = m.mat('wood', 3), dark = m.mat('wood', 1), paper = m.mat('gray', 8), gel = m.flat(31), gold = m.flat(20);
+  m.box(7, 7, 0, 8, 9, 6, dark); m.box(2, 6, 7, 13, 10, 11, wood); m.box(3, 10, 8, 12, 11, 10, paper);
+  m.ell(8, 11, 9, 2.2, 1, 1.7, gel); m.set(8, 12, 11, gel); // スライムの印
+  for (let x = 2; x <= 13; x += 3) m.set(x, 10, 12, m.flat(TOWN_FLAG_COLS[(x / 3 | 0) % 6]));
+  m.front(5, 10, gold); m.front(10, 10, gold); return m; });
+defModel('townLamp', () => { const m = new Model(16, 16, 15); const pole = m.mat('wood', 2), lamp = m.flat(21), warm = m.flat(20);
+  m.cyl(8, 8, 2.2, 0, 1, pole); m.box(7, 7, 2, 8, 8, 11, pole);
+  m.ell(8, 8, 13, 2.6, 2.6, 2.2, lamp); m.set(8, 8, 15, warm); // 丸い灯り
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; m.set(8 + Math.round(Math.cos(a) * 4), 8 + Math.round(Math.sin(a) * 4), 11, m.flat(TOWN_FLAG_COLS[i])); } // 旗の輪
+  return m; });
+defModel('townBench', () => { const m = new Model(16, 16, 7); const wood = m.mat('wood', 3), dark = m.mat('wood', 1);
+  m.box(1, 5, 3, 14, 10, 4, wood); m.box(1, 4, 5, 14, 5, 6, dark); m.box(2, 5, 0, 3, 9, 2, dark); m.box(12, 5, 0, 13, 9, 2, dark);
+  m.set(3, 8, 5, m.flat(38)); m.set(12, 8, 5, m.flat(20)); return m; }); // 花の置かれたベンチ
+defModel('townFountain', () => { const m = new Model(16, 16, 12); const stone = m.mat('gray', 7), water = m.flat(31), lite = m.flat(32), deep = m.mat('blue', 3);
+  m.cyl(8, 8, 7.2, 0, 2, stone, 5.2); m.cyl(8, 8, 5.2, 1, 2, water); // 青い水
+  m.ell(8, 8, 5.4, 3.4, 3.2, 3.4, deep); m.box(7, 7, 8, 8, 8, 9, deep); m.set(7, 7, 10, lite); // スライム像
+  m.glasses(8, 6, 3, 1, { rows: 2 });
+  for (const [x, y, c] of [[4, 8, 17], [6, 5, 20], [10, 5, 25], [12, 8, 31], [8, 12, 38]]) m.set(x, y, 4, m.flat(c)); // 虹色のしぶき
+  m.set(5, 8, 3, lite); m.set(11, 8, 3, lite); m.set(8, 5, 3, lite); m.set(8, 11, 3, lite); return m; });
+defModel('townDoor', () => { const m = new Model(16, 16, 14); const wood = m.mat('wood', 3), dark = m.mat('wood', 1), gold = m.flat(20), glass = m.flat(32);
+  m.box(3, 6, 0, 12, 11, 11, wood);
+  for (let x = 2; x <= 13; x++) m.box(x, 6, 12, x, 11, 12, ((x >> 1) % 2) ? m.mat('red', 3) : m.mat('gray', 8)); // 色とりどりの屋根のふち
+  for (let z = 8; z <= 10; z++) { m.front(5, z, glass); m.front(6, z, glass); m.front(9, z, glass); m.front(10, z, glass); }
+  m.front(10, 5, gold); m.set(4, 12, 3, m.flat(38)); m.set(11, 12, 3, m.flat(20)); // 玄関の花
+  return m; });
+defModel('townShroom', () => { const m = new Model(16, 16, 12); const trunk = m.mat('wood', 2), leaf = m.mat('green', 4), leafD = m.mat('green', 3);
+  m.cyl(8, 8, 1.8, 0, 6, trunk); m.ell(8, 8, 9, 5.6, 5.6, 3.4, leafD); m.ell(6, 6, 11, 3, 3, 2.4, leaf); m.ell(10, 9, 11, 3, 3, 2.4, leaf);
+  for (const [x, y, c] of [[5, 7, 38], [9, 5, 20], [11, 9, 17], [7, 11, 31], [8, 8, 38]]) m.topPaint(x, y, m.flat(c)); // 花の咲く木
+  return m; });
+defModel('townJellyJar', () => { const m = new Model(16, 16, 11); const glass = m.mat('blue', 3), gold = m.flat(20);
+  m.cyl(8, 8, 5.4, 0, 7, glass, 4.2);
+  for (const [x, y, z, c] of [[6, 8, 3, 17], [9, 7, 4, 20], [7, 10, 5, 25], [10, 9, 3, 38], [8, 8, 6, 31]]) m.set(x, y, z, m.flat(c)); // あめ玉の瓶
+  m.cyl(8, 8, 5.8, 8, 9, m.mat('red', 3)); m.set(8, 13, 5, gold); return m; });
+defModel('townBoneRack', () => { const m = new Model(16, 16, 12); const wood = m.mat('wood', 3), dark = m.mat('wood', 1), steel = m.mat('steel', 5), gold = m.flat(20);
+  m.box(1, 6, 0, 2, 9, 10, wood); m.box(13, 6, 0, 14, 9, 10, wood); m.box(1, 7, 9, 14, 8, 10, dark);
+  for (const x of [4, 7, 10]) { m.box(x, 8, 3, x + 1, 11, 4, steel); m.set(x, 12, 4, gold); }
+  for (let x = 1; x <= 14; x += 3) m.set(x, 9, 11, m.flat(TOWN_FLAG_COLS[(x / 3 | 0) % 6])); return m; });
+defModel('townCrate', () => { const m = new Model(16, 16, 9); const w = m.mat('wood', 4), ribbon = m.mat('red', 3), mark = m.flat(20);
+  m.box(1, 3, 0, 14, 12, 7, w); for (let x = 1; x <= 14; x++) { m.front(x, 7, ribbon); m.front(x, 0, ribbon); }
+  m.front(7, 4, mark); m.front(8, 4, mark); m.front(8, 5, mark);
+  m.set(4, 12, 8, m.flat(38)); m.set(11, 12, 8, m.flat(31)); return m; }); // プレゼント箱
+
+// ---- 地面：緑の草・明るい通り・クリーム色の広場（花と紙吹雪） ----
+townPaintGround = function () {
+  if (!floorCv || !G.M || !G.M.isTown) return;
+  const M = G.M, c = floorCv.x;
+  const FLOWERS = [38, 20, 17, 8, 36];
+  for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) {
+    const i = y * M.w + x; if (M.t[i] !== T_FLOOR) continue;
+    const X = x * TS, Y = y * TS, g = M.townGround[i];
+    if (g === 'grass') {
+      px(c, X, Y, 25, 16, 16); if ((x * 3 + y * 5) % 4 === 0) px(c, X + 2, Y + 9, 24, 9, 5); // 明るい緑の草（市松にしない）
+      for (let k = 0; k < 6; k++) px(c, X + ((x * 7 + y * 3 + k * 5) % 15), Y + ((x * 3 + y * 11 + k * 7) % 15), k % 2 ? 26 : 25);
+      if ((x * 5 + y * 7) % 6 === 0) { const fx = X + 3 + (x * 3 + y) % 9, fy = Y + 3 + (x + y * 5) % 9, fc = FLOWERS[(x + y) % 5];
+        px(c, fx, fy, fc); px(c, fx + 1, fy, fc); px(c, fx, fy + 1, fc); px(c, fx + 1, fy + 1, 20); } // 花
+      if ((x * 7 + y * 3) % 19 === 0) { px(c, X + 6, Y + 7, 32, 4, 2); px(c, X + 7, Y + 6, 8, 2, 1); } // 水たまりのきらめき
+    } else if (g === 'street') {
+      px(c, X, Y, 13, 16, 16); if ((x + y) % 3 === 0) px(c, X + 3, Y + 10, 14, 8, 4); // 明るい砂色の通り
+      px(c, X, Y + 15, 12, 16, 1); px(c, X + 15, Y, 12, 1, 16);
+      if ((x + y) % 3 === 0) px(c, X + 7, Y + 7, 21, 2, 2);
+      if (x >= 23 && x <= 25 && y % 2 === 0) px(c, X + 7, Y + 3, 38, 2, 8); // 桃色の道しるべ
+      if ((x * 3 + y * 7) % 9 === 0) px(c, X + 4 + (x + y) % 7, Y + 4 + (x * 2 + y) % 7, TOWN_FLAG_COLS[(x + y) % 6], 2, 1); // 紙吹雪
+    } else if (g === 'plaza') {
+      px(c, X, Y, 14, 16, 16); if ((x * 5 + y * 3) % 4 === 0) px(c, X + 4, Y + 3, 21, 8, 6); // クリーム色の広場
+      px(c, X, Y + 15, 13, 16, 1); px(c, X + 15, Y, 13, 1, 16);
+      if ((x + y) % 4 === 0) px(c, X + 7, Y + 7, 38, 2, 2);
+      if ((x * 3 + y * 5) % 7 === 0) px(c, X + 3 + (x * 2 + y) % 9, Y + 3 + (x + y * 3) % 9, TOWN_FLAG_COLS[(x * 2 + y) % 6], 2, 1); // 紙吹雪
+    } else if (g === 'deck') {
+      px(c, X, Y, 13, 16, 16); // 明るい木の板張り
+      for (let yy = 0; yy < 16; yy += 4) px(c, X, Y + yy + 3, 12, 16, 1);
+      if ((x + y) % 5 === 0) px(c, X + 7, Y + 7, 21, 2, 1);
+    }
+  }
+};
+
+// ---- 通りの三角旗・風船・花びら（歩いて楽しい通り） ----
+const townDrawV17Marks1840 = drawV17Marks;
+drawV17Marks = function (idle) {
+  townDrawV17Marks1840(idle);
+  if (!G.inHome) return;
+  // 里の外は青空（マップの外側だけを塗る。壁・光には触らない）
+  {
+    const mx0 = -camX, my0 = -camY, mx1 = 48 * TS - camX, my1 = 34 * TS - camY, B = 1600;
+    px(ctx, mx0 - B, my0 - B, 31, (mx1 - mx0) + B * 2, B);       // 北の空
+    px(ctx, mx0 - B, my1, 25, (mx1 - mx0) + B * 2, B);           // 南は緑の野原
+    px(ctx, mx0 - B, my0, 31, B, my1 - my0);
+    px(ctx, mx1, my0, 31, B, my1 - my0);
+    for (let i = 0; i < 26; i++) { // 雲（北と左右の空）
+      const cx = mx0 - 520 + ((i * 173) % 1800), cy = my0 - 200 + ((i * 97) % 760);
+      if (cx > mx0 - 40 && cx < mx1 && cy > my0 - 30) continue; // 里の上には描かない
+      px(ctx, cx, cy, 8, 34, 7); px(ctx, cx + 6, cy - 5, 8, 22, 6); px(ctx, cx + 3, cy + 6, 32, 28, 3);
+    }
+    px(ctx, mx1 - 90, my0 - 120, 20, 26, 26); px(ctx, mx1 - 84, my0 - 114, 21, 14, 14); // 太陽
+  }
+  // 三角旗のロープ：主通りと広場を横切る
+  const ropes = [
+    [21.5, 7.5, 27.5, 7.5], [21.5, 12.5, 27.5, 12.5], [15.5, 14.5, 33.5, 14.5],
+    [15.5, 19.5, 33.5, 19.5], [21.5, 25.5, 27.5, 25.5], [3.5, 12.5, 12.5, 12.5], [36.5, 12.5, 45.5, 12.5],
+  ];
+  for (const [ax, ay, bx, by] of ropes) {
+    const x0 = ax * TS - camX, y0 = ay * TS - camY - 14, x1 = bx * TS - camX, y1 = by * TS - camY - 14;
+    const n = Math.max(6, Math.round(Math.hypot(x1 - x0, y1 - y0) / 7));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, sag = Math.sin(t * Math.PI) * 5;
+      const x = Math.round(x0 + (x1 - x0) * t), y = Math.round(y0 + (y1 - y0) * t + sag);
+      px(ctx, x, y, 8);
+      if (i > 0 && i < n) { const c = TOWN_FLAG_COLS[i % 6]; px(ctx, x - 2, y + 1, c, 5, 1); px(ctx, x - 1, y + 2, c, 3, 1); px(ctx, x, y + 3, c); }
+    }
+  }
+  // 風船（施設のそばでゆらゆら）
+  const balloons = [[5, 10, 17], [42, 10, 31], [2, 16, 20], [45, 16, 38], [21, 6, 25], [19, 18, 36], [29, 18, 17]];
+  balloons.forEach(([bx, by, c], i) => {
+    const x = bx * TS + 8 - camX, y = by * TS - 16 - camY + Math.round(Math.sin(NOW / 420 + i * 1.7) * 2);
+    px(ctx, x - 3, y, c, 7, 2); px(ctx, x - 4, y + 2, c, 9, 4); px(ctx, x - 3, y + 6, c, 7, 2); px(ctx, x, y + 8, c);
+    px(ctx, x - 2, y + 1, 8, 2, 2); // 照り返し
+    for (let k = 0; k < 5; k++) px(ctx, x + (k % 2 ? 1 : 0), y + 9 + k, 8); // 糸
+  });
+  // 花びらが舞う
+  for (let i = 0; i < 26; i++) {
+    const seed = i * 137.5, fall = (NOW / 55 + seed * 3) % (34 * TS);
+    const wx = ((seed * 7) % (48 * TS)) + Math.sin(NOW / 500 + i) * 6;
+    const x = Math.round(wx - camX), y = Math.round(fall - camY);
+    if (x < -4 || y < -4 || x > VW + 4 || y > VH + 4) continue;
+    px(ctx, x, y, TOWN_FLAG_COLS[i % 6], 2, 1);
   }
 };
 
