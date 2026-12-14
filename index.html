@@ -107,9 +107,13 @@ html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden;overscroll-beh
 #missionchip .gauge i{display:block;height:100%;background:#7fd4f5}
 #missionchip.done{border-color:#ffd05a}
 @media (max-width:560px){#homeboard{font-size:13px;padding:10px;bottom:6px;max-height:54vh}#homeboard .res{grid-template-columns:1fr 1fr}#missionchip{top:40px;font-size:12px}}
+#msglog{position:fixed;z-index:5;display:none;pointer-events:none;background:rgba(27,24,38,.94);border:2px solid #0d0b14;box-shadow:inset 0 2px 0 #3e394f;color:#f2f0ea;font:700 14px/1.35 system-ui,"Noto Sans CJK JP","Hiragino Sans","Yu Gothic UI",sans-serif;padding:4px 8px;box-sizing:border-box;overflow:hidden}
+#msglog div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#msglog .old{opacity:.55}
+#msglog .cur{display:inline-block;width:1em;color:#7fd4f5}
 </style></head><body>
 <canvas id="game" tabindex="0"></canvas>
-<div id="bossbar"><div id="bossname"></div><div id="bosshp"><i></i></div></div><div id="bossbanner"></div><div id="stagebanner"></div><div id="tip" class="ex"></div><div id="hint" class="ex"></div><div id="guide" class="ex"></div><div id="evo"></div><div id="restchoice"></div><div id="records"></div><div id="getbanner"></div><div id="hurtbanner"></div><div id="homeboard"></div><div id="missionchip"></div>
+<div id="bossbar"><div id="bossname"></div><div id="bosshp"><i></i></div></div><div id="bossbanner"></div><div id="stagebanner"></div><div id="tip" class="ex"></div><div id="hint" class="ex"></div><div id="guide" class="ex"></div><div id="evo"></div><div id="restchoice"></div><div id="records"></div><div id="getbanner"></div><div id="hurtbanner"></div><div id="homeboard"></div><div id="missionchip"></div><div id="msglog"></div>
 <script>
 // ---- src/00_core.js ----
 'use strict';
@@ -838,10 +842,10 @@ defModel('chest', () => { const m = new Model(16, 16, 9); const w = m.mat('wood'
 // ---- src/20_world.js ----
 // ===== 設定（開発者コンソールで変える。初期値はすべて本人の体感待ち） =====
 const DEF_SETTINGS = {
-  animSpeed: 1.0, diagMs: 70, holdMs: 230, sightR: 9, lightMin: 0.62, memDim: 0.3, dither: true,
+  animSpeed: 1.0, diagMs: 70, holdMs: 230, sightR: 9, lightMin: 0.7, memDim: 0.48, dither: true, // v0.19 探索済みは薄暗く残す
   wallH: 8, wallCut: 3, showDanger: true, showAim: true, enemyAim: 1, enemyMul: 1, enemyHpMul: 1, enemyDmgMul: 1,
   searchMs: 300, god: false, infAmmo: false, scale: 0, shake: true, playerHp: 24, bulletSpdMul: 1,
-  touchShort: 160, stickDead: 6, stickStep: 11, stickWait: 50, stickRepeat: 260, fireDead: 8, zoom: 2,
+  touchShort: 160, stickDead: 6, stickStep: 11, stickWait: 50, stickRepeat: 260, fireDead: 8, zoom: 3, density: 'std', // v0.19 既定ズーム1.4・表示密度
 };
 let S = Object.assign({}, DEF_SETTINGS);
 try { Object.assign(S, JSON.parse(localStorage.getItem('bd_settings') || '{}')); } catch (e) { }
@@ -2507,7 +2511,7 @@ function miniPortrait(type) { // 手番の列・HUD用の顔（スプライト�
 let camX = 0, camY = 0;
 function renderWorld() {
   const M = G.M, p = G.player, pp = entPos(p);
-  const L = TOUCH && G.lay, tx = pp.x - (L ? L.cx : VW / 2), ty = pp.y - (L ? L.cy : VH / 2) + 6;
+  const L = TOUCH && G.lay, tx = pp.x - (L ? L.cx : VW / 2), ty = pp.y - (L ? L.cy : (VH - 36) / 2) + 6; // v0.19 下部HUDぶん中心を上げる
   cam.x += (tx - cam.x) * 0.22; cam.y += (ty - cam.y) * 0.22;
   if (Math.abs(tx - cam.x) < 0.3) cam.x = tx; if (Math.abs(ty - cam.y) < 0.3) cam.y = ty;
   camX = Math.round(cam.x); camY = Math.round(cam.y);
@@ -2515,7 +2519,7 @@ function renderWorld() {
   ctx.fillStyle = PALHEX[INK]; ctx.fillRect(0, 0, VW, VH);
   // ズーム：プレイヤーの画面位置を中心にワールドだけを拡大縮小（HUD等はこの外で描く）
   const z = zoomF();
-  viewCx = L ? L.cx : VW / 2; viewCy = L ? L.cy : VH / 2;
+  viewCx = L ? L.cx : VW / 2; viewCy = L ? L.cy : (VH - 36) / 2;
   ctx.save();
   ctx.translate(viewCx, viewCy); ctx.scale(z, z); ctx.translate(-viewCx, -viewCy);
   ctx.drawImage(floorCv, -camX, -camY);
@@ -2525,10 +2529,22 @@ function renderWorld() {
   const y0 = Math.max(0, Math.floor((camY + dt2) / TS) - 1), y1 = Math.min(M.h - 1, Math.ceil((camY + db) / TS) + 2);
   if (typeof drawV17Ground === 'function') drawV17Ground(x0, x1, y0, y1); // v0.17 部屋の顔・罠・休憩所（床の上、壁には触らない）
   // ---- 床の上の情報：危険マス・照準線 ----
-  if (idle && S.showDanger && G.dangerE) {
+  if (idle && S.showDanger && (G.danger3 || G.dangerE)) {
+    // v0.19 危険3段階：3=次ターン当たる（濃い赤ベタ＋点滅枠）／2=2ターン先（薄い赤）／1=射線（赤の点線）
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const d = G.dangerE[y * M.w + x]; if (!d || !visible(x, y)) continue;
-      ctx.drawImage(hatch(d === 2 ? (((NOW / 220) | 0) % 2 ? 17 : 18) : 19, d === 2), x * TS - camX, y * TS - camY); // 最強の危険は脈打つ
+      const d = G.danger3 ? G.danger3[y * M.w + x] : (G.dangerE[y * M.w + x] === 2 ? 3 : G.dangerE[y * M.w + x]);
+      if (!d || !visible(x, y)) continue;
+      const X = x * TS - camX, Y = y * TS - camY;
+      if (d === 3) {
+        ctx.save(); ctx.globalAlpha = ((NOW / 220) | 0) % 2 ? 0.62 : 0.45;
+        px(ctx, X + 1, Y + 1, 17, 14, 14); ctx.restore();
+        if (((NOW / 220) | 0) % 2) rect(ctx, X, Y, 16, 16, 20); else rect(ctx, X, Y, 16, 16, 17);
+      } else if (d === 2) {
+        ctx.save(); ctx.globalAlpha = 0.3; px(ctx, X + 1, Y + 1, 18, 14, 14); ctx.restore();
+        ctx.drawImage(hatch(19, false), X, Y);
+      } else {
+        for (let i = 2; i < 14; i += 4) { px(ctx, X + i, Y + 1, 17, 2, 1); px(ctx, X + i, Y + 14, 17, 2, 1); px(ctx, X + 1, Y + i, 17, 1, 2); px(ctx, X + 14, Y + i, 17, 1, 2); }
+      }
     }
   }
   // 敵の照準線（予告）
@@ -2623,7 +2639,7 @@ function litRedraw(it) { // 物を一時キャンバスに描き、その形の�
   ctx.drawImage(litCv, 0, 0, w, h, x, y, w, h);
 }
 // ---- 足元の印：影はマスの中心、枠はマスいっぱい（1ドット内側）。移動中は元のマス（点線）と行き先のマス（実線） ----
-const TEAMCOL = { p: 8, partner: 26, e: 17, ghost: 16 }; // 主人公=白・相棒=緑・敵=赤
+const TEAMCOL = { p: 31, partner: 25, e: 17, x: 25, ghost: 16 }; // v0.19 自分=シアン・敵=赤・住民/相棒=緑
 const markCache = {};
 // 枠は奥半分（上の辺）を体の下に、手前半分（下の辺）を体の上に描く。床の高さの線なので前後関係はこれで正しい
 function tileRing(col, dashed, half = 0) { // half: 0=全部 1=奥半分 2=手前半分
@@ -2641,13 +2657,26 @@ function footShadow(r) { // マス中心のディザの影（楕円）
 }
 function teamColor(e, ghost) { return ghost ? TEAMCOL.ghost : e.isPartner ? TEAMCOL.partner : TEAMCOL[e.team] ?? 7; }
 function drawGround(e, pos, ghost, half = 1) {
-  const D = e.disp, col = teamColor(e, ghost), fly = e.type === 'bat';
+  const D = e.disp, col0 = teamColor(e, ghost), fly = e.type === 'bat';
+  // 自分の番は輪が脈打つ
+  const myTurn = e === G.player && !G.queue.length && !cur && G.phase === 'play' && !G.inHome;
+  const col = myTurn && ((NOW / 300) | 0) % 2 ? 32 : col0;
   const movingNow = D.moving && cur && cur.e.t === 'move' && cur.e.id === e.id;
   if (movingNow) {
     ctx.drawImage(tileRing(col, true, half), D.fx * TS - camX, D.fy * TS - camY);
     ctx.drawImage(tileRing(col, false, half), D.tx * TS - camX, D.ty * TS - camY);
   } else ctx.drawImage(tileRing(col, false, half), D.x * TS - camX, D.y * TS - camY);
   if (!ghost && half === 1) ctx.drawImage(footShadow(fly ? 4 : 6), Math.round(pos.x - camX) - 8, Math.round(pos.y - camY) - 8);
+  // 向きは足元マスの矢印（手前半分で体の上に描く）
+  if (!ghost && half === 2 && !movingNow) {
+    const [dx, dy] = DIRS[D.dir], cx = D.x * TS + 8 - camX, cy = D.y * TS + 8 - camY;
+    const ax = cx + dx * 6, ay = cy + dy * 6, pxv = -dy, pyv = dx;
+    px(ctx, ax - 1, ay - 1, INK, 3, 3);
+    px(ctx, ax, ay, col0);
+    px(ctx, ax - dx + pxv, ay - dy + pyv, col0);
+    px(ctx, ax - dx - pxv, ay - dy - pyv, col0);
+    if (myTurn) { const r = ((NOW / 300) | 0) % 2 ? 9 : 8; for (const [ox, oy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) px(ctx, cx + ox, cy + oy, 32, 2, 2); }
+  }
 }
 function entItem(e, ghost) {
   const D = e.disp, pos = entPos(e), sp = charSprite(e.type, e.guns.length ? gun(e) : null);
@@ -2730,7 +2759,7 @@ function drawAimLine(e, d, hostile) {
       drawIconO(ctx, 'homing', sx - 2, sy - 14, 21); // 「ホーミングするよ」の印
     } else if (hostile) {
       const ph = ((NOW / 60) | 0) % 6;
-      for (let i = st0; i < n; i++) { if (((i + 6 - ph) % 6) < 3) px(ctx, sx + ux * i, sy + uy * i, (i & 1) ? 19 : 17); }
+      for (let i = st0; i < n; i++) { if (((i + 6 - ph) % 6) < 3) px(ctx, sx + ux * i, sy + uy * i, (i % 6 === 0) ? 17 : 16); } // v0.19 薄い赤の線
     } else {
       for (let i = st0; i < n; i += 3) px(ctx, sx + ux * i, sy + uy * i, 31);
       // 1手番で弾が進む距離ごとに目盛り
@@ -2831,7 +2860,15 @@ function drawMarkers(e, idle) {
     const urgent = act.num > 0 && act.icon !== 'reload';
     const bob2 = urgent && ((NOW / 200) | 0) % 2 ? -1 : 0;
     px(ctx, X - 9, top - 3 + bob2, INK, 5, 5); px(ctx, X - 8, top - 2 + bob2, ownerCol(e.id), 3, 3);
-    drawIconO(ctx, act.icon, X - 3, top - 4 + bob2 - pop, act.col);
+    if (act.icon === 'actMove' && act.dir !== undefined && act.dir >= 0) {
+      // 移動：進む向きの矢印
+      const [dx, dy] = DIRS[act.dir], cx = X, cy = top - 1 + bob2 - pop;
+      for (let i = -3; i <= 3; i++) px(ctx, cx + dx * i, cy + dy * i, INK, 2, 2);
+      for (let i = -3; i <= 3; i++) px(ctx, cx + dx * i, cy + dy * i, 7);
+      px(ctx, cx + dx * 2 - dy, cy + dy * 2 + dx, 7); px(ctx, cx + dx * 2 + dy, cy + dy * 2 - dx, 7);
+    } else if (act.icon === 'waitDots') {
+      for (let i = -1; i <= 1; i++) { px(ctx, X + i * 4 - 1, top - 2 + bob2 - pop, INK, 3, 3); px(ctx, X + i * 4, top - 1 + bob2 - pop, 7); }
+    } else drawIconO(ctx, act.icon, X - 3, top - 4 + bob2 - pop, act.col);
     if (act.num > 0) text(ctx, String(act.num), X + 5, top - 3 + bob2, urgent ? 20 : 21, INK);
   } else if (ic === 'sleep') { const k = ((NOW / 400) | 0) % 3; drawIconO(ctx, 'sleep', X + 3 + k, top - k * 2); }
   else if (ic === 'reload') {
@@ -3182,7 +3219,7 @@ function drawTurnStripV(order) {
 }
 function drawGunPanel(T) {
   if (T) return drawGunPanelT(T);
-  const p = G.player, g = gun(p), st = gunStats(g), w = 128, h = 40, x0 = VW - w - 3, y0 = VH - h - 3;
+  const p = G.player, g = gun(p), st = gunStats(g), w = 128, h = 48, x0 = VW - w - 3, y0 = VH - h - 3; // v0.19 耐久の段を追加
   plate(x0, y0, w, h); G.rGun = { x: x0, y: y0, w, h };
   { const gt = gunTier(g); if (gt >= 2) { px(ctx, x0, y0, TIER_COL[gt], w, 2); rect(ctx, x0, y0, w, h, TIER_COL[gt]); } }
   ctx.drawImage(gun2D(g), x0 + 2, y0 + 2);
@@ -3200,8 +3237,8 @@ function drawGunPanel(T) {
     if (i < ammo) { px(ctx, X, Y, R[0], 2, 1); px(ctx, X, Y + 1, R[1], 2, 4); px(ctx, X, Y + 5, 11, 2, 1); }
     else px(ctx, X, Y + 1, 2, 2, 5);
   }
-  text(ctx, ammo + '/' + st.mag, bx, y0 + 30, ammo ? 8 : 17);
-  drawIcon(ctx, 'ammoBox', x0 + 86, y0 + 30); text(ctx, S.infAmmo ? '99' : reserve(), x0 + 93, y0 + 30, 7);
+  textBig(ctx, ammo + '/' + st.mag, bx, y0 + 26, ammo ? 8 : 17, -1); // v0.19 残弾は大きく
+  drawIcon(ctx, 'ammoBox', x0 + 92, y0 + 28); text(ctx, S.infAmmo ? '99' : reserve(), x0 + 99, y0 + 28, 7);
   // リロード
   if (p.reload > 0) {
     const k = ((NOW / 100) | 0) % 2; drawIcon(ctx, 'reload', x0 + 108, y0 + 4, k ? 31 : 32);
@@ -3222,8 +3259,16 @@ function drawGunPanel(T) {
     hot(x0 + 30, y0 - 16, 98, 15, { click: () => swapGun() });
   }
   hot(x0, y0, w, h, { click: () => openScreen('custom') });
-  drawKey(ctx, 'C', x0 + w - 12, y0 + 28);
-  { const kx = x0 + w - 24; drawKey(ctx, 'I', kx, y0 + 28, !!(G.info && G.info.kind === 'gun')); hot(kx, y0 + 28, 9, 10, { click: exToggleGun }); }
+  drawKey(ctx, 'C', x0 + w - 12, y0 + 36);
+  { const kx = x0 + w - 24; drawKey(ctx, 'I', kx, y0 + 36, !!(G.info && G.info.kind === 'gun')); hot(kx, y0 + 36, 9, 10, { click: exToggleGun }); }
+  // v0.19 耐久バー＋数字
+  if (g.durMax) {
+    const dr = clamp((g.dur ?? g.durMax) / g.durMax, 0, 1);
+    drawIcon(ctx, 'gear', x0 + 48, y0 + 36, dr <= 0.3 ? 19 : 5);
+    px(ctx, x0 + 56, y0 + 37, 2, 34, 4);
+    px(ctx, x0 + 56, y0 + 37, dr <= 0 ? 17 : dr <= 0.3 ? 19 : 25, Math.round(dr * 34), 4);
+    text(ctx, Math.ceil(g.dur ?? 0) + '/' + g.durMax, x0 + 56, y0 + 42, dr <= 0.3 ? 19 : 7);
+  }
 }
 function drawEnemyCard(T) {
   if (G.phase !== 'play') return;
@@ -3231,7 +3276,7 @@ function drawEnemyCard(T) {
   if (!e || e.team !== 'e' || e.disp.dead || !visible(e.disp.x, e.disp.y)) return;
   const g = gun(e), st = gunStats(g), D = e.disp;
   const w = 76, h = 42; // 盤面を隠さないよう、銃の欄の上に固定
-  let x = VW - 128 - 3, y = VH - 40 - 3 - h - 2 - (G.player.guns.length > 1 ? 17 : 0);
+  let x = VW - 128 - 3, y = VH - 48 - 3 - h - 2 - (G.player.guns.length > 1 ? 17 : 0); // v0.19 銃の欄の高さに合わせる
   if (T) { x = T.gunX; y = T.gunY - h - 2 - (G.player.guns.length > 1 ? 17 : 0); }
   plate(x, y, w, h); G.rCard = { x, y, w, h, e };
   { const gt = gunTier(g); if (gt >= 2) rect(ctx, x, y, w, h, TIER_COL[gt]); }
@@ -4091,6 +4136,14 @@ function exGuide() {
     [exIc('pushI'), '敵を押すのはNキー、Shift＋移動、隣の敵を右クリック、スマホは押すボタン。手番を使うが照準が外れ、罠や弾のマスへずらしたり壁にぶつけたりできる。ボスは重くて押せない'],
     [exIc('zoneHospital'), '病院（薬棚）・学校（倒せる机）・銭湯（湯船で1回回復）・ゲーセン（筐体ガチャ）が増え、8ゾーンを3階ごとに巡る。駐車場のドラム缶は撃つと爆発する'],
   ])}</section>`;
+  h += `<section><h3>画面の読み方（v0.19）</h3>${exList([
+    [exIc('heart'), '左上：階数・HP・満腹度・ボルテージ・覚醒ボタン。右上：ミニマップ（敵=赤点／アイテム=黄点／階段=青／自分=シアン）'],
+    [exIc('hand'), '下の2行ログに出来事が言葉で出る（「ゴブリンが撃った！」「スライムに6ダメージ」）。自分の番は末尾に▶'],
+    [exIc('bullet'), '右下：銃・残弾（大きい数字）・耐久・回復／食料のショートカット。依頼は階に入った時だけ中央に出る'],
+    [exIc('actAim'), '足元の輪：自分=シアン／敵=赤／住民=緑。矢印が向き。敵の頭上は意図（照準=撃つ／矢印=移動／弾=リロード／…=待機）'],
+    [exIc('skull'), '危険マス3段階：濃い赤ベタ＋点滅枠=次ターン当たる／薄い赤=2ターン先／赤の点線=射線'],
+    [exIc('eye'), '表示密度は右上の「簡易／標準」で切替。簡易はHP・残弾・ログだけ'],
+  ])}</section>`;
   h += `<section><h3>操作と手番</h3>${exList([[exIc('hand'), 'あさる：体の上か隣で1手番。中で物を移すのは手番を使わない'], [exIc('swap'), '付け替え：カスタム画面で。手番を使わない。外れたパーツはリュックへ'], [exIc('down'), '外す：サイト・属性コア・ストックだけ。リュックへ戻る'], [exIc('strip'), '剥ぐ：銃をばらしてパーツと弾にする（銃には戻せない）'], [exIc('down'), '地面に置く：枠の外へドラッグして離す（スマホは選んで↓ボタンでも）。同じ場所に重ならず隣の空いたマスへ散らばり、拾い直せる。捨てる操作はない']])}</section>`;
   return h + '</div>';
 }
@@ -4731,14 +4784,16 @@ function enemyAct(e) {
   if (e.disp.aim >= 0) return (role === 'sniper' || e.sniperBoss)             // 狙撃：溜めの残り手番
     ? { icon: 'scope', col: 17, num: (e.aimT || 0) + 1 }
     : { icon: 'actAim', col: 17, num: 1 };                                    // 照準中：次の手番に撃つ
-  if (e.disp.reload > 0) return { icon: 'reload', col: 31, num: e.disp.reload };
+  if (e.disp.reload > 0) return { icon: 'bullet', col: 31, num: e.disp.reload }; // v0.19 リロード=弾の印
   if (role === 'support' || e.type === 'bat') {                               // 支援：回復する／した
     if (e.actHealTurn !== undefined && G.turn - e.actHealTurn <= 1) return { icon: 'heal', col: 25, num: 0 };
     if ((e.cd || 0) <= 0 && G.ents.some(o => o !== e && o.team === 'e' && alive(o) && o.hp < o.maxhp &&
       Math.max(Math.abs(o.x - e.x), Math.abs(o.y - e.y)) <= 6 && los(G.M, e.x, e.y, o.x, o.y)))
       return { icon: 'heal', col: 25, num: 0 };
   }
-  return { icon: 'actMove', col: 6, num: 0 };                                 // 移動中（近づいてくる）
+  if (e.st && e.st.freeze > 0) return { icon: 'waitDots', col: 6, num: 0 };   // v0.19 待機（…）
+  const tgt = e.last || G.player;                                             // v0.19 移動：進む向きの矢印
+  return { icon: 'actMove', col: 6, num: 0, dir: dirOf(tgt.x - e.x, tgt.y - e.y) };
 }
 
 // ---- src/69_v16.js ----
@@ -8340,6 +8395,484 @@ drawV17Marks = function (idle) {
   }
 };
 
+// ---- src/69_v19.js ----
+// ===== v0.19.0：UI/UX第1段階（ポケダン式の骨格。仕様・核は不変、壁には触らない） =====
+// 左上=階数とHP・満腹度、右上=ミニマップ、下=2行メッセージログ、右下=銃・残弾・耐久・ショートカット。
+// 上部の依頼バナー（missionchip）と説明札は廃止。依頼は階に入った時だけ中央に2秒、説明はログとメニュー下部へ。
+// 足元の輪：自分シアン／敵赤／住民緑＋向き矢印。危険マス3段階。敵の意図は撃つ／移動／リロード／待機。
+// 表示密度「標準/簡易」切替（簡易はHP・残弾・ログだけ）。既定ズームを上げ、探索済みは薄暗く残す。
+
+// ---- 設定の移行（1回だけ：ズームと探索済みの明るさを読みやすい側へ） ----
+if (!S.density) S.density = 'std';
+if (!S.v19) {
+  S.v19 = 1;
+  if ((S.zoom | 0) < 3) S.zoom = 3;               // 既定ズーム 1.0 -> 1.4（盤面が主役）
+  if ((S.memDim ?? 0.3) <= 0.3) S.memDim = 0.48;  // 探索済みは薄暗く残し、未探索だけ黒
+  try { localStorage.setItem('bd_settings', JSON.stringify(S)); } catch (e) { }
+}
+const v19Simple = () => S.density === 'simple';
+function v19ToggleDensity() {
+  S.density = v19Simple() ? 'std' : 'simple';
+  try { localStorage.setItem('bd_settings', JSON.stringify(S)); } catch (e) { }
+  if (window.SFX) SFX.play('swap');
+  logAdd(v19Simple() ? '表示を簡易にした（HP・残弾・ログだけ）' : '表示を標準にした', 31);
+}
+
+// ---- メッセージログ（出来事を言葉で。2行だけ見せ、履歴は少し残す） ----
+G.log = G.log || [];
+if (!G.log.length) G.log.push({ txt: 'スライムの里。住民に話しかけて依頼を受けよう', col: 26, t: 0 });
+let v19LogKey = '', v19LogRectKey = '';
+function logAdd(txt, col = 8) {
+  if (!txt) return;
+  const last = G.log[G.log.length - 1];
+  if (last && last.txt === txt && NOW - last.t < 400) return; // 同じ文の連打は1つに
+  G.log.push({ txt: String(txt), col, t: NOW });
+  if (G.log.length > 40) G.log.splice(0, G.log.length - 40);
+}
+function v19Name(e) {
+  if (!e) return '何か';
+  if (e === G.player) return 'あなた';
+  if (e.isPartner) return '相棒';
+  if (e.residentId) { const r = V18_RESIDENTS.find(x => x.id === e.residentId); return r ? r.name : '住民'; }
+  const nm = (typeof SPECIES_NAME !== 'undefined' && SPECIES_NAME[e.type]) || e.type;
+  return (e.boss ? 'ボス ' : e.midboss ? '中ボス ' : '') + nm;
+}
+const v19Esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// ログの置き場所（キャンバス座標）。スマホ縦は操作ボタンの上、横は銃の欄と撃つボタンの間
+function v19LogRect(T) {
+  if (T && T.port) return { x: 3, y: T.py0 - 22, w: 128, h: 20 };
+  if (T) return { x: 178, y: VH - 23, w: Math.max(120, VW - 178 - 150), h: 20 };
+  return { x: 3, y: VH - 21, w: Math.min(190, Math.max(150, VW - 196)), h: 18 };
+}
+function v19DrawLog(T) {
+  const el = document.getElementById('msglog'); if (!el) return;
+  const show = G.phase === 'play' || G.phase === 'dead'; // メニュー中は下部の説明欄を優先
+  if (!show) { if (el.style.display !== 'none') el.style.display = 'none'; v19LogKey = ''; return; }
+  const lines = G.log.slice(-2);
+  const idle = !G.queue.length && !cur && G.phase === 'play' && !G.inHome;
+  const key = lines.map(l => l.txt + '|' + l.col).join('\n') + '|' + (idle ? 1 : 0);
+  if (key !== v19LogKey) {
+    v19LogKey = key;
+    el.innerHTML = lines.map((l, i) => {
+      const newest = i === lines.length - 1;
+      const mark = newest && idle ? '<span class="cur">▶</span>' : '<span class="cur"></span>';
+      return `<div class="${newest ? 'new' : 'old'}" style="color:${PALHEX[l.col] || PALHEX[8]}">${mark}${v19Esc(l.txt)}</div>`;
+    }).join('') || '<div class="old"><span class="cur"></span></div>';
+  }
+  const R = v19LogRect(T), r = cv.getBoundingClientRect(), k = r.width / VW;
+  const rk = [R.x, R.y, R.w, R.h, r.left | 0, r.top | 0, k.toFixed(3)].join(',');
+  if (rk !== v19LogRectKey) {
+    v19LogRectKey = rk;
+    el.style.display = 'block';
+    el.style.left = (r.left + R.x * k) + 'px';
+    el.style.top = (r.top + R.y * k) + 'px';
+    el.style.width = (R.w * k) + 'px';
+    el.style.height = (R.h * k) + 'px';
+    el.style.fontSize = Math.max(11, Math.min(20, 5 * k)) + 'px';
+  } else if (el.style.display !== 'block') el.style.display = 'block';
+}
+
+// ---- 出来事をログへ（アニメ再生の開始に合わせるので、絵と文が同時に出る） ----
+const v19EvStart0 = evStart;
+evStart = function (e) {
+  const o = e.id !== undefined ? entById(e.id) : null;
+  const seen = o && (o.team === 'p' || o.team === 'x' || visible(o.disp.x, o.disp.y) || visible(o.x, o.y));
+  if (seen && !G.inHome) {
+    if (e.t === 'shoot') logAdd(o === G.player ? 'あなたが撃った！' : `${v19Name(o)}が撃った！`, o === G.player ? 32 : 19);
+    else if (e.t === 'aim' && o.team === 'e') logAdd(`${v19Name(o)}が狙っている`, 19);
+    else if (e.t === 'notice' && e.lvl === 2 && o.team === 'e') logAdd(e.fuse ? `${v19Name(o)}の導火線に火がついた！` : `${v19Name(o)}が気づいた！`, 19);
+    else if (e.t === 'reload') {
+      if (e.left <= 0) logAdd(o === G.player ? 'リロード完了' : `${v19Name(o)}のリロードが終わった`, 31);
+      else if (e.max && e.left >= e.max) logAdd(o === G.player ? `リロード中…（あと${e.left}手番）` : `${v19Name(o)}はリロード中`, 31);
+    }
+    else if (e.t === 'die' && o.team === 'e') logAdd(`${v19Name(o)}は倒れた！`, 20);
+    else if (e.t === 'down') logAdd(`${v19Name(o)}は倒れてしまった`, 19);
+    else if (e.t === 'heal' && o === G.player) logAdd('体力が戻った', 26);
+    else if (e.t === 'frozen') logAdd(`${v19Name(o)}は凍って動けない`, 32);
+    else if (e.t === 'explode') logAdd('爆発した！', 19);
+    else if (e.t === 'deny' && o === G.player) {
+      const why = { empty: '弾がない！ Rキー／リロードボタンで込める', reload: 'いまはリロード中', heal: '回復薬がないか、体力は満タン', locked: '安全な階段は封鎖中。ボスを倒すと開く', special: '込められる特殊弾がない', sbcompat: 'その弾はいまの銃には使えない' }[e.why];
+      if (why) logAdd(why, 20);
+    }
+    else if (e.t === 'gameover') logAdd('倒れてしまった…', 17);
+  }
+  return v19EvStart0(e);
+};
+const v19ApplyHit0 = applyHit;
+applyHit = function (h) {
+  const o = entById(h.id);
+  if (o && (o.team === 'p' || visible(o.disp.x, o.disp.y))) {
+    if (h.dmg <= 0) logAdd(`${v19Name(o)}は弾をはね返した！`, 31);
+    else if (h.dot) logAdd(`${v19Name(o)}は${h.elem === 'fire' ? '燃えて' : '毒で'}${h.dmg}ダメージ`, 19);
+    else logAdd(`${v19Name(o)}に${h.dmg}ダメージ${h.weak ? '（弱点！）' : h.resist ? '（効きにくい）' : ''}${h.crit ? ' 会心！' : ''}`, o === G.player ? 18 : h.weak ? 20 : 8);
+  }
+  return v19ApplyHit0(h);
+};
+// 通知札（stageBanner）はログへ。階に入った時だけ中央表示（下の enterFloor）
+const v19StageBanner0 = stageBanner;
+stageBanner = function (title, sub, col) {
+  if (title === '依頼開始' || title === '出発') return; // 入階バナー＋ログで足りる
+  const c = { '#ffd05a': 20, '#ff9a5a': 19, '#f0643f': 18, '#7fd4f5': 31, '#8fd0ff': 31, '#9c97ab': 6, '#7ee787': 26 }[col] || 8;
+  logAdd(sub ? `${title}：${sub}` : title, c);
+};
+// 被弾札はログと重なるので出さない
+if (typeof updateHurtUI === 'function') updateHurtUI = function () { const el = document.getElementById('hurtbanner'); if (el) el.style.display = 'none'; };
+// 階に入った時だけ中央に2秒「2F 自由に登る」
+const v19EnterFloor0 = enterFloor;
+enterFloor = function (f) {
+  const r = v19EnterFloor0(f);
+  if (!G.inHome && G.phase !== 'home') {
+    const mission = typeof v18MissionText === 'function' ? v18MissionText(G.mission) : '自由に登る';
+    const sup = G.suppressBanner; G.suppressBanner = false;
+    v19StageBanner0(`${f}F`, mission, '#ffd05a');
+    G.suppressBanner = sup;
+    if (typeof V17_BANNER !== 'undefined') V17_BANNER.until = NOW + 2000;
+    logAdd(`${f}F　${mission}`, 20);
+    if (f === 1 && G.turn === 0) logAdd(TOUCH ? '方向パッドで歩く／赤いボタンで撃つ' : 'WASD・矢印で歩く／クリックで撃つ', 7);
+  }
+  return r;
+};
+
+// ---- 危険マス3段階：3=次ターン当たる／2=2ターン先／1=射線 ----
+// 既存の computeDanger（2=弾の次マス等、1=照準線等）はそのまま使い、表示用に3段階へ組み直す（仕様不変）
+const v19ComputeDanger0 = computeDanger;
+computeDanger = function () {
+  const r = v19ComputeDanger0();
+  const M = G.M; if (!M) return r;
+  const N = M.w * M.h, d3 = new Uint8Array(N);
+  if (G.dangerE) for (let i = 0; i < N; i++) if (G.dangerE[i] === 2) d3[i] = 3; else if (G.dangerE[i] === 1) d3[i] = 1;
+  // 飛んでいる敵弾：次の1手番ぶんは3、その次の1手番ぶんは2
+  for (const b of G.bullets || []) {
+    if (!b.alive || b.team !== 'e' || !b.spd) continue;
+    const path = bulletPath(b, Math.min(b.left, b.spd * 2));
+    path.forEach(([x, y], k) => { const i = y * M.w + x; const v = k < b.spd ? 3 : 2; if (d3[i] < v) d3[i] = v; });
+  }
+  // 狙っている敵：撃たれた弾が届く範囲（弾速ぶん）は2、それより先の射線は1
+  for (const e of G.ents) {
+    if (e.team !== 'e' || !alive(e) || e.aim < 0) continue;
+    const st = gunStats(gun(e)), dirs = st.pat === 'spread' ? [(e.aim + 7) % 8, e.aim, (e.aim + 1) % 8] : [e.aim];
+    for (const d of dirs) {
+      if (st.homing) {
+        const fake = { x: e.x, y: e.y, dir: d, left: st.rng, homing: 1, lob: st.elem === 'toxic', team: 'e' };
+        bulletPath(fake, st.rng).forEach(([x, y], k) => { const i = y * M.w + x; const v = k < st.spd ? 2 : 1; if (d3[i] < v) d3[i] = v; });
+        continue;
+      }
+      let k = 0;
+      for (const [x, y, w] of lineTiles(e.x, e.y, d, st.rng, st.elem === 'toxic')) {
+        if (w === 'wall') break;
+        const i = y * M.w + x, v = k < st.spd ? 2 : 1;
+        if (d3[i] < v) d3[i] = v;
+        k++; if (w) break;
+      }
+    }
+  }
+  G.danger3 = d3;
+  return r;
+};
+
+// ---- ミニマップ（右上固定。敵=赤点・アイテム=黄点・階段=青・自分=シアン・住民=緑） ----
+function v19Minimap(right, top) {
+  const M = G.M, s = 1; // 1マス=1ドットで全体（50x38 / 町48x34）が入る
+  const w = M.w * s, h = M.h * s, x0 = right - w - 4, y0 = top;
+  plate(x0, y0, w + 4, h + 4);
+  const ox = x0 + 2, oy = y0 + 2;
+  for (const room of M.specialRooms || []) { const face = V17_ROOMS[room.face]; px(ctx, ox + room.x, oy + room.y, face.dark, room.w, room.h); rect(ctx, ox + room.x, oy + room.y, room.w, room.h, face.col); }
+  for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) {
+    const i = y * M.w + x; if (!M.seen[i]) continue;
+    const t = M.t[i]; if (t === T_VOID) continue;
+    px(ctx, ox + x, oy + y, t === T_WALL ? 5 : (visible(x, y) ? 4 : 2));
+  }
+  if (G.inHome) for (const f of TOWN_FACILITIES) px(ctx, ox + f.x - 1, oy + f.y - 1, f.col, 3, 3);
+  let nEnemy = 0, nItem = 0, nStairs = 0;
+  for (const st of M.stairsList || [M.stairs]) {
+    if (!st) continue; nStairs++;
+    const locked = typeof v17StairsLocked === 'function' && v17StairsLocked(st);
+    px(ctx, ox + st.x - 1, oy + st.y - 1, locked ? 28 : 30, 3, 3); // 階段=青
+    px(ctx, ox + st.x, oy + st.y, 32);
+  }
+  for (const e of G.ents) {
+    const D = e.disp;
+    if (D.dead) { if (e.cont && e.cont.items.length && M.seen[D.y * M.w + D.x]) { px(ctx, ox + D.x, oy + D.y, 20, 2, 2); nItem++; } continue; }
+    if (e === G.player) continue;
+    if (e.team === 'e') { if (visible(D.x, D.y)) { px(ctx, ox + D.x, oy + D.y, e.fuse && ((NOW / 160) | 0) % 2 ? 20 : 17, 2, 2); nEnemy++; } }
+    else if (e.team === 'x' || e.isPartner) px(ctx, ox + D.x, oy + D.y, 25, 2, 2);
+  }
+  const p = G.player;
+  px(ctx, ox + p.disp.x - 1, oy + p.disp.y - 1, 31, 3, 3);
+  px(ctx, ox + p.disp.x, oy + p.disp.y, 8);
+  MM.w = w + 4; MM.h = h + 4;
+  G.v19mm = { enemy: nEnemy, item: nItem, stairs: nStairs, x: x0, y: y0, w: w + 4, h: h + 4 };
+  return G.v19mm;
+}
+
+// ---- 左上：階数とHP・満腹度（1枚に集約） ----
+function v19TopPanel(T) {
+  const p = G.player, M = G.M;
+  const w = T && T.port ? 118 : 176, h = 46, x0 = 3, y0 = 3;
+  plate(x0, y0, w, h);
+  if (lowHp() && ((NOW / 260) | 0) % 2 === 0) rect(ctx, x0, y0, w, h, 17);
+  ctx.drawImage(miniPortrait('slime'), x0 + 3, y0 + 3);
+  textBig(ctx, String(G.floor), x0 + 4, y0 + 20, 8, -1);
+  drawIcon(ctx, 'stairsUp', x0 + 5 + String(G.floor).length * 8, y0 + 21);
+  drawIcon(ctx, M.zone.icon, x0 + 4, y0 + 33);
+  const mod = M.modifier && typeof V17_MODS !== 'undefined' && V17_MODS[M.modifier];
+  if (mod) drawIconO(ctx, mod.icon, x0 + 14, y0 + 33, mod.col);
+  hot(x0, y0, 30, h, { click: () => { if (G.phase === 'play' && !G.inHome) openScreen('records'); }, ic: 'records' });
+  const bx = x0 + 34, bw = w - 34 - 38;
+  // HP
+  drawIcon(ctx, 'heart', bx, y0 + 4);
+  const hurt = G.hurtT && NOW - G.hurtT < 300;
+  const hw = hpBar(bx + 9, y0 + 5, bw, Math.max(0, p.disp.hp), p.maxhp, hurt && ((NOW / 60) | 0) % 2 ? 8 : 17, 5);
+  drawHpGhost(bx + 9, y0 + 5, hw, p);
+  townText(`${Math.max(0, p.disp.hp)}/${p.maxhp}`, bx + 11 + bw, y0 + 3, lowHp() ? 20 : 8, 9);
+  // 満腹度
+  const hungry = (G.hunger ?? 100) < 25;
+  drawIcon(ctx, 'food', bx, y0 + 15);
+  px(ctx, bx + 9, y0 + 16, 2, bw, 5);
+  px(ctx, bx + 9, y0 + 16, hungry ? 17 : 25, Math.round((G.hunger ?? 100) / 100 * bw), 5);
+  townText(String(Math.round(G.hunger ?? 100)), bx + 11 + bw, y0 + 14, hungry ? 19 : 7, 9);
+  // 状態異常・構え
+  let sx = bx + 9;
+  for (const [k, ic] of [['burn', 'burn'], ['poison', 'poison'], ['freeze', 'frozen']]) if (p.st[k] > 0) { drawIcon(ctx, ic, sx, y0 + 24); text(ctx, p.st[k], sx + 4, y0 + 24, 7); sx += 12; }
+  if (G.stance) { drawIcon(ctx, 'stance', sx, y0 + 24); sx += 9; }
+  // ボルテージ＋覚醒（旧・依頼チップの覚醒ボタンはここへ）
+  drawIcon(ctx, 'sparkle', bx, y0 + 34, VOLT_COL[voltStageOf(G.volt || 0)]);
+  const vw2 = Math.max(20, (x0 + w - 34) - (bx + 9) - 24);
+  px(ctx, bx + 9, y0 + 35, 2, vw2, 5);
+  px(ctx, bx + 9, y0 + 35, VOLT_COL[voltStageOf(G.volt || 0)], Math.round(clamp(G.volt || 0, 0, 100) / 100 * vw2), 5);
+  townText('x' + VOLT_MUL[voltStageOf(G.volt || 0)].toFixed(1), bx + 11 + vw2, y0 + 33, 7, 8);
+  const ax = x0 + w - 34, ay = y0 + 26, aw = 31, ah = 17;
+  const ready = G.awaken > 0 || (G.awakenGauge || 0) >= 100;
+  plate(ax, ay, aw, ah, ready ? 16 : 2);
+  px(ctx, ax + 2, ay + ah - 4, 31, Math.round(clamp(G.awakenGauge || 0, 0, 100) / 100 * (aw - 4)), 2);
+  townText(G.awaken > 0 ? `覚醒${G.awaken}` : '覚醒', ax + aw / 2, ay + 2, ready ? 21 : 6, 8, 'center');
+  if (ready && ((NOW / 300) | 0) % 2 === 0) rect(ctx, ax, ay, aw, ah, 31);
+  hot(ax, ay, aw, ah, { click: () => v18Awaken(), ic: 'awaken', tb: 1 });
+  G.v19top = { x: x0, y: y0, w, h };
+}
+// 簡易表示：HPだけ（左上）
+function v19SimpleTop() {
+  const p = G.player, w = 118, h = 24, x0 = 3, y0 = 3;
+  plate(x0, y0, w, h);
+  if (lowHp() && ((NOW / 260) | 0) % 2 === 0) rect(ctx, x0, y0, w, h, 17);
+  townText(`${G.floor}F`, x0 + 5, y0 + 6, 8, 10);
+  drawIcon(ctx, 'heart', x0 + 30, y0 + 7);
+  hpBar(x0 + 39, y0 + 8, 44, Math.max(0, p.disp.hp), p.maxhp, 17, 5);
+  townText(`${Math.max(0, p.disp.hp)}/${p.maxhp}`, x0 + 86, y0 + 6, 8, 9);
+}
+// 簡易表示：残弾だけ（右下）
+function v19SimpleAmmo(T) {
+  const p = G.player, g = gun(p), st = gunStats(g);
+  const ammo = Math.max(0, p.disp.ammo ?? g.ammo);
+  const w = 76, h = 30;
+  const x0 = T ? (T.port ? 3 : T.gunX) : VW - w - 3;
+  const y0 = T ? T.gunY + 6 : VH - h - 3;
+  plate(x0, y0, w, h); G.rGun = { x: x0, y: y0, w, h };
+  ctx.drawImage(gun2D(g), 6, 6, 36, 14, x0 + 2, y0 + 8, 36, 14);
+  textBig(ctx, ammo + '/' + st.mag, x0 + 40, y0 + 7, ammo ? 8 : 17, -1);
+  if (p.reload > 0) { drawIcon(ctx, 'reload', x0 + 40, y0 + 19, 31); segBar(x0 + 48, y0 + 20, st.rel - p.reload, st.rel, 31, 3, 1, 3); }
+  hot(x0, y0, w, h, { click: () => openScreen('custom'), tb: 1 });
+}
+// ショートカット：回復・食料（右下、銃の欄のとなり／タッチは銃の欄の右）
+function v19Shortcuts(T) {
+  const p = G.player;
+  const heals = G.inv.items.filter(i => i.kind === 'heal').length;
+  const foods = G.inv.items.filter(i => i.kind === 'food').length;
+  const btn = (x, y, w, h, ic, label, n, act, hot2) => {
+    plate(x, y, w, h, n > 0 ? 2 : 1);
+    drawIcon(ctx, ic, x + 3, y + ((h - 7) >> 1));
+    townText(`${label}${n}`, x + 12, y + ((h - 9) >> 1), n > 0 ? 8 : 5, 8);
+    if (hot2 && ((NOW / 300) | 0) % 2 === 0) rect(ctx, x, y, w, h, 25);
+    hot(x, y, w, h, { click: () => playerAct({ t: act }), ic: 'sc_' + act, tb: 1 });
+  };
+  if (!T) {
+    const x = VW - 131 - 56, y = VH - 51;
+    btn(x, y, 52, 22, 'heal', '回復', heals, 'heal', lowHp() && heals > 0);
+    btn(x, y + 24, 52, 22, 'food', '食料', foods, 'food', (G.hunger ?? 100) < 25 && foods > 0);
+    // 押す／帰還（出るときだけ、ショートカットの上）
+    const pushD = v18PushDir(), onStairs = p.x === G.M.stairs.x && p.y === G.M.stairs.y;
+    if (onStairs) { plate(x, y - 24, 52, 22, 16); townText('帰還 L', x + 26, y - 18, 21, 9, 'center'); hot(x, y - 24, 52, 22, { click: () => v18ReturnHome(), ic: 'return', tb: 1 }); }
+    else if (pushD >= 0) { plate(x, y - 24, 52, 22, 2); townText('押す N', x + 26, y - 18, 8, 9, 'center'); hot(x, y - 24, 52, 22, { click: () => playerAct({ t: 'push', d: v18PushDir() }), ic: 'push', tb: 1 }); }
+  } else if (T.port) {
+    // 銃の欄の右：食料（回復は撃つボタンのまわりの既存ボタン）＋押す／帰還
+    const x = T.gunX + 94 + 26, y = T.gunY;
+    btn(x, y, 44, 22, 'food', '食料', foods, 'food', (G.hunger ?? 100) < 25 && foods > 0);
+    const pushD = v18PushDir(), onStairs = p.x === G.M.stairs.x && p.y === G.M.stairs.y;
+    if (onStairs || pushD >= 0) {
+      plate(x, y + 24, 44, 20, onStairs ? 16 : 2);
+      townText(onStairs ? '帰還' : '押す', x + 22, y + 29, onStairs ? 21 : 8, 9, 'center');
+      hot(x, y + 24, 44, 20, { click: () => onStairs ? v18ReturnHome() : playerAct({ t: 'push', d: v18PushDir() }), ic: onStairs ? 'return' : 'push', tb: 1 });
+    }
+  } else {
+    const x = T.gunX + 94 + 26, y = T.gunY;
+    btn(x, y, 44, 22, 'food', '食料', foods, 'food', (G.hunger ?? 100) < 25 && foods > 0);
+    const pushD = v18PushDir(), onStairs = p.x === G.M.stairs.x && p.y === G.M.stairs.y;
+    if (onStairs || pushD >= 0) {
+      plate(x + 46, y, 40, 22, onStairs ? 16 : 2);
+      townText(onStairs ? '帰還' : '押す', x + 66, y + 6, onStairs ? 21 : 8, 9, 'center');
+      hot(x + 46, y, 40, 22, { click: () => onStairs ? v18ReturnHome() : playerAct({ t: 'push', d: v18PushDir() }), ic: onStairs ? 'return' : 'push', tb: 1 });
+    }
+  }
+}
+// 小ボタン列：速度・ヘルプ・表示密度（＋タッチはズーム・全画面）
+function v19Util(T, mm) {
+  const spd = 'X' + S.animSpeed.toFixed(S.animSpeed % 1 ? 1 : 0);
+  const dens = (x, y) => {
+    plate(x, y, 34, 14, 2);
+    townText(v19Simple() ? '標準' : '簡易', x + 17, y + 3, 8, 8, 'center');
+    hot(x, y, 34, 14, { click: v19ToggleDensity, ic: 'density', tb: 1 });
+  };
+  if (!T) {
+    let x = VW - 3, y = mm.y + mm.h + 3;
+    const kw = keycap('?').width; x -= kw; drawKey(ctx, '?', x, y); hot(x, y, kw, 10, { click: () => openScreen('help') });
+    const sw = keycap(spd).width; x -= sw + 3; drawKey(ctx, spd, x, y); hot(x, y, sw, 10, { click: cycleSpeed });
+    dens(VW - 3 - 34, y + 12);
+    return;
+  }
+  if (T.port) {
+    // 右端の縦列（ミニマップの下）
+    let y = mm.y + mm.h + 3; const x = VW - 19, b = 16, h = 14;
+    tbtn(x, y, b, h, () => text(ctx, '+', x + 6, y + 4, 8), () => setZoom(1), { name: 'zoomIn', hl: S.zoom >= ZOOMS.length - 1 ? 0 : 31 }); y += h + 2;
+    tbtn(x, y, b, h, () => text(ctx, '-', x + 6, y + 4, 8), () => setZoom(-1), { name: 'zoomOut', hl: S.zoom <= 0 ? 0 : 31 }); y += h + 2;
+    tbtn(VW - 23, y, 20, h, () => text(ctx, spd, VW - 23 + ((20 - textW(spd)) >> 1) + 1, y + 4, 31), cycleSpeed, { name: 'speed' }); y += h + 2;
+    tbtn(x, y, b, h, 'full', toggleFull); y += h + 2;
+    tbtn(x, y, b, h, () => text(ctx, '?', x + 6, y + 4, 8), () => openScreen('help'), { name: 'help' }); y += h + 2;
+    dens(VW - 37, y);
+    return;
+  }
+  drawTouchUtil(VW - 3, mm.y + mm.h + 3, false);
+  dens(VW - 37, mm.y + mm.h + 19);
+}
+
+// ---- HUD 本体（骨格） ----
+const v19DrawHUD0 = drawHUD;
+let v19TownLogKey = '';
+drawHUD = function () {
+  UIL = UI; UI = [];
+  const T = TOUCH ? touchLayout() : null; G.lay = T;
+  G.rGun = G.rCard = G.rInfoBtn = null;
+  const chip = document.getElementById('missionchip');
+  if (chip && chip.style.display !== 'none') chip.style.display = 'none'; // 上部依頼バナー廃止
+  if (!G.player || !G.M) { v19DrawLog(T); return; }
+  if (G.inHome) v19TownHUD(T); else v19DungeonHUD(T);
+  if (G.awaken > 0 && !G.inHome) { // 覚醒中は画面の縁がシアンに光る
+    const a = 0.55 + Math.sin(NOW / 160) * 0.2;
+    ctx.save(); ctx.globalAlpha = a;
+    px(ctx, 0, 0, 31, VW, 2); px(ctx, 0, VH - 2, 31, VW, 2); px(ctx, 0, 0, 31, 2, VH); px(ctx, VW - 2, 0, 31, 2, VH);
+    ctx.globalAlpha = 0.08; px(ctx, 0, 0, 30, VW, VH);
+    ctx.restore();
+  }
+  drawVoltEdge(); drawLowHpEdge();
+  v19DrawLog(T);
+};
+function v19DungeonHUD(T) {
+  if (v19Simple()) {
+    v19SimpleTop();
+    v19SimpleAmmo(T);
+    // 密度を戻すボタンだけ右上に
+    plate(VW - 37, 3, 34, 14, 2);
+    townText('標準', VW - 20, 6, 8, 8, 'center');
+    hot(VW - 37, 3, 34, 14, { click: v19ToggleDensity, ic: 'density', tb: 1 });
+    if (T) drawTouchControls(T);
+    return;
+  }
+  v19TopPanel(T);
+  const mm = v19Minimap(VW - 3, 3);
+  v19Util(T, mm);
+  drawGunPanel(T);       // 右下：銃・残弾・耐久（耐久は drawGunPanel 側で追加）
+  v19Shortcuts(T);       // 回復・食料・押す／帰還
+  drawEnemyCard(T);      // 狙った敵だけ小さく（常時表示はしない）
+  if (T) drawTouchControls(T);
+  else if (!document.hasFocus() && G.phase === 'play') drawIcon(ctx, 'mouse', VW / 2 - 3, VH / 2 + 30);
+}
+function v19TownHUD(T) {
+  const h = v181HomeExtra();
+  let mission = townSelectedText();
+  const port = T && T.port;
+  const infoW = port ? Math.min(104, VW - 84) : Math.min(VW - 86, Math.max(132, Math.ceil(townTextW(mission, 8)) + 18));
+  while (mission.length > 4 && townTextW(mission, 8) > infoW - 10) mission = mission.slice(0, -2) + '…';
+  plate(3, 3, infoW, port ? 29 : 34);
+  drawIcon(ctx, 'homeI', 7, 6);
+  townText('スライムの里', 17, 5, 8, 9);
+  drawIcon(ctx, 'coin', 7, 16);
+  townText(port ? `${h.coins}　達成 ${h.completed}回` : `${h.coins}　依頼達成 ${h.completed}回`, 17, 15, 20, 8);
+  townText(mission, 7, port ? 23 : 27, 31, 8);
+  hot(3, 3, infoW, port ? 29 : 34, { click: () => townOpenPanel('sign'), ic: 'townSign' });
+  const mm = v19Minimap(VW - 3, 3);
+  if (!v19Simple()) v19Util(T, mm);
+  else {
+    plate(VW - 37, mm.y + mm.h + 3, 34, 14, 2);
+    townText('標準', VW - 20, mm.y + mm.h + 6, 8, 8, 'center');
+    hot(VW - 37, mm.y + mm.h + 3, 34, 14, { click: v19ToggleDensity, ic: 'density', tb: 1 });
+  }
+  // 住民の台詞はログへ（近づいたとき／話しかけたとき）
+  const t = townTarget();
+  const key = t ? t.kind + ':' + (t.id || '') + ':' + (G.townPanel ? G.townPanel.kind : '') : '';
+  if (key !== v19TownLogKey) {
+    v19TownLogKey = key;
+    if (t && t.kind === 'resident') {
+      const r = V18_RESIDENTS.find(x => x.id === t.id);
+      if (r) logAdd(`${r.name}：${r.line}`, 26);
+    } else if (t && t.kind === 'depart') logAdd('マンション入口。ここから登る', 20);
+  }
+  if (T) {
+    drawPad(T);
+    const tt = townTarget();
+    drawCircle(T.fx, T.fy, T.r, tt ? 16 : 2, tt ? 20 : 5, false);
+    const ic = tt && tt.fac ? tt.fac.icon : 'hand';
+    ctx.drawImage(icon(ic), T.fx - 6, T.fy - 10, 12, 12);
+    townText(tt ? '使う' : '話す', T.fx, T.fy + 4, 8, 8, 'center');
+    if (tt && !G.townPanel) {
+      const label = townTargetLabel(tt);
+      const w = Math.ceil(townTextW(label, 8)) + 12;
+      plate(Math.max(3, VW - w - 3), T.fy - T.r - 24, w, 16);
+      townText(label, VW - w / 2 - 3, T.fy - T.r - 20, 20, 8, 'center');
+    }
+  } else {
+    // 右下：持っていく銃（左下はログ）
+    const load = h.loadout.map(uid => h.guns.find(g => g.uid === uid)).filter(Boolean);
+    const gunText = load.length ? load.map(g => v181GunName(g)).join('／') : '銃なし';
+    const w = Math.min(220, Math.max(120, Math.ceil(townTextW(gunText, 8)) + 52));
+    plate(VW - w - 3, VH - 34, w, 31);
+    townText('持っていく銃', VW - w + 4, VH - 31, 7, 8);
+    if (load.length) ctx.drawImage(gun2D(load[0]), VW - w + 4, VH - 20, 36, 14);
+    townText(gunText, VW - w + 44, VH - 17, 20, 8);
+  }
+}
+
+// ---- 説明札廃止：盤面ではログへ、メニュー（あさり／カスタム）では下部の説明欄へ ----
+const v19ExFrame0 = exFrame;
+exFrame = function () {
+  if (G.phase === 'play') {
+    if (G.info) { // ?／I／カードタップ：説明はログに1行で出す
+      if (G.info.kind === 'gun') {
+        const g = gun(G.player), st = gunStats(g);
+        logAdd(`${typeof v181GunName === 'function' ? v181GunName(g) : exGunTitle(g)}：威力${st.dmg}・残弾${g.ammo}/${st.mag}・耐久${Math.ceil(g.dur ?? 0)}/${g.durMax ?? '-'}（Cキー／銃の欄でカスタム）`, 31);
+      } else if (G.info.kind === 'enemy' && G.info.e) {
+        const e = G.info.e, st = gunStats(gun(e));
+        const state = e.disp.reload > 0 ? `リロード中あと${e.disp.reload}手番` : e.disp.aim >= 0 ? '狙っている！線から外れよう' : e.disp.aware === 2 ? '気づいている' : e.disp.aware === -1 ? '眠っている' : 'まだ気づいていない';
+        logAdd(`${v19Name(e)}：体力${Math.max(0, e.disp.hp)}/${e.maxhp}・当たると${st.dmg}ダメージ・${state}`, 19);
+      }
+      G.info = null;
+    }
+    G.gridTip = false;
+    for (const id of ['tip', 'hint']) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
+    EX.html = ''; EX.hhtml = ''; EX.pos = ''; EX.hpos = '';
+    if (window.bossFrame) bossFrame();
+    return;
+  }
+  v19ExFrame0();
+  // メニューの説明は画面下部に寄せる（浮かぶ札にしない）
+  const tip = document.getElementById('tip');
+  if (tip && tip.style.display === 'block' && (G.phase === 'loot' || G.phase === 'custom')) {
+    tip.style.left = '6px';
+    tip.style.width = Math.min(560, innerWidth - 12) + 'px';
+    tip.style.maxHeight = Math.round(innerHeight * 0.34) + 'px';
+    tip.style.top = '';
+    tip.style.bottom = '6px';
+  }
+};
+
 // ---- src/70_input.js ----
 // ===== 入力：WASD（斜め同時押し）・マウス8方向吸着・キーボード完結。IME中も e.code で動く =====
 const KEYS = new Set();
@@ -8566,8 +9099,8 @@ function setTouch(on) {
 function touchLayout() {
   const port = VH > VW, r = port ? 23 : 22, C = port ? 24 : 22; // 指で押しやすい大きさ（旧: r18・C20/18）
   const L = { port, r, C, px0: 3, py0: VH - 4 - C * 3, fx: VW - 8 - r, fy: VH - 8 - r };
-  if (port) { L.gunX = 3; L.gunY = L.py0 - 64; L.cy = (34 + L.gunY - 18) / 2; }
-  else { L.gunX = L.px0 + C * 3 + 8; L.gunY = VH - 37; L.cy = (32 + VH) / 2; }
+  if (port) { L.gunX = 3; L.gunY = L.py0 - 72; L.cy = 140; } // v0.19 ログの段を確保し盤面中心を下げる
+  else { L.gunX = L.px0 + C * 3 + 8; L.gunY = VH - 45; L.cy = (32 + VH) / 2; } // v0.19 耐久の段ぶん上げる
   L.cx = port ? VW / 2 + 6 : VW / 2;
   // 撃つボタンのまわり（半径46の円弧に30度ずつ）。無いときは出さない
   L.arc = port
@@ -8638,7 +9171,7 @@ function toggleFull() {
 }
 // ---- 銃の欄（タッチ用に詰めたもの）。押すとカスタム、上の段は持ち替え ----
 function drawGunPanelT(T) {
-  const p = G.player, g = gun(p), st = gunStats(g), w = 94, h = 34, x0 = T.gunX, y0 = T.gunY;
+  const p = G.player, g = gun(p), st = gunStats(g), w = 94, h = 42, x0 = T.gunX, y0 = T.gunY; // v0.19 耐久の段
   plate(x0, y0, w, h); G.rGun = { x: x0, y: y0, w, h };
   { const gt = gunTier(g); if (gt >= 2) { px(ctx, x0, y0, TIER_COL[gt], w, 2); rect(ctx, x0, y0, w, h, TIER_COL[gt]); } }
   ctx.drawImage(gun2D(g), x0 + 1, y0 + 1);
@@ -8655,9 +9188,16 @@ function drawGunPanelT(T) {
     else px(ctx, X, Y + 1, 2, 2, 5);
   }
   if (rows > 2) text(ctx, '+', bx + 44, y0 + 10, 6);
-  text(ctx, ammo + '/' + st.mag, bx, y0 + 18, ammo ? 8 : 17);
-  drawIcon(ctx, 'ammoBox', bx, y0 + 26); text(ctx, S.infAmmo ? '99' : reserve(), bx + 7, y0 + 26, 7);
-  if (p.reload > 0) segBar(bx + 24, y0 + 27, st.rel - p.reload, st.rel, 31, 3, 1, 3);
+  textBig(ctx, ammo + '/' + st.mag, bx, y0 + 17, ammo ? 8 : 17, -1); // v0.19 残弾は大きく
+  drawIcon(ctx, 'ammoBox', bx + 28, y0 + 19); text(ctx, S.infAmmo ? '99' : reserve(), bx + 35, y0 + 19, 7);
+  if (p.reload > 0) segBar(bx + 28, y0 + 26, st.rel - p.reload, st.rel, 31, 3, 1, 3);
+  if (g.durMax) { // v0.19 耐久
+    const dr = clamp((g.dur ?? g.durMax) / g.durMax, 0, 1);
+    drawIcon(ctx, 'gear', x0 + 3, y0 + 33, dr <= 0.3 ? 19 : 5);
+    px(ctx, x0 + 12, y0 + 34, 2, 40, 4);
+    px(ctx, x0 + 12, y0 + 34, dr <= 0 ? 17 : dr <= 0.3 ? 19 : 25, Math.round(dr * 40), 4);
+    text(ctx, Math.ceil(g.dur ?? 0) + '/' + g.durMax, x0 + 55, y0 + 34, dr <= 0.3 ? 19 : 7);
+  }
   if (G.denyT && NOW - G.denyT < 300) rect(ctx, x0, y0, w, h, 17);
   hot(x0, y0, w, h, { click: () => openScreen('custom'), tb: 1 });
   { const qx = x0 + w + 2, on = !!(G.info && G.info.kind === 'gun'); tbtn(qx, y0, 22, 22, 'quest', exToggleGun, { name: 'info', hl: on ? 31 : 0, z: 2 }); G.rInfoBtn = { x: qx, y: y0, w: 22, h: 22 }; }
@@ -8711,7 +9251,8 @@ function drawTouchControls(T) {
   { const [x, y] = at(A.reload), need = empty && !rel && (reserve() > 0 || S.infAmmo);
     tbtn(x, y, B, B, 'reload', () => playerAct({ t: 'reload' }), { z: 2, col: need && ((NOW / 300) | 0) % 2 ? 21 : 31, hl: need ? 20 : rel ? 31 : 0 }); }
   { const [x, y] = at(A.wait); tbtn(x, y, B, B, 'wait', () => playerAct({ t: 'wait' }), { z: 2 }); }
-  { const [x, y] = at(A.stance); tbtn(x, y, B, B, 'stance', () => { G.stanceLatch = !G.stanceLatch; G.stance = G.stanceLatch; }, { z: 2, bg: G.stance ? 16 : 2, hl: G.stance ? 17 : 0, col: G.stance ? 21 : undefined }); }
+  { const [ax, ay] = at(A.stance); const x = T.port ? VW - 30 : ax, y = T.port ? 152 : ay; // v0.19 縦持ちはログと重ならない右端へ
+    tbtn(x, y, B, B, 'stance', () => { G.stanceLatch = !G.stanceLatch; G.stance = G.stanceLatch; }, { z: 2, bg: G.stance ? 16 : 2, hl: G.stance ? 17 : 0, col: G.stance ? 21 : undefined }); }
   const onStairs = (G.M.stairsList || [G.M.stairs]).some(st => p.x === st.x && p.y === st.y);
   const inter = !onStairs && typeof v17InteractTarget === 'function' ? v17InteractTarget() : null;
   const lt = !onStairs && !inter && lootTarget();
