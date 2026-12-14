@@ -4082,11 +4082,11 @@ function exGuide() {
     [exIc('heart'), 'ゾーンが変わる節目（4・7・10・13階…）は休憩所。回復／武器強化／補充／食事から1つだけ選ぶ'],
     [exIc('sparkle', 20), '登った記録は階の札を押すかPキー。最高到達階・倒したボス・集めた名前付きが見られる'],
   ])}</section>`;
-  h += `<section><h3>ホームの町と依頼（v0.18.1）</h3>${exList([
-    [exIc('homeI'), '最初はホームの町にいる。歩いて住民に話しかけるか西の依頼掲示板で依頼を1つ受け、北のマンション入口から出発する。鍛冶屋・ショップ・保管庫・武器図鑑・つながりの木も町の中にある。Eキー／スマホは右下ボタンで話す・使う、クリックやタップした場所へも歩く'],
+  h += `<section><h3>スライムの里と依頼（v0.18.2）</h3>${exList([
+    [exIc('homeI'), '最初はスライムとモンスターの里にいる。歩いてモンスターの住民に話しかけるか西の依頼の骨板で依頼を1つ受け、北のマンション入口から出発する。骨鍛冶・ゲル商店・ねぐら保管庫・武器図鑑・つながりの木も里の中にある。Eキー／スマホは右下ボタンで話す・使う、クリックやタップした場所へも歩く'],
     [exIc('stairsUp'), '依頼を達成したら階段の上で帰還（Lキー／帰還ボタン）すると町へ戻って報酬が確定する。未達成でも帰還できるが報酬は少ない'],
     [exIc('skull'), '倒れたら依頼は失敗。遺品は死んだ階のその場所に残り、次にその階へ行くと回収できる'],
-    [exIc('orbI'), '住民の依頼を果たすと仲良くなり、つながりオーブ（小さな加護）を1つ装備できる。コインで買った物は保管庫から出発時に持っていく'],
+    [exIc('orbI'), '住民の依頼を果たすと仲良くなり、つながりオーブ（小さな加護）を1つ装備できる。コインで買った物はねぐら保管庫から出発時に持っていく'],
     [exIc('awakenI'), '覚醒バレットタイムはYキー／覚醒ボタン。ゲージ満タンで3手番、敵の弾だけ遅くなる切り札'],
     [exIc('pushI'), '敵を押すのはNキー、Shift＋移動、隣の敵を右クリック、スマホは押すボタン。手番を使うが照準が外れ、罠や弾のマスへずらしたり壁にぶつけたりできる。ボスは重くて押せない'],
     [exIc('zoneHospital'), '病院（薬棚）・学校（倒せる机）・銭湯（湯船で1回回復）・ゲーセン（筐体ガチャ）が増え、8ゾーンを3階ごとに巡る。駐車場のドラム缶は撃つと爆発する'],
@@ -7558,8 +7558,8 @@ function townRenderPanel() {
   const kind = G.townPanel.kind, id = G.townPanel.id;
   let html = '';
   if (kind === 'result') {
-    html = townPanelHead('ホームの町', '住民と施設の間を歩いて、次の登りの準備をしよう') +
-      `<div>${G.homeResult}</div><div class="sub">依頼は住民か掲示板で受け、北のマンション入口から出発する。</div>` + townCloseBtn();
+    html = townPanelHead('スライムの里', 'モンスターの住民と施設の間を歩いて、次の登りの準備をしよう') +
+      `<div>${G.homeResult}</div><div class="sub">依頼は住民か依頼の骨板で受け、北のマンション入口から出発する。</div>` + townCloseBtn();
   } else if (kind === 'resident') {
     const r = V18_RESIDENTS.find(x => x.id === id);
     const oi = h.offers.findIndex(m => m.resident === id);
@@ -7568,7 +7568,7 @@ function townRenderPanel() {
     html = townPanelHead(`${r.name}（${r.role}）`, `${townHearts(id)}　${r.rel}`) +
       `<div>${r.line}</div>` +
       (m ? `<h3>依頼</h3><button data-town="mission" data-i="${oi}" class="${h.sel === oi ? 'sel' : ''}"><b>${m.title}</b><span>${m.detail}／報酬 ${m.coins}コイン＋${v18ItemName({ kind: m.rewardItem })}</span><span>${h.sel === oi ? '受けている依頼。北の入口から出発しよう' : '押すとこの依頼を受ける'}</span></button>`
-         : `<div class="sub">いまこの住民からの依頼はない。掲示板の依頼か、自由登りで登れる。</div>`) +
+         : `<div class="sub">いまこの住民からの依頼はない。依頼の骨板の依頼か、自由登りで登れる。</div>`) +
       `<h3>つながりオーブ</h3><button data-town="orb" data-id="${id}" ${unlocked ? '' : 'disabled'} class="${h.orb === id ? 'sel' : ''}">${h.orb === id ? 'オーブ装備中' : 'つながりオーブ'}：${r.orb}${unlocked ? '' : '（依頼を果たすと解放）'}</button>` +
       townCloseBtn();
   } else if (kind === 'board') {
@@ -7576,7 +7576,7 @@ function townRenderPanel() {
       const r = V18_RESIDENTS.find(x => x.id === m.resident);
       return `<button data-town="mission" data-i="${i}" class="${h.sel === i ? 'sel' : ''}"><b>${r.name}の依頼：${m.title}</b><span>${r.line}</span><span>${m.detail}／報酬 ${m.coins}コイン＋${v18ItemName({ kind: m.rewardItem })}</span></button>`;
     }).join('') + `<button data-town="mission" data-i="3" class="${h.sel === 3 ? 'sel' : ''}"><b>自由に登る</b><span>依頼なし。登った分だけ少しコインになる</span></button>`;
-    html = townPanelHead('依頼掲示板', '住民の依頼が貼ってある。受けたら北のマンション入口へ') + btns + townCloseBtn();
+    html = townPanelHead('依頼の骨板', 'モンスターの住民の依頼が貼ってある。受けたら北のマンション入口へ') + btns + townCloseBtn();
   } else if (kind === 'smith') {
     const rows = h.guns.length ? h.guns.map((g, i) => {
       v181EnsureGun(g);
@@ -7585,20 +7585,20 @@ function townRenderPanel() {
         <button data-town="loadout" data-i="${i}" class="${inLoad ? 'sel' : ''}">${inLoad ? '持っていく（装備）' : '持っていく'}</button>
         <button data-town="repair" data-i="${i}" ${cost <= 0 || h.coins < cost ? 'disabled' : ''}>修理する ${cost}コイン</button>
         <button data-town="sellgun" data-i="${i}" ${h.guns.length <= 1 ? 'disabled' : ''}>売る ${v181SellPrice(g)}コイン</button></div>`;
-    }).join('') : '<div class="sub">銃がない。ショップで雑魚めの武器を買おう</div>';
-    html = townPanelHead('鍛冶屋', '「耐久が減ったら、ここで直す。持っていく銃は最大2丁だ」') +
+    }).join('') : '<div class="sub">銃がない。ゲル商店で雑魚めの武器を買おう</div>';
+    html = townPanelHead('骨鍛冶', '「耐久が減ったら、ここで直す。持っていく銃は最大2丁だ」') +
       `<div class="sub">耐久は撃つと減り、0で威力低下＋ジャム。修理はここだけ。</div><div class="res">${rows}</div>` + townCloseBtn();
   } else if (kind === 'shop') {
     const items = V18_SHOP.map((s, i) => `<button data-town="shop" data-i="${i}" ${h.coins < s.price ? 'disabled' : ''}>${s.name} ${s.price}コイン</button>`).join('');
     const guns = v181ShopGuns().map((s, i) => `<button data-town="shopgun" data-i="${i}" ${h.coins < s.price ? 'disabled' : ''}>${v181GunName(s.gun)}（ショップ限定・白） ${s.price}コイン</button>`).join('');
-    html = townPanelHead('ショップ', '買った物は保管庫に入り、出発時に持っていく') +
+    html = townPanelHead('ゲル商店', '買った物はねぐら保管庫に入り、出発時に持っていく') +
       `<h3>消耗品</h3><div class="row">${items}</div><h3>雑魚めの武器（白・修理代が安い）</h3><div class="row">${guns}</div>` +
       `<button data-town="shoprefresh" ${h.coins < 10 ? 'disabled' : ''}>品揃えを入れ替える（10コイン）</button>` + townCloseBtn();
   } else if (kind === 'storage') {
-    const rows = h.storage.length ? h.storage.map((s, i) => `<button data-town="storage" data-i="${i}" class="${s.take ? 'sel' : ''}">${v18ItemName(s)}：${s.take ? '持っていく' : '置いていく'}</button>`).join('') : '<div class="sub">保管庫は空。ショップで買うか、帰還で持ち帰ると入る</div>';
+    const rows = h.storage.length ? h.storage.map((s, i) => `<button data-town="storage" data-i="${i}" class="${s.take ? 'sel' : ''}">${v18ItemName(s)}：${s.take ? '持っていく' : '置いていく'}</button>`).join('') : '<div class="sub">ねぐら保管庫は空。ゲル商店で買うか、帰還で持ち帰ると入る</div>';
     const load = h.loadout.map(uid => h.guns.find(g => g.uid === uid)).filter(Boolean).map(g => v181GunName(g)).join('、') || 'なし';
-    html = townPanelHead('保管庫', '押すと持っていく／置いていくを切り替える') +
-      `<div class="sub">持っていく銃：${load}（鍛冶屋で変更）</div><div class="row">${rows}</div>` + townCloseBtn();
+    html = townPanelHead('ねぐら保管庫', '押すと持っていく／置いていくを切り替える') +
+      `<div class="sub">持っていく銃：${load}（骨鍛冶で変更）</div><div class="row">${rows}</div>` + townCloseBtn();
   } else if (kind === 'dex') {
     const got = Object.keys(h.dex).length;
     const rows = V181_WEAPONS.map(w => h.dex[w.id]
@@ -7617,12 +7617,12 @@ function townRenderPanel() {
     const take = h.storage.filter(s => s.take).length;
     html = townPanelHead('マンション入口', 'ここからモンスターのマンションを登る') +
       `<div><b>${townSelectedText()}</b></div>` +
-      `<div class="sub">持っていく銃：${load.length ? load.map(g => `${v181GunName(g)}（耐久 ${Math.ceil(g.dur)}/${g.durMax}）`).join('、') : 'なし'}／保管庫から持っていく物：${take}個</div>` +
+      `<div class="sub">持っていく銃：${load.length ? load.map(g => `${v181GunName(g)}（耐久 ${Math.ceil(g.dur)}/${g.durMax}）`).join('、') : 'なし'}／ねぐら保管庫から持っていく物：${take}個</div>` +
       `<div class="sub">登っている間、階段の上でLキー／帰還ボタンで町へ戻れる。倒れたら遺品はその階に残る。</div>` +
       `<button class="depart" data-town="depart">出発する</button>` + townCloseBtn();
   } else if (kind === 'sign') {
-    html = townPanelHead('町の案内', '歩いて近づき、話しかけて使う町') +
-      `<div>北：マンション入口（出発）／北西：鍛冶屋／北東：ショップ<br>西：依頼掲示板／東：つながりの木<br>南西：武器図鑑／南東：保管庫</div>` +
+    html = townPanelHead('里の案内', 'スライムとモンスターの里。歩いて近づき、話しかけて使う') +
+      `<div>北：マンション入口（出発）／北西：骨鍛冶／北東：ゲル商店<br>西：依頼の骨板／東：つながりの木<br>南西：武器図鑑／南東：ねぐら保管庫</div>` +
       `<div class="sub">PC：WASD・矢印で歩く、E・Enterで話す／使う、クリックした場所へ歩く。スマホ：方向パッドで歩く、右下ボタンで話す／使う、タップした場所へ歩く。</div>` +
       `<div class="sub">いま受けているもの：${townSelectedText()}</div>` + townCloseBtn();
   }
@@ -7923,7 +7923,7 @@ drawHUD = function () {
   while (mission.length > 4 && townTextW(mission, 8) > infoW - 10) mission = mission.slice(0, -2) + '…';
   plate(3, 3, infoW, port ? 29 : 34);
   drawIcon(ctx, 'homeI', 7, 6);
-  townText('ホームの町', 17, 5, 8, 9);
+  townText('スライムの里', 17, 5, 8, 9);
   drawIcon(ctx, 'coin', 7, 16);
   townText(port ? `${h.coins}　達成 ${h.completed}回` : `${h.coins}　依頼達成 ${h.completed}回`, 17, 15, 20, 8);
   townText(mission, 7, port ? 23 : 27, 31, 8);
@@ -7963,6 +7963,172 @@ drawHUD = function () {
     townText('WASD・矢印：歩く　E：話す／使う　クリック：そこへ歩く', 8, VH - 31, 7, 8);
     if (load.length) ctx.drawImage(gun2D(load[0]), 8, VH - 20, 36, 14);
     townText(gunText, 48, VH - 17, 20, 8);
+  }
+};
+
+// ---- src/69_v183.js ----
+// ===== v0.18.2：ホームは人の街ではなく、モンスター／スライムの里 =====
+// 主人公はスライム。住民は既存のモンスター種族（スライム・ゴブリン・コウモリ・骸骨など）で、
+// 建物・施設・小物・地面もモンスターのマンションの麓の里らしい見た目にする。
+// 依頼・鍛冶屋・ショップ・保管庫・図鑑・つながりの木・出発口の機能とデータはそのまま。
+// 壁の描画・光の作りには触らない。
+
+// ---- 住民の種族・役割・一言（名前・依頼・好感度・オーブは維持） ----
+const TOWN_SPECIES = {
+  mio:   ['slime', 'pink', 38, 'スライムの大家の娘', '「上のモンスターたち、家賃も払わずに撃ってくるの。ぷるぷるしちゃう」'],
+  goro:  ['orc', null, 17, 'ヤンキーの元総長', '「押して壁にぶつけんのが一番効く。里の掟だ」'],
+  saki:  ['bat', null, 39, 'コウモリの看護師', '「院長、最近ちょっと様子がおかしいの。夜も眠れないみたい」'],
+  tetsu: ['goblin', null, 20, 'ゴブリンの整備士', '「駐車場の暴走車、直す前に止めてくれ。耳が痛い」'],
+  yuki:  ['rat', null, 31, 'ネズミの学生', '「校長先生、集会で弾をまくのやめてほしい。しっぽが震える」'],
+  baba:  ['oni', null, 42, '鬼の銭湯の番台', '「湯船で溶けてから登りな。…話はそれからだ」'],
+  aoi:   ['dragon', null, 31, '子ドラゴンの配達員', '「上の階、荷物が届かなくて困ってる。翼が疲れた」'],
+  ken:   ['skeleton', null, 20, '骸骨の警備員', '「夜勤のたびに撃たれるんだ。骨身にしみる」'],
+  rin:   ['zombie', null, 25, 'ゾンビの清掃員', '「弾の殻、片付けても片付けても増える。うー…」'],
+  sho:   ['goblin', null, 31, 'ゴブリンの配管工', '「水回りより銃声がうるさい。配管が震える」'],
+  mei:   ['bat', null, 36, 'コウモリの学生', '「試験前に静かにしてほしい。逆さで寝られない」'],
+  gen:   ['golem', null, 20, 'ゴーレムの元管理人', '「このマンションは昔からこうだ。石のように見守ってきた」'],
+  hana:  ['slime', 'green', 38, 'スライムの花屋', '「ベランダの花が撃たれてしまうの。しおれちゃう」'],
+  ryu:   ['wolf', null, 17, '狼男の元レーサー', '「駐車場の暴走車、昔の相棒に似てる。遠吠えが出る」'],
+  nana:  ['skeleton', null, 25, '骸骨の薬剤師', '「回復薬、最近よく売れるのよね。骨休めも大事よ」'],
+  dai:   ['robodog', null, 31, 'ロボ犬の電気屋', '「ゲーセンの筐体、直しても壊される。ワン…」'],
+  yuna:  ['slime', 'purple', 20, 'スライムの図書委員', '「学校の本、弾で穴だらけ。ぷるんと悲しい」'],
+  sora:  ['cyclops', null, 32, '一つ目の銭湯の常連', '「風呂上がりに撃たれるのは勘弁。この目で見た」'],
+  kaito: ['cone', null, 20, 'コーン小僧の宅配便', '「不在票を入れる前に撃たれる。コーンだけに困る」'],
+  ren:   ['cyclops', null, 17, '一つ目の元ボクサー', '「押して壁にぶつけるのが一番だ。目が回るけどな」'],
+  mika:  ['bat', null, 39, 'コウモリの保健師', '「院長、最近ちょっと様子がおかしいの。羽音で分かる」'],
+  toma:  ['goblin', null, 25, 'ゴブリンの整備見習い', '「テツさんの仕事、手伝ってる。耳を澄ましてる」'],
+  io:    ['skeleton', null, 36, '骸骨の生徒会長', '「校長先生に集会をやめさせて。骨のある意見を」'],
+  fumi:  ['slime', 'teal', 20, 'スライムの番台の孫', '「ババの風呂、熱すぎるんだよね。溶けちゃう」'],
+};
+for (const r of V18_RESIDENTS) {
+  const s = TOWN_SPECIES[r.id];
+  if (s) { r.species = s[0]; r.role = s[3]; r.line = s[4]; }
+}
+
+// 住民モデル：既存の種族モデルを土台に、色違い（スライム）と小物で個人を分ける
+function townMonsterModel(id) {
+  const [species, tint, acc] = TOWN_SPECIES[id] || ['goblin', null, 20];
+  return () => {
+    const m = MODELS[species]();
+    if (tint) for (const mt of m.mats) if (mt && mt.ramp === 'blue') mt.ramp = tint;
+    const a = m.flat(acc), bone = m.mat('bone', 4), dark = m.mat('wood', 1);
+    // 個人の印：頭の上の小さな飾り＋腰のポーチ（サングラスには触れない）
+    m.topPaint(6, 6, a); m.topPaint(7, 5, a); m.topPaint(6, 5, a);
+    m.box(12, 8, 3, 14, 10, 6, dark); m.box(12, 9, 6, 14, 9, 7, a); m.set(13, 10, 4, bone);
+    return m;
+  };
+}
+for (const r of V18_RESIDENTS) defModel('town_' + r.id, townMonsterModel(r.id));
+
+// ---- 施設の名前も里らしく（機能は同じ） ----
+const TOWN_FACILITY_NAMES = {
+  board: '依頼の骨板', smith: '骨鍛冶', shop: 'ゲル商店', dex: '武器図鑑',
+  storage: 'ねぐら保管庫', orb: 'つながりの木', sign: '里の案内', depart: 'マンション入口',
+};
+for (const f of TOWN_FACILITIES) if (TOWN_FACILITY_NAMES[f.kind]) f.name = TOWN_FACILITY_NAMES[f.kind];
+
+// ---- 施設・小物の見た目（骨・ゲル・キノコ・牙・目玉） ----
+defModel('townForge', () => { const m = new Model(16, 16, 14); const stone = m.mat('gray', 3), dark = m.mat('gray', 1), fire = m.flat(19), fy = m.flat(20), bone = m.mat('bone', 4), steel = m.mat('steel', 5);
+  m.box(1, 4, 0, 14, 11, 8, stone); m.box(4, 9, 2, 11, 12, 6, dark); m.ell(8, 11, 3, 3, 1.6, 2.4, fire); m.ell(8, 11, 5, 1.8, 1, 1.8, fy);
+  m.box(6, 5, 9, 9, 10, 13, dark); // 骨の煙突
+  m.box(2, 6, 9, 3, 7, 12, bone); m.box(12, 6, 9, 13, 7, 12, bone); m.set(2, 6, 13, bone); m.set(13, 6, 13, bone); // 牙の柱
+  m.box(2, 12, 1, 13, 12, 1, steel); m.set(8, 11, 8, fy); return m; });
+defModel('townAnvil', () => { const m = new Model(16, 16, 9); const steel = m.mat('steel', 5), dark = m.mat('steel', 2), bone = m.mat('bone', 3);
+  m.box(4, 5, 0, 11, 10, 2, bone); m.box(6, 6, 3, 9, 9, 4, dark); m.box(2, 6, 5, 13, 9, 6, steel); m.box(11, 7, 7, 14, 8, 7, steel); m.box(1, 7, 6, 3, 8, 6, dark); return m; });
+defModel('townShop', () => { const m = new Model(16, 16, 13); const wood = m.mat('wood', 3), dark = m.mat('wood', 1), cloth = m.mat('purple', 2), cloth2 = m.mat('teal', 2), bone = m.mat('bone', 4), eye = m.flat(8), iris = m.flat(17);
+  m.box(1, 5, 0, 14, 11, 5, wood); for (let x = 1; x <= 14; x++) m.front(x, 5, dark);
+  for (let x = 0; x < 16; x++) m.box(x, 6, 9, x, 12, 10, ((x >> 1) % 2) ? cloth : cloth2); // 紫と青緑の屋根
+  m.box(1, 6, 6, 2, 7, 11, bone); m.box(13, 6, 6, 14, 7, 11, bone); // 骨の柱
+  for (const [x, c] of [[4, 31], [7, 38], [10, 25], [12, 36]]) { m.cyl(x, 9, 1.4, 6, 7, m.flat(c)); m.set(x, 9, 8, bone); } // ゲルの瓶
+  m.ell(8, 12, 11, 2.2, 1, 1.8, eye); m.set(8, 13, 11, iris); m.set(8, 13, 12, m.flat(INK)); // 目玉の看板
+  return m; });
+defModel('townBoard', () => { const m = new Model(16, 16, 14); const bone = m.mat('bone', 3), dark = m.mat('wood', 1), paper = m.mat('gray', 8), red = m.flat(17), blue = m.flat(31), gold = m.flat(20);
+  m.box(2, 6, 0, 3, 9, 4, dark); m.box(12, 6, 0, 13, 9, 4, dark); m.box(1, 5, 5, 14, 10, 12, bone); m.box(0, 5, 13, 15, 10, 13, dark);
+  for (const [x, z] of [[3, 9], [6, 10], [9, 9], [4, 7], [8, 7], [11, 8]]) m.box(x, 10, z, x + 1, 11, z + 1, paper);
+  m.front(4, 11, red); m.front(7, 11, gold); m.front(10, 10, blue); m.front(5, 8, blue); m.front(9, 8, red);
+  m.set(1, 6, 14, bone); m.set(14, 6, 14, bone); return m; }); // 骨板
+defModel('townShelf', () => { const m = new Model(16, 16, 14); const bone = m.mat('bone', 3), dark = m.mat('wood', 1), gel = m.flat(31);
+  m.box(1, 5, 0, 14, 10, 13, bone); const cols = [17, 20, 25, 31, 36, 38, 14, 42];
+  for (let z = 2; z <= 11; z += 3) { for (let x = 2; x <= 13; x++) { if ((x + z) % 5) m.front(x, z, m.flat(cols[(x * 3 + z) % cols.length])); } for (let x = 1; x <= 14; x++) m.front(x, z + 1, dark); }
+  m.set(3, 11, 13, gel); m.set(12, 11, 13, gel); return m; });
+defModel('townWarehouse', () => { const m = new Model(16, 16, 12); const wood = m.mat('wood', 3), dark = m.mat('wood', 1), bone = m.mat('bone', 4), gel = m.flat(31), gold = m.flat(20);
+  m.box(1, 4, 0, 14, 11, 7, wood); m.box(2, 5, 8, 13, 10, 9, dark); // 宝箱型のねぐら
+  for (let x = 1; x <= 14; x++) { m.front(x, 3, bone); m.front(x, 6, dark); }
+  m.box(6, 10, 4, 9, 12, 6, bone); m.front(7, 5, gold); m.front(8, 5, gold);
+  m.cyl(3, 12, 1.6, 0, 3, gel); m.cyl(12, 12, 1.6, 0, 3, gel); return m; }); // ゲルの壺
+defModel('townOrbTree', () => { const m = new Model(16, 16, 18); const trunk = m.mat('wood', 1), leaf = m.mat('purple', 3), leafD = m.mat('purple', 2), orb = m.flat(31), orbL = m.flat(32), heart = m.flat(17), eye = m.flat(8);
+  m.cyl(8, 8, 2.2, 0, 8, trunk); m.ell(8, 8, 11, 6.5, 6, 5.5, leafD); m.ell(5, 6, 13, 3.5, 3, 3, leaf); m.ell(11, 9, 13, 3.5, 3, 3, leaf); m.ell(8, 8, 16, 3, 3, 2.5, leaf);
+  for (const [x, y, z] of [[3, 10, 10], [6, 12, 12], [10, 12, 11], [13, 9, 12], [8, 13, 15], [5, 7, 15], [11, 6, 15]]) { m.set(x, y, z, orb); m.set(x, y, z + 1, orbL); }
+  m.set(7, 12, 8, heart); m.set(9, 12, 8, heart); m.set(8, 12, 7, heart);
+  m.set(4, 11, 13, eye); m.set(12, 11, 13, eye); return m; }); // 紫の葉と目玉の実
+defModel('townSign', () => { const m = new Model(16, 16, 12); const bone = m.mat('bone', 3), dark = m.mat('wood', 1), gel = m.flat(31), gold = m.flat(20);
+  m.box(7, 7, 0, 8, 9, 6, dark); m.box(2, 6, 7, 13, 10, 11, bone); m.ell(8, 11, 9, 2.4, 1, 1.8, gel); m.set(8, 12, 11, gel); // スライムの印
+  m.front(5, 10, gold); m.front(10, 10, gold); return m; });
+defModel('townLamp', () => { const m = new Model(16, 16, 13); const stem = m.mat('bone', 4), cap = m.mat('purple', 3), spot = m.flat(8), glow = m.flat(21);
+  m.cyl(8, 8, 1.8, 0, 7, stem); m.ell(8, 8, 10, 5.2, 5.2, 3, cap); // 光るキノコ
+  for (const [x, y] of [[5, 6], [8, 5], [11, 7], [7, 10], [10, 10]]) m.topPaint(x, y, spot);
+  m.cyl(8, 8, 3.4, 7, 7, glow); return m; });
+defModel('townBench', () => { const m = new Model(16, 16, 7); const bone = m.mat('bone', 4), dark = m.mat('bone', 2);
+  m.box(1, 5, 3, 14, 10, 4, bone); m.box(1, 4, 5, 14, 5, 6, dark); m.box(2, 5, 0, 3, 9, 2, dark); m.box(12, 5, 0, 13, 9, 2, dark);
+  m.set(1, 8, 5, bone); m.set(14, 8, 5, bone); return m; }); // 骨のベンチ
+defModel('townFountain', () => { const m = new Model(16, 16, 11); const stone = m.mat('gray', 5), gel = m.flat(31), lite = m.flat(32), deep = m.mat('blue', 2);
+  m.cyl(8, 8, 7.2, 0, 2, stone, 5.2); m.cyl(8, 8, 5.2, 1, 2, gel); // ゲルの池
+  m.ell(8, 8, 5.4, 3.4, 3.2, 3.4, deep); m.box(7, 7, 8, 8, 8, 9, deep); m.set(7, 7, 10, lite); // スライム像
+  m.glasses(8, 6, 3, 1, { rows: 2 });
+  m.set(5, 8, 3, lite); m.set(11, 8, 3, lite); m.set(8, 5, 3, lite); m.set(8, 11, 3, lite); return m; });
+defModel('townDoor', () => { const m = new Model(16, 16, 13); const dark = m.mat('wood', 1), bone = m.mat('bone', 4), gel = m.flat(31);
+  m.ell(8, 8, 6, 5.4, 3, 6.2, dark); // 丸い巣穴の入口
+  for (let x = 3; x <= 13; x += 2) { m.set(x, 11, 11, bone); m.set(x, 11, 10, bone); } // 牙のアーチ
+  m.set(3, 11, 6, bone); m.set(13, 11, 6, bone); m.set(8, 12, 3, gel); return m; });
+defModel('townShroom', () => { const m = new Model(16, 16, 10); const stem = m.mat('bone', 4), cap = m.mat('teal', 2), spot = m.flat(8), glow = m.flat(32);
+  m.cyl(8, 8, 2, 0, 5, stem); m.ell(8, 8, 7.4, 5.6, 5.6, 2.8, cap);
+  for (const [x, y] of [[5, 7], [9, 5], [11, 9], [7, 11]]) m.topPaint(x, y, spot);
+  m.set(4, 12, 1, glow); m.set(12, 12, 1, glow); return m; });
+defModel('townJellyJar', () => { const m = new Model(16, 16, 11); const glass = m.mat('blue', 2), gel = m.flat(38), bone = m.mat('bone', 4), gold = m.flat(20);
+  m.cyl(8, 8, 5.4, 0, 7, glass, 4.2); m.cyl(8, 8, 4.2, 1, 5, gel); m.cyl(8, 8, 5.8, 8, 9, bone); m.set(8, 13, 5, gold); return m; });
+defModel('townBoneRack', () => { const m = new Model(16, 16, 11); const bone = m.mat('bone', 3), dark = m.mat('wood', 1), steel = m.mat('steel', 4), gold = m.flat(20);
+  m.box(1, 6, 0, 2, 9, 10, bone); m.box(13, 6, 0, 14, 9, 10, bone); m.box(1, 7, 9, 14, 8, 10, dark);
+  for (const x of [4, 7, 10]) { m.box(x, 8, 3, x + 1, 11, 4, steel); m.set(x, 12, 4, gold); } return m; });
+defModel('townCrate', () => { const m = new Model(16, 16, 8); const w = m.mat('wood', 3), bone = m.mat('bone', 3), mark = m.flat(31);
+  m.box(1, 3, 0, 14, 12, 7, w); for (let x = 1; x <= 14; x++) { m.front(x, 7, bone); m.front(x, 0, bone); }
+  m.front(7, 4, mark); m.front(8, 4, mark); m.front(8, 5, mark); return m; });
+
+// 町の小物をモンスター仕様へ差し替える（ダンジョン側の小物は変えない）
+const townBuildMap1830 = townBuildMap;
+townBuildMap = function () {
+  const M = townBuildMap1830();
+  const swap = { plant: 'townShroom', vending: 'townJellyJar', gunRack: 'townBoneRack', supplyCrate: 'townCrate', chest: 'townWarehouse' };
+  for (let i = 0; i < M.propKind.length; i++) if (swap[M.propKind[i]]) M.propKind[i] = swap[M.propKind[i]];
+  return M;
+};
+
+// ---- 地面：苔むした里・骨の通り・ゲルの広場 ----
+townPaintGround = function () {
+  if (!floorCv || !G.M || !G.M.isTown) return;
+  const M = G.M, c = floorCv.x;
+  for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) {
+    const i = y * M.w + x; if (M.t[i] !== T_FLOOR) continue;
+    const X = x * TS, Y = y * TS, g = M.townGround[i];
+    if (g === 'grass') {
+      px(c, X, Y, (x + y) % 2 ? 23 : 22, 16, 16); // 苔むした地面
+      for (let k = 0; k < 5; k++) px(c, X + ((x * 7 + y * 3 + k * 5) % 15), Y + ((x * 3 + y * 11 + k * 7) % 15), k % 2 ? 24 : 42);
+      if ((x * 5 + y * 7) % 11 === 0) { px(c, X + 6, Y + 7, 31, 4, 2); px(c, X + 7, Y + 6, 32, 2, 1); } // ゲルの水たまり
+      if ((x * 7 + y * 3) % 17 === 0) { px(c, X + 7, Y + 7, 38); px(c, X + 8, Y + 7, 20); } // 光る花
+    } else if (g === 'street') {
+      px(c, X, Y, (x + y) % 2 ? 13 : 12, 16, 16); // 骨色の通り
+      px(c, X, Y + 15, 10, 16, 1); px(c, X + 15, Y, 10, 1, 16);
+      if ((x + y) % 3 === 0) px(c, X + 7, Y + 7, 14, 2, 2);
+      if (x >= 23 && x <= 25 && y % 2 === 0) px(c, X + 7, Y + 3, 31, 2, 8); // ゲルの道しるべ
+    } else if (g === 'plaza') {
+      px(c, X, Y, (x + y) % 2 ? 34 : 33, 16, 16); // 紫の広場
+      px(c, X, Y + 15, 2, 16, 1); px(c, X + 15, Y, 2, 1, 16);
+      if ((x + y) % 4 === 0) px(c, X + 7, Y + 7, 36, 2, 2);
+      if ((x * 3 + y * 5) % 13 === 0) px(c, X + 4, Y + 10, 31, 5, 2); // スライムの通った跡
+    } else if (g === 'deck') {
+      px(c, X, Y, 11, 16, 16);
+      for (let yy = 0; yy < 16; yy += 4) px(c, X, Y + yy + 3, 10, 16, 1);
+      if ((x + y) % 5 === 0) px(c, X + 7, Y + 7, 14, 2, 1); // 骨の板
+    }
   }
 };
 
