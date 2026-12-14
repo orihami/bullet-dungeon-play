@@ -2511,7 +2511,9 @@ function miniPortrait(type) { // 手番の列・HUD用の顔（スプライト�
 let camX = 0, camY = 0;
 function renderWorld() {
   const M = G.M, p = G.player, pp = entPos(p);
-  const L = TOUCH && G.lay, tx = pp.x - (L ? L.cx : VW / 2), ty = pp.y - (L ? L.cy : (VH - 36) / 2) + 6; // v0.19 下部HUDぶん中心を上げる
+  const L = TOUCH && G.lay;
+  const lk = (typeof V191 !== 'undefined' && V191.look.on) ? V191.look : null; // v0.19.1 見渡す：カメラだけずらす
+  const tx = pp.x - (L ? L.cx : VW / 2) + (lk ? lk.dx * TS : 0), ty = pp.y - (L ? L.cy : (VH - 36) / 2) + 6 + (lk ? lk.dy * TS : 0); // v0.19 下部HUDぶん中心を上げる
   cam.x += (tx - cam.x) * 0.22; cam.y += (ty - cam.y) * 0.22;
   if (Math.abs(tx - cam.x) < 0.3) cam.x = tx; if (Math.abs(ty - cam.y) < 0.3) cam.y = ty;
   camX = Math.round(cam.x); camY = Math.round(cam.y);
@@ -2547,12 +2549,13 @@ function renderWorld() {
       }
     }
   }
+  if (typeof v191Ground === 'function') v191Ground(x0, x1, y0, y1, idle); // v0.19.1 安全マス・ダッシュ経路・斜めの角
   // 敵の照準線（予告）
   for (const e of G.ents) {
     if (e.team !== 'e' || e.disp.dead || e.disp.aim < 0 || !visible(e.disp.x, e.disp.y)) continue;
     drawAimLine(e, e.disp.aim, true);
   }
-  if (idle && S.showAim && alive(p)) drawAimLine(p, p.dir, false);
+  if (idle && S.showAim && alive(p) && !(typeof V191 !== 'undefined' && V191.look.on)) drawAimLine(p, p.dir, false); // v0.19.1 見渡し中は照準を出さない
   // ---- 立体物を集めて並べる（足元が奥のものから：yソート） ----
   // 項目 = { k: 並び順, f: 描く(c), b: 画面上の外枠 [x,y,w,h], ent }
   const list = [];
@@ -2621,6 +2624,7 @@ function renderWorld() {
   if (typeof drawV17Marks === 'function') drawV17Marks(idle); // v0.17 分岐・仕掛け・エリートの印
   if (typeof drawInteractMarks === 'function') drawInteractMarks(idle); // v0.17.1 インタラクト表示
   drawWorldHints(idle);
+  if (typeof v191Top === 'function') v191Top(idle); // v0.19.1 照準補助線の枠・予想ダメージ
   ctx.restore();
 }
 function spriteItem(sp, x, y, k) {
@@ -3249,15 +3253,7 @@ function drawGunPanel(T) {
   if (G.denyT && NOW - G.denyT < 300) rect(ctx, x0, y0, w, h, 17);
   if (g.special) { drawIcon(ctx, 'bullet', x0 + 20, y0 + 28); drawIcon(ctx, sbIcon(g.special), x0 + 25, y0 + 28); text(ctx, g.special.left, x0 + 32, y0 + 29, 20); }
   if (g.lv < EVO_XP.length) { const need = EVO_XP[g.lv], prev = g.lv ? EVO_XP[g.lv - 1] : 0; px(ctx, x0 + 2, y0 + h - 3, 2, 40, 2); px(ctx, x0 + 2, y0 + h - 3, 20, Math.round(clamp((g.xp - prev) / (need - prev), 0, 1) * 40), 2); }
-  // 持ち替え
-  if (p.guns.length > 1) {
-    const o = p.guns[(p.gi + 1) % p.guns.length];
-    plate(x0 + 30, y0 - 16, 98, 15, 2); { const gt = gunTier(o); if (gt >= 2) rect(ctx, x0 + 30, y0 - 16, 98, 15, TIER_COL[gt]); }
-    ctx.drawImage(gun2D(o), 6, 6, 36, 14, x0 + 34, y0 - 15, 36, 14);
-    drawIcon(ctx, 'wheel', x0 + 76, y0 - 12); drawKey(ctx, 'U', x0 + 84, y0 - 13);
-    text(ctx, o.ammo, x0 + 100, y0 - 11, 6);
-    hot(x0 + 30, y0 - 16, 98, 15, { click: () => swapGun() });
-  }
+  // 持ち替えは右下ショートカット「銃替」へ（v0.19.1）
   hot(x0, y0, w, h, { click: () => openScreen('custom') });
   drawKey(ctx, 'C', x0 + w - 12, y0 + 36);
   { const kx = x0 + w - 24; drawKey(ctx, 'I', kx, y0 + 36, !!(G.info && G.info.kind === 'gun')); hot(kx, y0 + 36, 9, 10, { click: exToggleGun }); }
@@ -3276,8 +3272,8 @@ function drawEnemyCard(T) {
   if (!e || e.team !== 'e' || e.disp.dead || !visible(e.disp.x, e.disp.y)) return;
   const g = gun(e), st = gunStats(g), D = e.disp;
   const w = 76, h = 42; // 盤面を隠さないよう、銃の欄の上に固定
-  let x = VW - 128 - 3, y = VH - 48 - 3 - h - 2 - (G.player.guns.length > 1 ? 17 : 0); // v0.19 銃の欄の高さに合わせる
-  if (T) { x = T.gunX; y = T.gunY - h - 2 - (G.player.guns.length > 1 ? 17 : 0); }
+  let x = VW - 128 - 3, y = VH - 48 - 3 - h - 2 - 17; // v0.19.1 見渡すの段の上
+  if (T) { x = T.gunX; y = T.gunY - h - 2 - 24; } // v0.19.1 ショートカットの段の上
   plate(x, y, w, h); G.rCard = { x, y, w, h, e };
   { const gt = gunTier(g); if (gt >= 2) rect(ctx, x, y, w, h, TIER_COL[gt]); }
   hot(x, y, w, h, { click: () => exToggleEnemy(e), tb: 1 });
@@ -4136,13 +4132,17 @@ function exGuide() {
     [exIc('pushI'), '敵を押すのはNキー、Shift＋移動、隣の敵を右クリック、スマホは押すボタン。手番を使うが照準が外れ、罠や弾のマスへずらしたり壁にぶつけたりできる。ボスは重くて押せない'],
     [exIc('zoneHospital'), '病院（薬棚）・学校（倒せる机）・銭湯（湯船で1回回復）・ゲーセン（筐体ガチャ）が増え、8ゾーンを3階ごとに巡る。駐車場のドラム缶は撃つと爆発する'],
   ])}</section>`;
-  h += `<section><h3>画面の読み方（v0.19）</h3>${exList([
-    [exIc('heart'), '左上：階数・HP・満腹度・ボルテージ・覚醒ボタン。右上：ミニマップ（敵=赤点／アイテム=黄点／階段=青／自分=シアン）'],
+  h += `<section><h3>画面の読み方と操作の補助（v0.19.1）</h3>${exList([
+    [exIc('heart'), '左上：階数・HP・満腹度・ボルテージ・覚醒ボタン。右上：ミニマップ（敵=赤点／アイテム=黄点／階段=青／自分=シアン／歩いた床=茶色）'],
     [exIc('hand'), '下の2行ログに出来事が言葉で出る（「ゴブリンが撃った！」「スライムに6ダメージ」）。自分の番は末尾に▶'],
-    [exIc('bullet'), '右下：銃・残弾（大きい数字）・耐久・回復／食料のショートカット。依頼は階に入った時だけ中央に出る'],
+    [exIc('bullet'), '右下：銃・残弾（大きい数字）・耐久。回復／食料／銃替のショートカットが画面下に常時あり、メニューを開かず使える（PCはX・B・Uキーでも）'],
     [exIc('actAim'), '足元の輪：自分=シアン／敵=赤／住民=緑。矢印が向き。敵の頭上は意図（照準=撃つ／矢印=移動／弾=リロード／…=待機）'],
+    [exIc('scope'), '照準補助線：向きを変えると弾の通るマスに印が出て、当たる敵には枠＋弱点／耐性の印＋予想ダメージが出る（会心は除く）'],
     [exIc('skull'), '危険マス3段階：濃い赤ベタ＋点滅枠=次ターン当たる／薄い赤=2ターン先／赤の点線=射線'],
-    [exIc('eye'), '表示密度は右上の「簡易／標準」で切替。簡易はHP・残弾・ログだけ'],
+    [exIc('shield'), '安全マス：Shift（またはZ）長押し、スマホは盤面長押しで、次に動ける範囲の安全なマスが緑になる。考えるための表示で、自動では動かない'],
+    [exIc('actDash'), '便利ダッシュ：見えている床をクリック／タップするとそこまで自動で歩く。敵が見えたら・敵の1マス手前・危険マスや射線の手前で止まる。何か押すと止まる。敵や射程内の直線クリックは従来どおり撃つ（Shift+クリックは常にダッシュ）'],
+    [exIc('eye'), '見渡す：Oキー／見渡すボタンでカメラだけずらして部屋を確認できる（移動キー・方向パッド・ドラッグ。ターンは進まない）。もう一度押すと戻る'],
+    [exIc('eye'), '斜めに移動できる角には小さな印が出る（角を切れない所には出ない）。表示密度は右上の「簡易／標準」で切替。簡易はHP・残弾・ログだけ'],
   ])}</section>`;
   h += `<section><h3>操作と手番</h3>${exList([[exIc('hand'), 'あさる：体の上か隣で1手番。中で物を移すのは手番を使わない'], [exIc('swap'), '付け替え：カスタム画面で。手番を使わない。外れたパーツはリュックへ'], [exIc('down'), '外す：サイト・属性コア・ストックだけ。リュックへ戻る'], [exIc('strip'), '剥ぐ：銃をばらしてパーツと弾にする（銃には戻せない）'], [exIc('down'), '地面に置く：枠の外へドラッグして離す（スマホは選んで↓ボタンでも）。同じ場所に重ならず隣の空いたマスへ散らばり、拾い直せる。捨てる操作はない']])}</section>`;
   return h + '</div>';
@@ -8528,7 +8528,7 @@ enterFloor = function (f) {
     G.suppressBanner = sup;
     if (typeof V17_BANNER !== 'undefined') V17_BANNER.until = NOW + 2000;
     logAdd(`${f}F　${mission}`, 20);
-    if (f === 1 && G.turn === 0) logAdd(TOUCH ? '方向パッドで歩く／赤いボタンで撃つ' : 'WASD・矢印で歩く／クリックで撃つ', 7);
+    if (f === 1 && G.turn === 0) logAdd(TOUCH ? '方向パッドで歩く／赤いボタンで撃つ／床タップでダッシュ' : 'WASDで歩く／クリックで撃つ／床クリックでダッシュ', 7);
   }
   return r;
 };
@@ -8580,7 +8580,7 @@ function v19Minimap(right, top) {
   for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) {
     const i = y * M.w + x; if (!M.seen[i]) continue;
     const t = M.t[i]; if (t === T_VOID) continue;
-    px(ctx, ox + x, oy + y, t === T_WALL ? 5 : (visible(x, y) ? 4 : 2));
+    px(ctx, ox + x, oy + y, t === T_WALL ? 5 : (typeof V191 !== 'undefined' && V191.walked.has(i) ? 13 : visible(x, y) ? 4 : 2)); // v0.19.1 歩いた床は茶色
   }
   if (G.inHome) for (const f of TOWN_FACILITIES) px(ctx, ox + f.x - 1, oy + f.y - 1, f.col, 3, 3);
   let nEnemy = 0, nItem = 0, nStairs = 0;
@@ -8673,44 +8673,49 @@ function v19SimpleAmmo(T) {
   if (p.reload > 0) { drawIcon(ctx, 'reload', x0 + 40, y0 + 19, 31); segBar(x0 + 48, y0 + 20, st.rel - p.reload, st.rel, 31, 3, 1, 3); }
   hot(x0, y0, w, h, { click: () => openScreen('custom'), tb: 1 });
 }
-// ショートカット：回復・食料（右下、銃の欄のとなり／タッチは銃の欄の右）
+// ショートカット：回復・食料・銃切替を画面下に常時（v0.19.1。メニューを開かず使える）＋見渡す・押す／帰還
 function v19Shortcuts(T) {
   const p = G.player;
   const heals = G.inv.items.filter(i => i.kind === 'heal').length;
   const foods = G.inv.items.filter(i => i.kind === 'food').length;
-  const btn = (x, y, w, h, ic, label, n, act, hot2) => {
+  const other = p.guns.length > 1 ? p.guns[(p.gi + 1) % p.guns.length] : null;
+  const btn = (x, y, w, h, ic, label, n, act, hot2, icName, click) => {
     plate(x, y, w, h, n > 0 ? 2 : 1);
     drawIcon(ctx, ic, x + 3, y + ((h - 7) >> 1));
     townText(`${label}${n}`, x + 12, y + ((h - 9) >> 1), n > 0 ? 8 : 5, 8);
     if (hot2 && ((NOW / 300) | 0) % 2 === 0) rect(ctx, x, y, w, h, 25);
-    hot(x, y, w, h, { click: () => playerAct({ t: act }), ic: 'sc_' + act, tb: 1 });
+    hot(x, y, w, h, { click: click || (() => playerAct({ t: act })), ic: icName || ('sc_' + act), tb: 1 });
   };
+  const lookBtn = (x, y, w, h, label) => {
+    const on = typeof V191 !== 'undefined' && V191.look.on;
+    plate(x, y, w, h, on ? 16 : 2);
+    drawIcon(ctx, 'eye', x + 3, y + ((h - 6) >> 1));
+    townText(label, x + 12, y + ((h - 9) >> 1), on ? 21 : 8, 8);
+    if (on) rect(ctx, x, y, w, h, 31);
+    hot(x, y, w, h, { click: () => v191LookToggle(), ic: 'look', tb: 1 });
+  };
+  const pushD = v18PushDir(), onStairs = (G.M.stairsList || [G.M.stairs]).some(st => p.x === st.x && p.y === st.y);
   if (!T) {
     const x = VW - 131 - 56, y = VH - 51;
-    btn(x, y, 52, 22, 'heal', '回復', heals, 'heal', lowHp() && heals > 0);
-    btn(x, y + 24, 52, 22, 'food', '食料', foods, 'food', (G.hunger ?? 100) < 25 && foods > 0);
-    // 押す／帰還（出るときだけ、ショートカットの上）
-    const pushD = v18PushDir(), onStairs = p.x === G.M.stairs.x && p.y === G.M.stairs.y;
-    if (onStairs) { plate(x, y - 24, 52, 22, 16); townText('帰還 L', x + 26, y - 18, 21, 9, 'center'); hot(x, y - 24, 52, 22, { click: () => v18ReturnHome(), ic: 'return', tb: 1 }); }
-    else if (pushD >= 0) { plate(x, y - 24, 52, 22, 2); townText('押す N', x + 26, y - 18, 8, 9, 'center'); hot(x, y - 24, 52, 22, { click: () => playerAct({ t: 'push', d: v18PushDir() }), ic: 'push', tb: 1 }); }
-  } else if (T.port) {
-    // 銃の欄の右：食料（回復は撃つボタンのまわりの既存ボタン）＋押す／帰還
-    const x = T.gunX + 94 + 26, y = T.gunY;
-    btn(x, y, 44, 22, 'food', '食料', foods, 'food', (G.hunger ?? 100) < 25 && foods > 0);
-    const pushD = v18PushDir(), onStairs = p.x === G.M.stairs.x && p.y === G.M.stairs.y;
-    if (onStairs || pushD >= 0) {
-      plate(x, y + 24, 44, 20, onStairs ? 16 : 2);
-      townText(onStairs ? '帰還' : '押す', x + 22, y + 29, onStairs ? 21 : 8, 9, 'center');
-      hot(x, y + 24, 44, 20, { click: () => onStairs ? v18ReturnHome() : playerAct({ t: 'push', d: v18PushDir() }), ic: onStairs ? 'return' : 'push', tb: 1 });
-    }
+    btn(x, y, 52, 15, 'heal', '回復', heals, 'heal', lowHp() && heals > 0);
+    btn(x, y + 17, 52, 15, 'food', '食料', foods, 'food', (G.hunger ?? 100) < 25 && foods > 0);
+    btn(x, y + 34, 52, 15, 'swap', '銃替', other ? other.ammo : 0, 'swap', false, 'sc_swap', () => swapGun());
+    // 上の段：押す／帰還（出るときだけ）と見渡す
+    if (onStairs) { plate(x, y - 17, 52, 15, 16); townText('帰還 L', x + 26, y - 13, 21, 8, 'center'); hot(x, y - 17, 52, 15, { click: () => v18ReturnHome(), ic: 'return', tb: 1 }); }
+    else if (pushD >= 0) { plate(x, y - 17, 52, 15, 2); townText('押す N', x + 26, y - 13, 8, 8, 'center'); hot(x, y - 17, 52, 15, { click: () => playerAct({ t: 'push', d: v18PushDir() }), ic: 'push', tb: 1 }); }
+    lookBtn(VW - 131, y - 17, 52, 15, '見渡す');
   } else {
-    const x = T.gunX + 94 + 26, y = T.gunY;
-    btn(x, y, 44, 22, 'food', '食料', foods, 'food', (G.hunger ?? 100) < 25 && foods > 0);
-    const pushD = v18PushDir(), onStairs = p.x === G.M.stairs.x && p.y === G.M.stairs.y;
+    // 銃の欄の上に回復・食料・銃切替を横並び、右に常時見渡す＋押す／帰還
+    const x = T.gunX, y = T.gunY - 24;
+    btn(x, y, 44, 20, 'heal', '回復', heals, 'heal', lowHp() && heals > 0, 'heal');
+    btn(x + 46, y, 44, 20, 'food', '食料', foods, 'food', (G.hunger ?? 100) < 25 && foods > 0);
+    btn(x + 92, y, 44, 20, 'swap', '銃替', other ? other.ammo : 0, 'swap', false, 'sc_swap', () => swapGun());
+    const rx = T.gunX + 94 + 26;
+    lookBtn(rx, T.gunY, 44, 20, '見渡す');
     if (onStairs || pushD >= 0) {
-      plate(x + 46, y, 40, 22, onStairs ? 16 : 2);
-      townText(onStairs ? '帰還' : '押す', x + 66, y + 6, onStairs ? 21 : 8, 9, 'center');
-      hot(x + 46, y, 40, 22, { click: () => onStairs ? v18ReturnHome() : playerAct({ t: 'push', d: v18PushDir() }), ic: onStairs ? 'return' : 'push', tb: 1 });
+      plate(rx, T.gunY + 22, 44, 20, onStairs ? 16 : 2);
+      townText(onStairs ? '帰還' : '押す', rx + 22, T.gunY + 27, onStairs ? 21 : 8, 9, 'center');
+      hot(rx, T.gunY + 22, 44, 20, { click: () => onStairs ? v18ReturnHome() : playerAct({ t: 'push', d: v18PushDir() }), ic: onStairs ? 'return' : 'push', tb: 1 });
     }
   }
 }
@@ -8871,6 +8876,429 @@ exFrame = function () {
     tip.style.top = '';
     tip.style.bottom = '6px';
   }
+};
+
+// ---- src/69_v191.js ----
+// ===== v0.19.1：UI/UX第2段階（操作の補助。仕様・核は不変、壁には触らない） =====
+// 照準補助線（対象マスの枠＋弱点/耐性＋予想ダメージ）／安全マス（Shift長押し・スマホ長押しで緑）／
+// 便利ダッシュ（床クリック・タップで自動で歩き、敵が見えたら・危険マス・射線の手前で止まる）／
+// 見渡す（Oキー・ボタン。カメラだけずらしターンは進まない）／斜め移動できる角の印／歩いた床（ミニマップ）。
+// クリック射撃は従来どおり：敵・射程内の直線上は撃つ、それ以外の見えている床はダッシュ（Shift+クリックは常にダッシュ）。
+
+G.v191 = G.v191 || {
+  dash: null, lastStop: '', look: { on: false, dx: 0, dy: 0 },
+  safe: false, safeTouch: null, walked: new Set(), walkedMap: null,
+  aim: null, diagCount: 0, safeCount: 0,
+};
+const V191 = G.v191;
+const v191Idle = () => G.phase === 'play' && !G.queue.length && !cur;
+const v191Trap = (x, y) => { const M = G.M; const tr = M && M.traps && M.traps[y * M.w + x]; return !!(tr && tr.armed); };
+
+// ---- 歩いた床（ミニマップで色を変える。マップが変わったら数え直す） ----
+function v191WalkedTick() {
+  if (!G.M || !G.player) return;
+  if (V191.walkedMap !== G.M) { V191.walkedMap = G.M; V191.walked = new Set(); }
+  V191.walked.add(G.player.y * G.M.w + G.player.x);
+}
+
+// ---- 照準補助線：いまの向きで当たる敵・予想ダメージ（fire()/damage() と同じ計算、会心は除く） ----
+function v191AimInfo() {
+  const p = G.player; if (!p || !alive(p) || G.inHome) return null;
+  const g = gun(p), st = gunStats(g);
+  const dirs = st.pat === 'spread' ? [(p.dir + 7) % 8, p.dir, (p.dir + 1) % 8] : [p.dir];
+  let best = null;
+  for (const d of dirs) {
+    const tiles = st.homing
+      ? bulletPath({ x: p.x, y: p.y, dir: d, left: st.rng, homing: 1, lob: st.elem === 'toxic', team: 'p' }, st.rng).map(([x, y]) => [x, y, ''])
+      : lineTiles(p.x, p.y, d, st.rng, st.elem === 'toxic');
+    const path = [];
+    let target = null, end = null, endKind = 'range';
+    for (const [x, y, w] of tiles) {
+      if (w === 'wall') { endKind = 'wall'; end = [x, y]; break; }
+      path.push([x, y]); end = [x, y];
+      const o = entAt(x, y);
+      if (o && o.team === 'e' && visible(x, y)) { target = o; endKind = 'ent'; break; }
+      if (o && o.team !== 'e') { endKind = 'ally'; break; }
+      if (w === 'cover') { endKind = 'cover'; break; }
+    }
+    if (!end) end = [p.x + DIRS[d][0], p.y + DIRS[d][1]];
+    const cand = { dir: d, path, target, end, endKind, dist: path.length };
+    if (target && (!best || !best.target || cand.dist < best.dist)) best = cand;
+    else if (!best) best = cand;
+    else if (!best.target && d === p.dir) best = cand;
+  }
+  if (!best) return null;
+  // 予想ダメージ（fire と同じ順序：構え・癖・特殊弾・ボルテージ、damage と同じ属性・装甲）
+  let dmg = st.dmg + (G.stance ? st.stance : 0);
+  if (g.trait === 'wallFriend') {
+    let near = false;
+    for (const [dx, dy] of DIRS) { const nx = p.x + dx, ny = p.y + dy; if (opaque(G.M, nx, ny) || G.M.cover[ny * G.M.w + nx] >= 0) near = true; }
+    if (near) dmg += 3;
+  }
+  if (g.trait === 'finale' && g.ammo === 1) dmg *= 2;
+  let elem = st.elem;
+  if (g.special && g.special.left > 0) {
+    if (g.special.shape) { if (g.special.shape === 'pierce' || g.special.shape === 'blast') dmg += 1; }
+    else { elem = g.special.elem; dmg += 2; }
+  }
+  if (p.shotMul) dmg = Math.round(dmg * p.shotMul);
+  if (g.trait === 'opener' && g.ammo >= st.mag) dmg = Math.ceil(dmg * 1.8); // 確定会心だけ含める
+  dmg = Math.round(dmg * VOLT_MUL[voltStageOf(clamp((G.volt || 0) + 15, 0, 100))]);
+  const t = best.target;
+  const mul = t ? elemMul(t, elem) : 1;
+  let hpDmg = Math.max(1, Math.round(dmg * mul)), armorDmg = 0;
+  if (t && isBossKind(t) && t.armor > 0) {
+    const ad = mul > 1 ? hpDmg * 2 : mul < 1 ? Math.max(1, Math.ceil(hpDmg / 2)) : hpDmg;
+    armorDmg = Math.min(t.armor, ad);
+    hpDmg = Math.max(0, Math.round((ad - armorDmg) / (mul > 1 ? 2 : 1)));
+  }
+  const shots = st.pat === 'twin' ? (g.ammo >= 2 || S.infAmmo ? 2 : 1)
+    : st.pat === 'burst' ? Math.max(1, Math.min(3, S.infAmmo ? 3 : g.ammo))
+    : st.pat === 'spread' && best.dir !== p.dir ? 2 : 1;
+  return { ...best, dmg: hpDmg, armorDmg, mul, weak: mul > 1, resist: mul < 1, elem, shots,
+    label: t ? `予想${hpDmg}${shots > 1 ? '×' + shots : ''}${mul > 1 ? ' 弱点' : mul < 1 ? ' 耐性' : ''}${armorDmg ? ` 装甲-${armorDmg}` : ''}${p.reload > 0 ? '（リロード中）' : g.ammo <= 0 ? '（弾なし）' : ''}` : '' };
+}
+
+// ---- 安全マス：次に動ける範囲（その場＋8方向）で、危険3段階が0のマス ----
+function v191SafeTiles() {
+  const p = G.player, M = G.M, out = [];
+  if (!p || !M || G.inHome || !alive(p)) return out;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const x = p.x + dx, y = p.y + dy;
+    if (dx || dy) {
+      const d = dirOf(dx, dy);
+      if (!canStep(p, p.x, p.y, d)) continue;
+      const o = entAt(x, y); if (o && o !== p) continue;
+      if (v191Trap(x, y)) continue;
+    }
+    if (G.danger3 && G.danger3[y * M.w + x] > 0) continue;
+    out.push([x, y]);
+  }
+  return out;
+}
+
+// ---- 便利ダッシュ ----
+function v191Path(tx, ty, avoidDanger) {
+  const M = G.M, p = G.player, W = M.w;
+  if (!M.seen[ty * W + tx] || !passable(M, tx, ty) || v191Trap(tx, ty)) return null;
+  const start = p.y * W + p.x, prev = new Int32Array(M.w * M.h).fill(-2), q = [start];
+  prev[start] = -1;
+  for (let head = 0; head < q.length; head++) {
+    const c = q[head], x = c % W, y = (c / W) | 0;
+    if (c !== start && x === tx && y === ty) {
+      const dirs = []; let k = c;
+      while (prev[k] >= 0) { const pk = prev[k]; dirs.unshift(dirOf(k % W - pk % W, ((k / W) | 0) - ((pk / W) | 0))); k = pk; }
+      return dirs;
+    }
+    for (let d = 0; d < 8; d++) {
+      if (!canStep(p, x, y, d)) continue;
+      const nx = x + DIRS[d][0], ny = y + DIRS[d][1], n = ny * W + nx;
+      if (prev[n] !== -2 || !M.seen[n] || entAt(nx, ny) || v191Trap(nx, ny)) continue;
+      if (avoidDanger && G.danger3 && G.danger3[n] > 0) continue;
+      prev[n] = c; q.push(n);
+    }
+  }
+  return null;
+}
+const v191VisibleEnemies = () => G.ents.filter(e => e.team === 'e' && alive(e) && visible(e.x, e.y));
+function v191DashStop(reason, quiet) {
+  if (!V191.dash) return;
+  V191.dash = null;
+  V191.lastStop = reason || '';
+  if (reason && !quiet) logAdd(reason, 20);
+}
+function v191DashTo(tx, ty) {
+  if (G.phase !== 'play' || G.inHome || !alive(G.player)) return false;
+  const p = G.player;
+  if (tx === p.x && ty === p.y) return false;
+  if (entAt(tx, ty)) return false;
+  const path = v191Path(tx, ty, true) || v191Path(tx, ty, false);
+  if (!path || !path.length) { logAdd('そこへは歩けない（見えている床まで）', 6); return false; }
+  v191LookOff();
+  V191.dash = {
+    tx, ty, path, lastT: 0, steps: 0,
+    seenEnemies: new Set(v191VisibleEnemies().map(e => e.id)),
+    nearEnemies: new Set(G.ents.filter(e => e.team === 'e' && alive(e) && Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) <= 1).map(e => e.id)),
+  };
+  V191.lastStop = '';
+  if (path.length > 3) logAdd('便利ダッシュ（敵・危険の手前で止まる／何か押すと止まる）', 31);
+  return true;
+}
+function v191DashTick() {
+  const w = V191.dash;
+  if (!w) return;
+  if (G.phase !== 'play' || G.inHome || !alive(G.player)) { v191DashStop('', true); return; }
+  if (!v191Idle() || NOW - w.lastT < 70) return;
+  const p = G.player;
+  if (p.x === w.tx && p.y === w.ty) { v191DashStop('arrived', true); return; }
+  // 新しく敵が見えたら止まる（開始時に見えていた敵では止まらない）
+  if (v191VisibleEnemies().some(e => !w.seenEnemies.has(e.id))) { v191DashStop('敵が見えたので止まった'); return; }
+  if (!w.path.length) { v191DashStop('arrived', true); return; }
+  const d = w.path[0], nx = p.x + DIRS[d][0], ny = p.y + DIRS[d][1];
+  if (!canStep(p, p.x, p.y, d) || entAt(nx, ny)) {
+    const path = v191Path(w.tx, w.ty, true) || v191Path(w.tx, w.ty, false);
+    if (!path || !path.length) { v191DashStop('進めなくなったので止まった'); return; }
+    w.path = path; return;
+  }
+  if (G.danger3 && G.danger3[ny * G.M.w + nx] > 0) { v191DashStop('危険マス・射線の手前で止まった'); return; }
+  // 敵の1マス手前で止まる（開始時に隣だった敵からは離れられる）
+  if (G.ents.some(e => e.team === 'e' && alive(e) && !w.nearEnemies.has(e.id) && Math.max(Math.abs(e.x - nx), Math.abs(e.y - ny)) <= 1)) {
+    v191DashStop('敵の1マス手前で止まった'); return;
+  }
+  w.path.shift(); w.steps++; w.lastT = NOW;
+  V191.autoStep = true;
+  playerAct({ t: 'move', d, keepDir: false });
+  V191.autoStep = false;
+}
+
+// ---- 見渡す（カメラだけ。ターンは進まない） ----
+function v191LookOff() { V191.look.on = false; V191.look.dx = 0; V191.look.dy = 0; }
+function v191LookToggle() {
+  if (G.phase !== 'play') return;
+  if (V191.look.on) { v191LookOff(); logAdd('見渡すをやめた', 6); return; }
+  v191DashStop('', true);
+  V191.look.on = true; V191.look.dx = 0; V191.look.dy = 0;
+  if (typeof aimMode !== 'undefined') aimMode = 'key'; // 見渡し中にマウスで向きが変わらない
+  logAdd(TOUCH ? '見渡す：方向パッド／盤面ドラッグでカメラ、もう一度ボタンで戻る' : '見渡す：WASD・矢印／ドラッグでカメラ、O・Escで戻る（ターンは進まない）', 31);
+}
+function v191LookPan(dx, dy) {
+  V191.look.dx = clamp(V191.look.dx + dx, -14, 14);
+  V191.look.dy = clamp(V191.look.dy + dy, -14, 14);
+}
+
+// ---- 床の上の表示：安全マス・ダッシュ経路・斜め移動できる角 ----
+function v191Ground(x0, x1, y0, y1, idle) {
+  v191WalkedTick();
+  const M = G.M, p = G.player;
+  V191.diagCount = 0; V191.safeCount = 0;
+  if (G.phase !== 'play' || !p) return;
+  // 斜め移動できる角に小さな印（自分の周りだけ。角を切れない所には出ない）
+  if (!G.inHome) {
+    for (let y = Math.max(y0, p.y - 4); y <= Math.min(y1, p.y + 4); y++)
+      for (let x = Math.max(x0, p.x - 4); x <= Math.min(x1, p.x + 4); x++) {
+        if (!visible(x, y) || !passable(M, x, y)) continue;
+        for (const d of [1, 3, 5, 7]) {
+          const [dx, dy] = DIRS[d], nx = x + dx, ny = y + dy;
+          if (!passable(M, nx, ny) || opaque(M, x + dx, y) || opaque(M, x, y + dy)) continue;
+          const X = x * TS - camX + (dx > 0 ? 13 : 1), Y = y * TS - camY + (dy > 0 ? 14 : 0);
+          px(ctx, X, Y, 5, 2, 1); px(ctx, X + (dx > 0 ? 1 : 0), Y + (dy > 0 ? -1 : 1), 5);
+          V191.diagCount++;
+        }
+      }
+  }
+  // 安全マス（長押し中だけ緑。自動では動かない）
+  if (V191.safe && idle && !G.inHome) {
+    for (const [x, y] of v191SafeTiles()) {
+      const X = x * TS - camX, Y = y * TS - camY;
+      ctx.save(); ctx.globalAlpha = 0.42; px(ctx, X + 1, Y + 1, 25, 14, 14); ctx.restore();
+      rect(ctx, X, Y, 16, 16, 26);
+      V191.safeCount++;
+    }
+  }
+  // ダッシュの経路と目的地
+  if (V191.dash) {
+    let x = p.x, y = p.y;
+    for (const d of V191.dash.path) {
+      x += DIRS[d][0]; y += DIRS[d][1];
+      const X = x * TS + 8 - camX, Y = y * TS + 8 - camY;
+      px(ctx, X - 1, Y - 1, INK, 3, 3); px(ctx, X, Y, 31);
+    }
+    const X = V191.dash.tx * TS - camX, Y = V191.dash.ty * TS - camY;
+    rect(ctx, X, Y, 16, 16, 31); rect(ctx, X + 2, Y + 2, 12, 12, 32);
+  }
+}
+
+// ---- 上に重ねる表示：照準補助線の枠と予想ダメージ、安全・見渡しの札 ----
+function v191Label(cx, y, txt, col) {
+  const w = Math.ceil(townTextW(txt, 8)) + 10;
+  const z = zoomF(), left = viewCx - viewCx / z, right = viewCx + (VW - viewCx) / z; // 画面端で切れないよう寄せる
+  cx = clamp(cx, left + w / 2 + 2, Math.max(left + w / 2 + 2, right - w / 2 - 2));
+  px(ctx, cx - w / 2, y, INK, w, 12);
+  rect(ctx, cx - w / 2, y, w, 12, col);
+  townText(txt, cx, y + 2, 8, 8, 'center');
+  return w;
+}
+function v191Top(idle) {
+  const p = G.player;
+  V191.aim = null;
+  if (G.phase !== 'play' || !p || !alive(p)) return;
+  if (idle && S.showAim && !G.inHome && !V191.look.on) {
+    const info = v191AimInfo();
+    V191.aim = info;
+    if (info) {
+      // 補助線のマスに小さな角印（弾が通るマスが読める）
+      for (const [x, y] of info.path) {
+        if (!visible(x, y)) continue;
+        const X = x * TS - camX, Y = y * TS - camY, col = info.target ? 20 : 31;
+        for (const [cx, cy, a, b] of [[1, 1, 1, 0], [14, 1, -1, 0], [1, 14, 1, 0], [14, 14, -1, 0]]) px(ctx, X + cx, Y + cy, col, 2, 1), px(ctx, X + cx + (a > 0 ? 0 : 1), Y + cy + (cy < 8 ? 1 : -1), col);
+      }
+      const [ex, ey] = info.end, X = ex * TS - camX, Y = ey * TS - camY;
+      if (info.target) {
+        rect(ctx, X - 1, Y - 1, 18, 18, 20);
+        rect(ctx, X + 1, Y + 1, 14, 14, info.weak ? 20 : info.resist ? 6 : 17);
+        if (info.weak) drawIconO(ctx, 'crit', X + 5, Y - 10, 20);
+        else if (info.resist) drawIconO(ctx, 'shield', X + 5, Y - 10, 7);
+        v191Label(X + 8, Y - 24, info.label, info.weak ? 20 : info.resist ? 6 : 17);
+      } else if (info.endKind !== 'wall') {
+        rect(ctx, X + 2, Y + 2, 12, 12, 31);
+      }
+    }
+  }
+  const px0 = p.x * TS + 8 - camX, py0 = p.y * TS + 8 - camY;
+  if (V191.safe && idle && !G.inHome) v191Label(px0, py0 - 34, '安全マス（緑）', 25);
+  if (V191.look.on) {
+    rect(ctx, p.x * TS - camX, p.y * TS - camY, 16, 16, 31);
+    v191Label(px0, py0 - 34, '見渡す中', 31);
+    const dx = Math.sign(V191.look.dx), dy = Math.sign(V191.look.dy);
+    if (dx || dy) for (let i = 10; i <= 22; i += 4) px(ctx, px0 + dx * i - 1, py0 + dy * i - 1, 31, 3, 3);
+  }
+}
+
+// ---- 手番が進む操作ではダッシュ・見渡しをやめる（ダッシュ自身の1歩は除く） ----
+const v191PlayerAct0 = playerAct;
+playerAct = function (a) {
+  if (a && a.t !== 'face' && !V191.autoStep) {
+    if (V191.dash) v191DashStop('cancel', true);
+    if (V191.look.on) v191LookOff();
+  }
+  return v191PlayerAct0(a);
+};
+const v191SwapGun0 = swapGun;
+swapGun = function () { if (V191.dash) v191DashStop('cancel', true); return v191SwapGun0(); };
+const v191EnterFloor0 = enterFloor;
+enterFloor = function (f) { v191DashStop('', true); v191LookOff(); V191.safe = false; V191.walkedMap = null; return v191EnterFloor0(f); };
+if (typeof openHome === 'function') {
+  const v191OpenHome0 = openHome;
+  openHome = function (r) { v191DashStop('', true); v191LookOff(); V191.safe = false; V191.walkedMap = null; return v191OpenHome0(r); };
+}
+
+// ---- 毎フレーム：ダッシュ・スマホ長押しの安全マス ----
+const v191InputTick0 = inputTick;
+inputTick = function () {
+  v191InputTick0();
+  const st = V191.safeTouch;
+  if (st && !st.consumed && G.phase === 'play' && !G.inHome && NOW - st.t >= 380) {
+    st.consumed = true; V191.safe = true;
+  }
+  v191DashTick();
+};
+
+// ---- PCキー：O=見渡す、Shift/Z長押し=安全マス、見渡し中は移動キーでカメラ ----
+// 70_input より先に登録されるが、見渡し中の移動は Shift+移動=押す（69_v18）より先に止めるため capture で受ける
+const V191_MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
+  Numpad8: [0, -1], Numpad2: [0, 1], Numpad4: [-1, 0], Numpad6: [1, 0], Numpad7: [-1, -1], Numpad9: [1, -1], Numpad1: [-1, 1], Numpad3: [1, 1] };
+const v191SafeKeys = new Set();
+addEventListener('keydown', e => {
+  const c = e.code;
+  if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (c === 'ShiftLeft' || c === 'ShiftRight' || c === 'KeyZ') {
+    if (G.phase === 'play' && !G.inHome) { v191SafeKeys.add(c); V191.safe = true; }
+    if (c === 'KeyZ') { e.preventDefault(); e.stopPropagation(); }
+    return;
+  }
+  if (G.phase !== 'play') { V191.safe = false; v191SafeKeys.clear(); return; }
+  if (c === 'KeyO' && !e.repeat) { e.preventDefault(); e.stopPropagation(); v191LookToggle(); return; }
+  if (V191.look.on) {
+    if (V191_MOVE[c]) { e.preventDefault(); e.stopPropagation(); v191LookPan(V191_MOVE[c][0], V191_MOVE[c][1]); return; }
+    if (c === 'Escape') { e.preventDefault(); e.stopPropagation(); v191LookOff(); return; }
+  }
+  if (V191.dash && !e.repeat) v191DashStop('cancel', true); // 何か押したら止まる（その操作自体は通常どおり）
+}, true);
+addEventListener('keyup', e => {
+  if (v191SafeKeys.delete(e.code) && !v191SafeKeys.size && !V191.safeTouch) V191.safe = false;
+}, true);
+addEventListener('blur', () => { V191.safe = false; v191SafeKeys.clear(); if (V191.dash) v191DashStop('cancel', true); });
+
+// ---- PCマウス：床クリックでダッシュ、見渡し中はドラッグでカメラ ----
+// 70_input のクリック射撃より先に受けるため capture。敵・射程内の直線・HUDボタンは従来どおり撃つ／押す
+let v191LookDrag = null;
+addEventListener('mousedown', e => {
+  if (e.button !== 0 || G.phase !== 'play' || (typeof TOUCH !== 'undefined' && TOUCH)) return;
+  if (e.target !== cv) return;
+  const m = toLocal(e);
+  if ([...UI].reverse().find(r => r.click && inR(r, m.x, m.y))) return;
+  if (V191.look.on) {
+    v191LookDrag = { x: m.x, y: m.y, dx: V191.look.dx, dy: V191.look.dy };
+    e.preventDefault(); e.stopPropagation(); return;
+  }
+  if (G.inHome) return; // 町は従来のクリック移動
+  const md = screenToDraw(m);
+  const tx = Math.floor((md.x + camX) / TS), ty = Math.floor((md.y + camY + 6) / TS);
+  const p = G.player, dx = tx - p.x, dy = ty - p.y;
+  const foe = G.ents.find(o => o.team === 'e' && !o.disp.dead && o.disp.x === tx && o.disp.y === ty && visible(tx, ty));
+  if (foe) return; // 敵クリックは撃つ
+  const st = gunStats(gun(p));
+  const onLine = dx === 0 || dy === 0 || Math.abs(dx) === Math.abs(dy);
+  const dist = Math.max(Math.abs(dx), Math.abs(dy));
+  if (!e.shiftKey && onLine && dist <= st.rng) return; // 射程内の直線は撃つ（従来どおり）
+  if (G.M.seen[ty * G.M.w + tx] && passable(G.M, tx, ty) && !entAt(tx, ty)) {
+    if (v191DashTo(tx, ty)) { e.preventDefault(); e.stopPropagation(); }
+  }
+}, true);
+addEventListener('mousemove', e => {
+  if (!v191LookDrag) return;
+  const m = toLocal(e), z = zoomF();
+  V191.look.dx = clamp(v191LookDrag.dx - Math.round((m.x - v191LookDrag.x) / z / TS), -14, 14);
+  V191.look.dy = clamp(v191LookDrag.dy - Math.round((m.y - v191LookDrag.y) / z / TS), -14, 14);
+}, true);
+addEventListener('mouseup', () => { v191LookDrag = null; }, true);
+
+// ---- スマホ：タップ先へダッシュ、長押しで安全マス、見渡し中はパッド／ドラッグでカメラ ----
+const v191MapTap0 = mapTap;
+mapTap = function (m) {
+  if (G.inHome || G.phase !== 'play') return v191MapTap0(m);
+  const md = screenToDraw(m);
+  const tx = Math.floor((md.x + camX) / TS), ty = Math.floor((md.y + camY + 6) / TS);
+  if (V191.look.on) {
+    v191LookPan(clamp(tx - G.player.x, -6, 6), clamp(ty - G.player.y, -6, 6));
+    return;
+  }
+  const foe = G.ents.find(o => o.team === 'e' && !o.disp.dead && o.disp.x === tx && o.disp.y === ty && visible(tx, ty));
+  if (!foe && G.M.seen[ty * G.M.w + tx] && passable(G.M, tx, ty) && !entAt(tx, ty) && !(tx === G.player.x && ty === G.player.y)) {
+    if (v191DashTo(tx, ty)) return;
+  }
+  return v191MapTap0(m); // 敵・壁・未探索は従来どおり向く／情報
+};
+const v191PadAct0 = padAct;
+padAct = function (d) {
+  if (V191.look.on && G.phase === 'play') {
+    if (d === null) return;
+    if (d < 0) { v191LookOff(); return; }
+    v191LookPan(DIRS[d][0], DIRS[d][1]);
+    return;
+  }
+  if (V191.dash) v191DashStop('cancel', true);
+  return v191PadAct0(d);
+};
+const v191TStart0 = tStart;
+tStart = function (id, m) {
+  v191TStart0(id, m);
+  if (G.phase === 'play' && !G.inHome && typeof TCH !== 'undefined' && TCH.tap && TCH.tap.id === id) {
+    V191.safeTouch = { id, t: NOW, sx: m.x, sy: m.y, consumed: false, lookDx: V191.look.dx, lookDy: V191.look.dy };
+  }
+};
+const v191TMove0 = tMove;
+tMove = function (id, m) {
+  v191TMove0(id, m);
+  const st = V191.safeTouch;
+  if (!st || st.id !== id) return;
+  if (Math.hypot(m.x - st.sx, m.y - st.sy) > 6 && !st.consumed) { V191.safeTouch = null; return; } // ずらしたら長押しではない
+  if (V191.look.on) {
+    const z = zoomF();
+    V191.look.dx = clamp(st.lookDx - Math.round((m.x - st.sx) / z / TS), -14, 14);
+    V191.look.dy = clamp(st.lookDy - Math.round((m.y - st.sy) / z / TS), -14, 14);
+  }
+};
+const v191TEnd0 = tEnd;
+tEnd = function (id, m, cancel) {
+  const st = V191.safeTouch;
+  if (st && st.id === id) {
+    const consumed = st.consumed;
+    V191.safeTouch = null;
+    if (!v191SafeKeys.size) V191.safe = false;
+    if (consumed) { if (typeof TCH !== 'undefined' && TCH.tap && TCH.tap.id === id) TCH.tap = null; return; } // 長押しは見るだけ。離しても動かない・撃たない
+  }
+  return v191TEnd0(id, m, cancel);
 };
 
 // ---- src/70_input.js ----
@@ -9201,14 +9629,7 @@ function drawGunPanelT(T) {
   if (G.denyT && NOW - G.denyT < 300) rect(ctx, x0, y0, w, h, 17);
   hot(x0, y0, w, h, { click: () => openScreen('custom'), tb: 1 });
   { const qx = x0 + w + 2, on = !!(G.info && G.info.kind === 'gun'); tbtn(qx, y0, 22, 22, 'quest', exToggleGun, { name: 'info', hl: on ? 31 : 0, z: 2 }); G.rInfoBtn = { x: qx, y: y0, w: 22, h: 22 }; }
-  if (p.guns.length > 1) {
-    const o = p.guns[(p.gi + 1) % p.guns.length], sy = y0 - 22, dn = pressed(x0, sy);
-    plate(x0, sy + (dn ? 1 : 0), w, 20, dn ? 4 : 2);
-    ctx.drawImage(gun2D(o), 6, 6, 36, 14, x0 + 4, sy + 3, 36, 14);
-    drawIcon(ctx, 'swap', x0 + 46, sy + 7);
-    text(ctx, o.ammo, x0 + 56, sy + 8, 6);
-    hot(x0, sy, w, 20, { click: () => swapGun(), tb: 1 });
-  }
+  // 持ち替えは銃の欄の上のショートカット「銃替」へ（v0.19.1）
 }
 // ---- 方向パッド・撃つボタン・まわりのボタン ----
 function padDirAt(T, m) { // パッド上の位置 -> 方向（-1=中央、null=パッド外）
@@ -9263,8 +9684,7 @@ function drawTouchControls(T) {
   const sb = G.inv.items.find(i => i.kind === 'sbullet' && sbCompat(g, i)) || G.inv.items.find(i => i.kind === 'sbullet');
   if (sb || g.special) { const [x, y] = at(A.special); const so = g.special || sb;
     tbtn(x, y, B, B, (X, Y) => { drawIcon(ctx, 'bullet', X + 6, Y + 8); drawIcon(ctx, sbIcon(so), X + 13, Y + 8); if (g.special) text(ctx, g.special.left, X + 18, Y + 17, 20); }, () => playerAct({ t: 'special' }), { z: 1, hl: g.special ? 20 : 0, name: 'special' }); }
-  const heals = G.inv.items.filter(i => i.kind === 'heal').length;
-  if (heals && p.hp < p.maxhp) { const [x, y] = at(A.heal); tbtn(x, y, B, B, 'heal', () => playerAct({ t: 'heal' }), { z: 2, hl: p.hp <= p.maxhp / 3 && ((NOW / 400) | 0) % 2 ? 25 : 0 }); }
+  // 回復は銃の欄の上のショートカットに常時（v0.19.1）
   // 押しっぱなしの作戦の切り替えなどの押下表示
   const b = TCH.btn; if (b && b.inside && b.r.fw) rect(ctx, b.r.fx, b.r.fy, b.r.fw, b.r.fh, 8);
   void idle;
@@ -9486,6 +9906,7 @@ function drawHelpTouch() {
     [hs => { plate(hs, 1, 16, 13, 2); drawIcon(ctx, 'tFollow', hs + 5, 5); }, ['tFollow', 'tAttack', 'tHold', 'tHide']],
     [hs => { plate(hs, 1, 22, 13); ctx.drawImage(gun2D(gun(G.player)), 4, 5, 18, 10, hs + 2, 3, 18, 10); }, ['gunI', 'strip']],
     [hs => { plate(hs, 1, 22, 13, 2); drawIcon(ctx, 'swap', hs + 8, 4); }, ['swap']],
+    [hs => miniBtn(hs, 'eye'), ['eye', 'scope']],
   ];
   const cols = one ? 1 : 2, per = Math.ceil(rows.length / cols);
   const legendH = 40, H = Math.min(VH - 6, per * rowH + 14 + legendH + 26), x0 = ((VW - W) / 2) | 0, y0 = ((VH - H) / 2) | 0;
