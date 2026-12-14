@@ -81,10 +81,35 @@ html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden;overscroll-beh
 #records .dex div{background:#241f33;border-left:4px solid #575168;padding:6px 8px}
 #records .dex div.got{border-left-color:#ffd05a}
 #records .dex small{display:block;color:#9c97ab}
+#homeboard .depart{position:sticky;bottom:-12px;z-index:2}
+@media (max-height:520px){#homeboard{font-size:12px;padding:8px 10px}#homeboard button{padding:5px 8px;margin:4px 0}#homeboard .res{grid-template-columns:repeat(3,minmax(0,1fr))}#homeboard h3{margin:6px 0 2px}}
 @media (max-width:560px){#records .grid,#records .dex{grid-template-columns:1fr 1fr}#restchoice,#records{font-size:13px;padding:10px}}
+
+#homeboard{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);display:none;background:#1b1826;color:#f2f0ea;border:3px solid #ffd05a;box-shadow:inset 0 2px 0 #3e394f,0 6px 0 rgba(13,11,20,.65);font:14px/1.45 system-ui,"Noto Sans CJK JP",sans-serif;padding:12px 14px;box-sizing:border-box;width:min(680px,calc(100vw - 12px));max-height:calc(100vh - 12px);overflow:auto;touch-action:pan-y}
+#homeboard .hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border-bottom:1px solid #3e394f;padding-bottom:7px;margin-bottom:8px}
+#homeboard .hd b{font-size:1.35em}#homeboard .sub{color:#9c97ab;font-size:.9em}
+#homeboard h3{margin:10px 0 4px;font-size:.95em;color:#7fd4f5}
+#homeboard button{display:block;width:100%;text-align:left;background:#2b2738;color:#f2f0ea;border:2px solid #0d0b14;border-top-color:#3e394f;font:inherit;padding:8px 10px;margin:6px 0;cursor:pointer}
+#homeboard button:hover,#homeboard button:focus{background:#3e394f;outline:2px solid #ffd05a}
+#homeboard button.sel{outline:3px solid #7fd4f5;background:#33304a}
+#homeboard button span{display:block;color:#c7c3d1;font-size:.9em}
+#homeboard button:disabled{opacity:.45;cursor:default}
+#homeboard .depart{background:#7a3fa8;border-color:#0d0b14;font-weight:700;font-size:1.1em;text-align:center}
+#homeboard .row{display:flex;gap:6px;flex-wrap:wrap}#homeboard .row button{flex:1 1 140px;width:auto}
+#homeboard .res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#homeboard .res div{background:#241f33;border-left:4px solid #575168;padding:6px 8px}
+#homeboard .res small{display:block;color:#9c97ab}
+#homeboard .heart{color:#f0643f;letter-spacing:2px}
+#missionchip{position:fixed;z-index:6;left:50%;top:46px;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(27,24,38,.94);border:2px solid #3e394f;color:#f2f0ea;font:700 13px/1.3 system-ui,"Noto Sans CJK JP",sans-serif;padding:4px 8px;max-width:94vw;box-sizing:border-box}
+#missionchip button{background:#2b2738;color:#f2f0ea;border:2px solid #0d0b14;font:inherit;padding:3px 8px;cursor:pointer;white-space:nowrap}
+#missionchip button:disabled{opacity:.45}
+#missionchip .gauge{width:64px;height:8px;background:#0d0b14;border:1px solid #f2f0ea}
+#missionchip .gauge i{display:block;height:100%;background:#7fd4f5}
+#missionchip.done{border-color:#ffd05a}
+@media (max-width:560px){#homeboard{font-size:13px;padding:10px}#homeboard .res{grid-template-columns:1fr 1fr}#missionchip{top:40px;font-size:12px}}
 </style></head><body>
 <canvas id="game" tabindex="0"></canvas>
-<div id="bossbar"><div id="bossname"></div><div id="bosshp"><i></i></div></div><div id="bossbanner"></div><div id="stagebanner"></div><div id="tip" class="ex"></div><div id="hint" class="ex"></div><div id="guide" class="ex"></div><div id="evo"></div><div id="restchoice"></div><div id="records"></div><div id="getbanner"></div><div id="hurtbanner"></div>
+<div id="bossbar"><div id="bossname"></div><div id="bosshp"><i></i></div></div><div id="bossbanner"></div><div id="stagebanner"></div><div id="tip" class="ex"></div><div id="hint" class="ex"></div><div id="guide" class="ex"></div><div id="evo"></div><div id="restchoice"></div><div id="records"></div><div id="getbanner"></div><div id="hurtbanner"></div><div id="homeboard"></div><div id="missionchip"></div>
 <script>
 // ---- src/00_core.js ----
 'use strict';
@@ -269,6 +294,15 @@ const ICON_SRC = {
   actDash: ['o....', '.oo..', '..ooo', '.oo..', 'o....'],
   actMove: ['.ll..', '.ll..', '..ll.', '..ll.', '.ll..', 'll...'],
   lock: ['.lll.', 'l...l', 'yyyyy', 'yykyy', 'yyyyy', '.yyy.'],
+  zoneHospital: ['...r...', '...r...', '.rrrrr.', '.rrrrr.', '...r...', '...r...', '.......'],
+  zoneSchool: ['.nnnnn.', 'nwwwwwn', 'nwkwwkn', 'nwwwwwn', 'nnnnnnn', '..n.n..', '.......'],
+  zoneSento: ['..c.c..', '.c...c.', '..c.c..', 'bbbbbbb', 'bCCCCCb', '.bbbbb.', '.......'],
+  zoneArcade: ['ppppppp', 'pkkkkkp', 'pkcYckp', 'pkkkkkp', 'ppprppp', '.p...p.', '.......'],
+  homeI: ['...y...', '..yyy..', '.yyyyy.', 'yywwwyy', 'ywwkwwy', 'ywwwwwy', 'yyyyyyy'],
+  coin: ['.yyy.', 'yYwYy', 'yYyYy', 'yYwYy', '.yyy.'],
+  pushI: ['..w....', '..ww...', 'wwwwww.', '..ww...', '..w....'],
+  awakenI: ['..c....', '.ccc...', 'ccCcc..', '.ccc...', '..c....'],
+  orbI: ['.ccc.', 'cCwwc', 'cwwwc', '.ccc.'],
 };
 const iconCache = {};
 function icon(name, recolor) {
@@ -823,8 +857,8 @@ const ZONES = [
   { key: 'yankee', icon: 'zoneYankee', enemies: ['orc', 'oni', 'wolf'], props: ['can', 'bike', 'vending'], stairs: 'wood',
     barrels: { twin: 4, short: 2, shot: 2 }, cores: { none: 2, fire: 4, shock: 1 } },
 ];
-const zoneOf = f => ZONES[Math.floor((f - 1) / 3) % 4];
-const loopOf = f => Math.floor((f - 1) / 12);
+const zoneOf = f => ZONES[Math.floor((f - 1) / 3) % ZONES.length]; // v0.18 ゾーンは8種（69_v18で追加）
+const loopOf = f => Math.floor((f - 1) / (ZONES.length * 3));
 
 // ===== 敵の種族 =====
 const ENEMY = {
@@ -965,7 +999,7 @@ function gunStats(g) {
   return st;
 }
 function wpick(rng, table) { let t = 0; for (const k in table) t += table[k]; let r = rng() * t; for (const k in table) { r -= table[k]; if (r < 0) return k; } return Object.keys(table)[0]; }
-function tierFor(rng, floor) { const r = rng(); if (floor <= 2) return r < 0.88 ? 1 : 2; if (floor <= 5) return r < 0.68 ? 1 : r < 0.95 ? 2 : 3; if (floor <= 9) return r < 0.45 ? 1 : r < 0.85 ? 2 : r < 0.98 ? 3 : 4; return r < 0.3 ? 1 : r < 0.7 ? 2 : r < 0.93 ? 3 : 4; }
+function tierFor(rng, floor) { const r = rng(); if (floor <= 2) return r < 0.95 ? 1 : 2; if (floor <= 5) return r < 0.82 ? 1 : r < 0.98 ? 2 : 3; if (floor <= 9) return r < 0.65 ? 1 : r < 0.93 ? 2 : r < 0.99 ? 3 : 4; return r < 0.5 ? 1 : r < 0.85 ? 2 : r < 0.97 ? 3 : 4; } // v0.18 色付きを絞る（体感待ち）
 function barrelTable(zone, floor, opt = {}) { // 新しい銃種は階層で段階的に（序盤は基本5種中心）
   const t = Object.assign({}, zone.barrels), boost = (opt.strong ? 1.5 : 0) + (opt.chest ? 2 : 0);
   const add = (k, w) => { t[k] = (t[k] || 0) + w + boost; };
@@ -978,15 +1012,15 @@ function barrelTable(zone, floor, opt = {}) { // 新しい銃種は階層で段�
 function randGun(rng, zone, floor, opt = {}) {
   const parts = {
     barrel: mkPart('barrel', opt.barrel || wpick(rng, barrelTable(zone, floor, opt)), tierFor(rng, floor)),
-    mag: mkPart('mag', wpick(rng, { small: 5, big: 2 + floor / 3, drum: floor / 5, quick: 1 }), tierFor(rng, floor)),
+    mag: mkPart('mag', wpick(rng, { small: 5, big: 1 + floor / 5, drum: floor / 9, quick: 1 }), tierFor(rng, floor)), // v0.18
   };
-  if (floor >= 2 && rng.chance(0.05 + (zone.sights || 0) * 0.04)) parts.sight = mkPart('sight', wpick(rng, { dot: 3, scope: 2, thermal: 1 }), tierFor(rng, floor));
-  const ck = floor >= 3 ? wpick(rng, zone.cores) : 'none'; if (ck !== 'none' && rng.chance(0.55)) parts.core = mkPart('core', ck, tierFor(rng, floor));
-  if (floor >= 4 && rng.chance(0.1)) parts.stock = mkPart('stock', wpick(rng, { light: 2, wood: 2, impact: 1, adapter: floor >= 5 ? 1 : 0 }), tierFor(rng, floor));
+  if (floor >= 2 && rng.chance(0.03 + (zone.sights || 0) * 0.02)) parts.sight = mkPart('sight', wpick(rng, { dot: 3, scope: 2, thermal: 1 }), tierFor(rng, floor));
+  const ck = floor >= 3 ? wpick(rng, zone.cores) : 'none'; if (ck !== 'none' && rng.chance(0.32)) parts.core = mkPart('core', ck, tierFor(rng, floor));
+  if (floor >= 4 && rng.chance(0.06)) parts.stock = mkPart('stock', wpick(rng, { light: 2, wood: 2, impact: 1, adapter: floor >= 5 ? 1 : 0 }), tierFor(rng, floor));
   const g = mkGun(parts);
   g.look = rng.int(0, 2); // 見た目デザインは銃ごとにランダム（分類とは別）
   // 名前付きは深い階・強い敵・宝箱に寄せる（序盤は出ない）
-  const namedP = (floor <= 2 ? 0 : floor <= 5 ? 0.08 : floor <= 9 ? 0.18 : 0.3) + (opt.strong ? 0.2 : 0) + (opt.chest ? 0.25 : 0);
+  const namedP = (floor <= 2 ? 0 : floor <= 5 ? 0.04 : floor <= 9 ? 0.09 : 0.15) + (opt.strong ? 0.08 : 0) + (opt.chest ? 0.1 : 0); // v0.18 名前付きを絞る（出たときの嬉しさは残す）
   if (rng.chance(namedP)) {
     g.trait = rng.pick(Object.keys(TRAITS));
     if (g.parts.barrel.tier < 2) g.parts.barrel.tier = 2; // 色付きで分かるように
@@ -1240,7 +1274,7 @@ function newRun() {
   d.guns = [mkGun({ barrel: mkPart('barrel', 'short'), mag: mkPart('mag', 'quick') })];
   d.isPartner = true; d.down = true; d.hp = 0; d.disp.down = true;
   G.player = p; G.partner = d;
-  contAddAmmo(G.inv, 18); contPlace(G.inv, itemOf('heal')); contPlace(G.inv, itemOf('food'));
+  contAddAmmo(G.inv, 12); contPlace(G.inv, itemOf('heal')); contPlace(G.inv, itemOf('food'));
   enterFloor(1);
 }
 function enterFloor(f) {
@@ -1285,16 +1319,16 @@ d.down = true; d.hp = 0; d.x = -99; d.y = -99;
   }
   // 宝箱：開始から遠い部屋に2つ。良い銃・パーツ・収集品（漁る価値）
   const farRooms = rooms.slice().sort((a,b)=>Math.abs(b.cx-M.start.cx)+Math.abs(b.cy-M.start.cy)-Math.abs(a.cx-M.start.cx)-Math.abs(a.cy-M.start.cy));
-  for (let ci = 0; ci < Math.min(2, farRooms.length); ci++) {
+  for (let ci = 0; ci < Math.min(ci === 0 ? 1 : (rng.chance(0.35) ? 2 : 1), farRooms.length); ci++) { // v0.18 宝箱は1つ＋35%でもう1つ
     const r = farRooms[ci]; let placed = false;
     for (let t = 0; t < 30 && !placed; t++) { const x = rng.int(r.x, r.x+r.w-1), y = rng.int(r.y, r.y+r.h-1);
       if (!passable(M,x,y) || entAt(x,y) || (x===M.stairs.x&&y===M.stairs.y) || (M.stairsSafe&&x===M.stairsSafe.x&&y===M.stairsSafe.y)) continue;
       const e = mkEnt('x','chest',x,y,1); e.dead = true; e.isChest = true; e.cont = { w:5, h:3, items:[] };
-      const good = randGun(rng, M.zone, Math.max(1, f), { chest: true }); if (f >= 4) for (const s of SLOTS) if (good.parts[s]) good.parts[s].tier = Math.min(4, good.parts[s].tier+1);
+      const good = randGun(rng, M.zone, Math.max(1, f), { chest: true }); // v0.18 宝箱の全パーツ★+1は廃止
       const gi = itemOf('gun', good); gi.hidden = true; contPlace(e.cont, gi);
-      if (rng.chance(0.7)) { const am = itemOf('ammo', 10); am.hidden = true; contPlace(e.cont, am); }
-      if (rng.chance(0.6)) { const fd = itemOf(rng.chance(0.5)?'food':'heal'); fd.hidden = true; contPlace(e.cont, fd); }
-      if (f >= 2 && rng.chance(0.35)) { const sb = randSBullet(rng, f); sb.hidden = true; contPlace(e.cont, sb); }
+      if (rng.chance(0.45)) { const am = itemOf('ammo', 8); am.hidden = true; contPlace(e.cont, am); }
+      if (rng.chance(0.3)) { const fd = itemOf(rng.chance(0.5)?'food':'heal'); fd.hidden = true; contPlace(e.cont, fd); }
+      if (f >= 2 && rng.chance(0.18)) { const sb = randSBullet(rng, f); sb.hidden = true; contPlace(e.cont, sb); }
       e.disp.dead = true; G.ents.push(e); placed = true; }
   }
   G.floorTurns = 0; G.houseDone = false; G.vulnTurn = -99; G.volt = 0; G.voltDisp = 0; // ハッピートリガーは階ごとに冷める
@@ -1612,16 +1646,15 @@ function kill(t, o = {}) {
   // あされる体：中身は伏せてある
   const c = t.cont = { w: 5, h: 3, items: [] }, rng = G.M.rng, g = t.guns[0];
   // 武器は絞る：強い敵だけ確実に落とす（取捨選択）。中ボス／ボスは必ず落とす
-  if (g && (t.boss || t.midboss || (t.maxhp >= 14 ? rng.chance(0.7) : rng.chance(0.22)))) { const gi = itemOf('gun', g); gi.hidden = true; contPlace(c, gi); }
+  if (g && (t.boss || t.midboss || (t.maxhp >= 14 ? rng.chance(0.45) : rng.chance(0.12)))) { const gi = itemOf('gun', g); gi.hidden = true; contPlace(c, gi); }
   if ((t.boss || t.midboss) && t.guns[1]) { const gi2 = itemOf('gun', t.guns[1]); gi2.hidden = true; contPlace(c, gi2); } // 2丁とも落とす（選べる）
-  if (t.boss || t.midboss) { // 山場の報酬：回復と属性弾も
-    const hh = itemOf(rng.chance(0.5) ? 'heal' : 'food'); hh.hidden = true; contPlace(c, hh);
+  if ((t.boss || t.midboss) && rng.chance(0.6)) { // v0.18 山場の追加報酬は特殊弾だけ（回復は休憩所でありがたく）
     const sb = randSBullet(rng, G.floor); sb.hidden = true; contPlace(c, sb);
   }
-  const ammo = (g ? g.ammo : 0) + t.res; if (ammo > 0 && rng.chance(G.M.modifier === 'ammo' ? 0.08 : 0.3)) { const a = itemOf('ammo', Math.min(60, ammo)); a.hidden = true; contPlace(c, a); }
-  if (rng.chance(0.08)) { const hh = itemOf(rng.chance(0.5)?'heal':'food'); hh.hidden = true; contPlace(c, hh); }
-  if (rng.chance(0.06)) { const slot = rng.pick(['sight', 'stock', 'core', 'mag']), kinds = Object.keys(PART[slot]); const pi = itemOf('part', mkPart(slot, rng.pick(kinds), tierFor(rng, G.floor))); pi.hidden = true; contPlace(c, pi); }
-  if (G.floor >= 2 && rng.chance(0.06)) { const sb = randSBullet(rng, G.floor); sb.hidden = true; contPlace(c, sb); }
+  const ammo = (g ? g.ammo : 0) + t.res; if (ammo > 0 && rng.chance(G.M.modifier === 'ammo' ? 0.05 : 0.22)) { const a = itemOf('ammo', Math.min(60, ammo)); a.hidden = true; contPlace(c, a); }
+  if (rng.chance(0.04)) { const hh = itemOf(rng.chance(0.5)?'heal':'food'); hh.hidden = true; contPlace(c, hh); }
+  if (rng.chance(0.04)) { const slot = rng.pick(['sight', 'stock', 'core', 'mag']), kinds = Object.keys(PART[slot]); const pi = itemOf('part', mkPart(slot, rng.pick(kinds), tierFor(rng, G.floor))); pi.hidden = true; contPlace(c, pi); }
+  if (G.floor >= 2 && rng.chance(0.03)) { const sb = randSBullet(rng, G.floor); sb.hidden = true; contPlace(c, sb); }
 }
 
 // ---- 危険マス ----
@@ -1705,7 +1738,7 @@ function playerAct(a) {
       if (p.reload > 0 || g.ammo >= st.mag || (reserve() <= 0 && !S.infAmmo)) { ev({ t: 'deny', id: p.id, why: 'reload' }); return false; }
       G.vulnTurn = G.turn; p.reload = st.rel; ev({ t: 'reload', id: p.id, left: p.reload, max: st.rel }); break;
     }
-    case 'wait': ev({ t: 'wait', id: p.id }); if (p.st.burn > 0) p.st.burn = Math.max(0, p.st.burn - 2); if (p.st.poison > 0) p.st.poison = Math.max(0, p.st.poison - 1); if (G.hunger > 0 && p.hp < p.maxhp && G.turn % 5 === 4) { p.hp++; } break; // 足踏み回復
+    case 'wait': ev({ t: 'wait', id: p.id }); if (p.st.burn > 0) p.st.burn = Math.max(0, p.st.burn - 2); if (p.st.poison > 0) p.st.poison = Math.max(0, p.st.poison - 1); if (G.hunger > 50 && p.hp < p.maxhp && G.turn % 8 === 7) { p.hp++; } break; // 足踏み回復
     case 'stairs': {
       const st = (M.stairsList || [M.stairs]).find(q => p.x === q.x && p.y === q.y);
       if (!st) return false;
@@ -1720,7 +1753,7 @@ function playerAct(a) {
     case 'heal': {
       const tgt = p;
       const h = G.inv.items.find(i => i.kind === 'heal'); if (!h || tgt.hp >= tgt.maxhp) { ev({ t: 'deny', id: p.id, why: 'heal' }); return false; }
-      G.vulnTurn = G.turn; contRemove(G.inv, h); tgt.hp = Math.min(tgt.maxhp, tgt.hp + 10); tgt.st = { burn: 0, freeze: 0, poison: 0 }; if (tgt.down && tgt.hp > 0) tgt.down = false; ev({ t: 'heal', id: tgt.id, hp: tgt.hp }); break;
+      G.vulnTurn = G.turn; contRemove(G.inv, h); tgt.hp = Math.min(tgt.maxhp, tgt.hp + 7 + (typeof v18HealBonus === 'function' ? v18HealBonus() : 0)); // v0.18 回復薬10→7（オーブで+2） tgt.st = { burn: 0, freeze: 0, poison: 0 }; if (tgt.down && tgt.hp > 0) tgt.down = false; ev({ t: 'heal', id: tgt.id, hp: tgt.hp }); break;
     }
     case 'special': { // 属性弾を込める（手番を使わない）
       const g2 = gun(p);
@@ -1734,7 +1767,7 @@ function playerAct(a) {
     }
     case 'food': {
       const h = G.inv.items.find(i => i.kind === 'food'); if (!h) { ev({ t: 'deny', id: p.id, why: 'heal' }); return false; }
-      G.vulnTurn = G.turn; contRemove(G.inv, h); G.hunger = Math.min(100, (G.hunger ?? 100) + 50); ev({ t: 'heal', id: p.id, hp: p.hp }); break;
+      G.vulnTurn = G.turn; contRemove(G.inv, h); G.hunger = Math.min(100, (G.hunger ?? 100) + 35); ev({ t: 'heal', id: p.id, hp: p.hp }); break; // v0.18 食料50→35
     }
     default: return false;
   }
@@ -1751,7 +1784,7 @@ function endPlayerTurn(a = {}) {
   statusTick();
   // 長居のリスク：満腹度と増援
   G.floorTurns = (G.floorTurns || 0) + 1;
-  if (G.floorTurns % (G.M.modifier === 'hunger' ? 4 : 7) === 0) G.hunger = Math.max(0, (G.hunger ?? 100) - 1); // v0.17 満腹圧↑
+  if (G.floorTurns % (G.M.modifier === 'hunger' ? 3 : 5) === 0) G.hunger = Math.max(0, (G.hunger ?? 100) - 1); // v0.17 満腹圧↑
   if (G.hunger <= 0 && G.floorTurns % 10 === 0 && alive(G.player)) damage(G.player, 1, 'none', { dot: true });
   if (G.floorTurns > 0 && G.floorTurns % 55 === 0) { // v0.17 長居の増援を早める
     const M2 = G.M, rng2 = M2.rng, r = rng2.pick(M2.rooms.filter(rr => rr !== M2.start));
@@ -1900,7 +1933,7 @@ function enemyTurn(e) {
   }
   if (role === 'dasher') {
     if (e.charge > 0) { // 突進：2マス進んで体当たり
-      e.charge = 0; const dd = e.dashDir; e.aim = -1;
+      e.charge = 0; const dd = e.dashDir ?? e.dir; e.aim = -1; // v0.18 dashDir未設定でも落ちない
       for (let k = 0; k < (e.dashLen || 2); k++) {
         const nx = e.x + DIRS[dd][0], ny = e.y + DIRS[dd][1], o = entAt(nx, ny);
         if (o && o.team !== 'e') { e.dir = dd; ev({ t: 'bash', id: e.id, dir: dd }); damage(o, 3, 'none', { dir: dd, knock: 1, src: e.id }); return; }
@@ -2292,7 +2325,7 @@ function updateFX(dt) {
     }
   }
   FX.parts = FX.parts.filter(p => p.t < p.life);
-  for (const n of FX.nums) n.t += dt; FX.nums = FX.nums.filter(n => n.t < 700);
+  for (const n of FX.nums) n.t += dt; FX.nums = FX.nums.filter(n => n.t < (n.life || 700)); // v0.18
   for (const f of FX.flashes) f.t += dt; FX.flashes = FX.flashes.filter(f => f.t < 110);
   for (const b of FX.bolts) b.t += dt; FX.bolts = FX.bolts.filter(b => b.t < 120);
   if (FX.shakeT > 0) FX.shakeT -= dt;
@@ -2774,7 +2807,7 @@ function drawFX() {
     for (let i = 0; i < 14; i++) { px(ctx, x - camX, y - camY, i % 3 ? 20 : 21); x += 1; y += r.int(-1, 1) + 0.6; }
   }
   for (const n of FX.nums) {
-    const k = n.t / 700, y = n.y - camY - Math.round(ease(Math.min(1, k * 2)) * 10);
+    const k = n.t / (n.life || 700), y = n.y - camY - Math.round(ease(Math.min(1, k * 2)) * 10);
     if (n.big) textBig(ctx, n.txt, n.x - camX - n.txt.length * 4, y - 4, n.col, INK);
     else text(ctx, n.txt, n.x - camX - (textW(n.txt) >> 1), y, n.col, INK);
   }
@@ -3390,8 +3423,8 @@ function drawItemInfo(it, x, y, w) {
     const g = gun(G.player), now = gunStats(g), alt = JSON.parse(JSON.stringify(g)); alt.parts[it.part.slot] = it.part;
     statRow(gunStats(alt), x + 50, y + 4, now);
   } else if (it.kind === 'ammo') { drawIcon(ctx, 'ammoBox', x + 6, y + 10); text(ctx, it.n, x + 14, y + 10, 8); }
-  else if (it.kind === 'heal') { drawIcon(ctx, 'heal', x + 6, y + 10); drawIcon(ctx, 'heart', x + 14, y + 10); text(ctx, '+10', x + 23, y + 10, 25); }
-  else if (it.kind === 'food') { drawIcon(ctx, 'food', x + 6, y + 10); text(ctx, '+50', x + 15, y + 10, 25); }
+  else if (it.kind === 'heal') { drawIcon(ctx, 'heal', x + 6, y + 10); drawIcon(ctx, 'heart', x + 14, y + 10); text(ctx, '+7', x + 23, y + 10, 25); }
+  else if (it.kind === 'food') { drawIcon(ctx, 'food', x + 6, y + 10); text(ctx, '+35', x + 15, y + 10, 25); }
   else if (it.kind === 'sbullet') { drawIcon(ctx, 'bullet', x + 6, y + 10); drawIcon(ctx, sbIcon(it), x + 12, y + 10); text(ctx, 'x' + it.n, x + 20, y + 10, 8); }
 }
 // 狭い画面用：性能を3列×2段に
@@ -3403,8 +3436,8 @@ function drawItemInfoC(it, x, y, w) {
     const g = gun(G.player), now = gunStats(g), alt = JSON.parse(JSON.stringify(g)); alt.parts[it.part.slot] = it.part;
     statGrid(gunStats(alt), x + 50, y + 4, now);
   } else if (it.kind === 'ammo') { drawIcon(ctx, 'ammoBox', x + 6, y + 14); text(ctx, it.n, x + 14, y + 14, 8); }
-  else if (it.kind === 'heal') { drawIcon(ctx, 'heal', x + 6, y + 14); drawIcon(ctx, 'heart', x + 14, y + 14); text(ctx, '+10', x + 23, y + 14, 25); }
-  else if (it.kind === 'food') { drawIcon(ctx, 'food', x + 6, y + 14); text(ctx, '+50', x + 15, y + 14, 25); }
+  else if (it.kind === 'heal') { drawIcon(ctx, 'heal', x + 6, y + 14); drawIcon(ctx, 'heart', x + 14, y + 14); text(ctx, '+7', x + 23, y + 14, 25); }
+  else if (it.kind === 'food') { drawIcon(ctx, 'food', x + 6, y + 14); text(ctx, '+35', x + 15, y + 14, 25); }
   else if (it.kind === 'sbullet') { drawIcon(ctx, 'bullet', x + 6, y + 14); drawIcon(ctx, sbIcon(it), x + 12, y + 14); text(ctx, 'x' + it.n, x + 20, y + 14, 8); }
 }
 function statGrid(st, x, y, base) {
@@ -3579,8 +3612,8 @@ function drawCustom() {
     plate(bx - 2, iy, G.inv.w * CELL, 30, 2);
     if (it.kind === 'part') { ctx.drawImage(partArt(it.part, 30, 26), bx, iy + 2); drawIcon(ctx, SLOT_ICON[it.part.slot], bx + 34, iy + 4); drawKey(ctx, 'F', bx + 34, iy + 15); drawIcon(ctx, 'swap', bx + 46, iy + 17); }
     else if (it.kind === 'gun') { ctx.drawImage(gun2D(it.gun), bx, iy + 3); drawKey(ctx, 'F', bx + 48, iy + 4); drawIcon(ctx, 'swap', bx + 60, iy + 6); drawKey(ctx, 'X', bx + 48, iy + 16); drawIcon(ctx, 'strip', bx + 60, iy + 18); }
-    else if (it.kind === 'heal') { drawIcon(ctx, 'heal', bx + 4, iy + 10); drawIcon(ctx, 'heart', bx + 12, iy + 10); text(ctx, '+10', bx + 21, iy + 10, 25); drawKey(ctx, 'F', bx + 40, iy + 9); }
-    else if (it.kind === 'food') { drawIcon(ctx, 'food', bx + 4, iy + 10); text(ctx, '+50', bx + 13, iy + 10, 25); drawKey(ctx, 'F', bx + 32, iy + 9); }
+    else if (it.kind === 'heal') { drawIcon(ctx, 'heal', bx + 4, iy + 10); drawIcon(ctx, 'heart', bx + 12, iy + 10); text(ctx, '+7', bx + 21, iy + 10, 25); drawKey(ctx, 'F', bx + 40, iy + 9); }
+    else if (it.kind === 'food') { drawIcon(ctx, 'food', bx + 4, iy + 10); text(ctx, '+35', bx + 13, iy + 10, 25); drawKey(ctx, 'F', bx + 32, iy + 9); }
     else if (it.kind === 'ammo') { drawIcon(ctx, 'ammoBox', bx + 4, iy + 10); text(ctx, it.n, bx + 12, iy + 10, 8); }
   }
   let kx = x0 + 6, ky = y0 + H - 14;
@@ -3644,8 +3677,8 @@ function equipGun(it) { getFx(it);
   return true;
 }
 function useItem(it) {
-  if (it.kind === 'heal') { const p = G.player; if (p.hp >= p.maxhp) return failShake(); contRemove(G.inv, it); p.hp = Math.min(p.maxhp, p.hp + 10); p.disp.hp = p.hp; spawn(10, p.x * TS + 8, p.y * TS + 8, 4, { c: [26, 25], sp: 12, vz: 30, g: -30, life: 500 }); return true; }
-  if (it.kind === 'food') { contRemove(G.inv,it); G.hunger=Math.min(100,(G.hunger??100)+50); if(window.SFX)SFX.play('heal'); return true; }
+  if (it.kind === 'heal') { const p = G.player; if (p.hp >= p.maxhp) return failShake(); contRemove(G.inv, it); p.hp = Math.min(p.maxhp, p.hp + 7 + (typeof v18HealBonus === 'function' ? v18HealBonus() : 0)); p.disp.hp = p.hp; spawn(10, p.x * TS + 8, p.y * TS + 8, 4, { c: [26, 25], sp: 12, vz: 30, g: -30, life: 500 }); return true; }
+  if (it.kind === 'food') { contRemove(G.inv,it); G.hunger=Math.min(100,(G.hunger??100)+35); if(window.SFX)SFX.play('heal'); return true; }
   if (it.kind === 'sbullet') { const g2 = gun(G.player); if (g2.special) return failShake(); if (!sbCompat(g2, it)) { G.toast = { sb: { shape: it.shape, elem: it.elem }, barrel: barrelKind(g2), until: NOW + 2600 }; return failShake(); } g2.special = { elem: it.elem, shape: it.shape || null, left: it.n }; contRemove(G.inv, it); if (window.SFX) SFX.play('equip'); return true; }
   if (it.kind === 'part') return equipPart(it);
   if (it.kind === 'gun') return equipGun(it);
@@ -3679,15 +3712,16 @@ function drawHelp() {
   if (G.helpPage === 2) return drawGuideFrame();
   if (TOUCH) return drawHelpTouch();
   dimScreen();
-  const W = 300, H = 176, x0 = ((VW - W) / 2) | 0, y0 = ((VH - H) / 2) | 0;
+  const W = 300, H = 206, x0 = ((VW - W) / 2) | 0, y0 = ((VH - H) / 2) | 0;
   plate(x0, y0, W, H);
   const rows = [
     [['W', 'A', 'S', 'D'], ['arrows']], [['MOUSE'], ['scope']], [['CLICK', 'SPACE', 'F'], ['bullet']], [['F~', 'J'], ['stance']],
     [['R'], ['reload']], [['E'], ['hand', 'stairsUp']], [['Q', 'H'], ['wait']], [['WHEEL', 'U', '+', '-'], ['swap', 'eye']], [['K'], ['rotate']],
     [['T'], ['tFollow', 'tAttack', 'tHold', 'tHide']], [['C', 'TAB'], ['gunI', 'strip']], [['X'], ['heal']], [['?'], ['quest']], [['`'], ['gear']],
+    [['Y'], ['awakenI']], [['N'], ['pushI']], [['L'], ['homeI']], // v0.18 覚醒・押す・帰還
   ];
   rows.forEach((r, i) => {
-    const col = i < 7 ? 0 : 1, row = i % 7, X = x0 + 8 + col * 148, Y = y0 + 10 + row * 15;
+    const col = i < 9 ? 0 : 1, row = i % 9, X = x0 + 8 + col * 148, Y = y0 + 10 + row * 15;
     let kx = X;
     for (const k of r[0]) {
       if (k === 'MOUSE') { drawIcon(ctx, 'mouseMove', kx, Y + 2); kx += 8; continue; }
@@ -3702,7 +3736,7 @@ function drawHelp() {
     }
   });
   // 地図の読み方
-  const ly = y0 + 120; px(ctx, x0 + 6, ly - 4, 3, W - 12, 1);
+  const ly = y0 + 150; px(ctx, x0 + 6, ly - 4, 3, W - 12, 1);
   const leg = [
     () => ctx.drawImage(hatch(17, true), 0, 0, 12, 12, 0, 0, 12, 12), () => ctx.drawImage(hatch(19, false), 0, 0, 12, 12, 0, 0, 12, 12),
   ];
@@ -3714,7 +3748,7 @@ function drawHelp() {
   drawIconO(ctx, 'arrowUp', lx, ly + 2, 17); drawIconO(ctx, 'skull', lx + 8, ly + 2, 17); drawIconO(ctx, 'arrowUp', lx + 16, ly + 2, 25); drawIconO(ctx, 'shield', lx + 24, ly + 2, 25); lx += 34;
   // ゾーン
   const zy = ly + 22; ZONES.forEach((z, i) => { drawIcon(ctx, z.icon, x0 + 10 + i * 30, zy); text(ctx, (i * 3 + 1) + '-', x0 + 19 + i * 30, zy + 2, 6); });
-  drawIcon(ctx, 'skull', x0 + 130, zy); text(ctx, '13+', x0 + 138, zy + 2, 6);
+  drawIcon(ctx, 'skull', x0 + 250, zy); text(ctx, '25+', x0 + 258, zy + 2, 6);
   // 属性
   const ey = zy + 16; [['elNone', 'none'], ['elFire', 'burn'], ['elIce', 'frozen'], ['elShock', 'knock'], ['elToxic', 'lob']].forEach(([a, b], i) => { drawIcon(ctx, a, x0 + 10 + i * 40, ey); drawIcon(ctx, b === 'none' ? 'dmg' : b, x0 + 20 + i * 40, ey + 1); });
   drawKey(ctx, 'ESC', x0 + W - 26, y0 + H - 14);
@@ -3971,7 +4005,7 @@ function exEnemyTip(e) {
   h += `<div class="ln">${state}</div>`;
   if (g.trait) h += `<div class="ln y" ><b>『${TRAITS[g.trait].name}』：${TRAITS[g.trait].line}</b></div>`;
   const wk = ENEMY[e.type]; if (wk && wk.weak) h += `<div class="ln">${exIc(elIc(wk.weak))} <b>${EX_ELEM[wk.weak].name}</b>が弱点（1.8倍）／${exIc(elIc(wk.resist))} ${EX_ELEM[wk.resist].name}は効きにくい</div>`;
-  if (e.boss || e.midboss) h += `<div class="ln"  ><b>${exIc('skull')} ${e.boss ? 'ボス' : '中ボス'}：階段を守っている。倒すと名前付きのいい武器を落とす</b></div>`;
+  if (e.boss || e.midboss) h += `<div class="ln"  ><b>${exIc('skull')} ${e.boss ? 'ボス' : '中ボス'}：階段を守っている。ゾーンごとの専用ボスで技が違う。倒すとコイン多め。ボス限定の武器はまれに出る</b></div>`;
   if (e.elite) h += `<div class="ln y"><b>${exIc('sparkle', 20)} エリート：体力と装甲が厚く、いい銃を持つ。倒すと報酬の宝箱が開く</b></div>`;
   const role = roleOf(e); if (role) h += `<div class="ln y"><b>${exIc(ROLES[role].icon)} ${ROLES[role].name}：${ROLES[role].line}</b></div>`;
   h += powerLine(g, gun(G.player));
@@ -4008,8 +4042,8 @@ function exItemTip(it, from) {
   if (it.kind === 'sbullet') { const cur = gun(G.player), ok = sbCompat(cur, it);
     const eff = it.shape ? SBULLET[it.shape].line + (cur.parts.stock && cur.parts.stock.kind === 'adapter' && !SBULLET[it.shape].guns.includes(barrelKind(cur)) ? '。アダプター付きなので、この銃でも使える' : '') : `込めると、次の${it.n}発が${EX_ELEM[it.elem].name}属性になって威力+2`;
     return `<div class="hd">${exIc('bullet')}${exIc(sbIcon(it))}<b>${sbName(it)} ×${it.n}</b></div><div class="ln" style="font-size:1.2em"><b>${eff}</b></div><div class="ln">${ok ? `使える銃：${sbGuns(it)}` : `<b>いまの銃（${exGunName(cur)}）には使えない。</b>使えるのは${sbGuns(it)}`}。持ち数は合計12発まで。${TOUCH ? '弾のボタン' : exKeyPC('G')}でいまの銃に込める（手番を使わない）</div>`; }
-  if (it.kind === 'heal') return `<div class="hd">${exIc('heal')}<b>回復薬</b></div><div class="ln">${exIc('heart')} 体力を10回復し、燃焼・毒・凍結も消える。${TOUCH ? '回復ボタン' : exKeyPC('X')}で使うと1手番${inLoot ? '' : '（カスタム画面で使えば手番を使わない）'}</div>`;
-  if (it.kind === 'food') return `<div class="hd">${exIc('food')}<b>食料</b></div><div class="ln">${exIc('food')} 満腹度が50回復する。満腹度は歩くと減り、0になると体力が削れていく。${TOUCH ? 'カスタム画面で選んで食べるボタン' : exKeyPC('B')}で食べると1手番${inLoot ? '' : '（カスタム画面で食べれば手番を使わない）'}</div>`;
+  if (it.kind === 'heal') return `<div class="hd">${exIc('heal')}<b>回復薬</b></div><div class="ln">${exIc('heart')} 体力を7回復し、燃焼・毒・凍結も消える。${TOUCH ? '回復ボタン' : exKeyPC('X')}で使うと1手番${inLoot ? '' : '（カスタム画面で使えば手番を使わない）'}</div>`;
+  if (it.kind === 'food') return `<div class="hd">${exIc('food')}<b>食料</b></div><div class="ln">${exIc('food')} 満腹度が35回復する。満腹度は歩くと減り、0になると体力が削れていく。${TOUCH ? 'カスタム画面で選んで食べるボタン' : exKeyPC('B')}で食べると1手番${inLoot ? '' : '（カスタム画面で食べれば手番を使わない）'}</div>`;
   return '';
 }
 // カスタムのスロット
@@ -4045,8 +4079,16 @@ function exGuide() {
     [exIc('bomb'), '駐車場の車は撃つと爆発する。爆発範囲は周り1マス＋十字2マス。敵も巻き込める'],
     [exIc('hand'), 'オフィスの机は隣でE（スマホは手ボタン）で倒して強い遮蔽にできる。住居の冷蔵庫には食料、ヤンキーの自販機は1回回復できる'],
     [exIc('eye'), '変則階は入った瞬間に札で知らせる：増援ウェーブ／暗闇／弾薬不足／罠だらけ／お宝階／空腹階'],
-    [exIc('heart'), 'ゾーンが変わる節目（4・7・10階…）は休憩所。回復／武器強化／補充／食事から1つだけ選ぶ'],
+    [exIc('heart'), 'ゾーンが変わる節目（4・7・10・13階…）は休憩所。回復／武器強化／補充／食事から1つだけ選ぶ'],
     [exIc('sparkle', 20), '登った記録は階の札を押すかPキー。最高到達階・倒したボス・集めた名前付きが見られる'],
+  ])}</section>`;
+  h += `<section><h3>ホームと依頼（v0.18）</h3>${exList([
+    [exIc('homeI'), '最初はホームから出発する。住民の依頼を1つ受けて登り、達成したら階段の上で帰還（Lキー／帰還ボタン）すると報酬が確定する。未達成でも帰還できるが報酬は少ない'],
+    [exIc('skull'), '倒れたら依頼は失敗。遺品は死んだ階のその場所に残り、次にその階へ行くと回収できる'],
+    [exIc('orbI'), '住民の依頼を果たすと仲良くなり、つながりオーブ（小さな加護）を1つ装備できる。コインで買った物は保管庫から出発時に持っていく'],
+    [exIc('awakenI'), '覚醒バレットタイムはYキー／覚醒ボタン。ゲージ満タンで3手番、敵の弾だけ遅くなる切り札'],
+    [exIc('pushI'), '敵を押すのはNキー、Shift＋移動、隣の敵を右クリック、スマホは押すボタン。手番を使うが照準が外れ、罠や弾のマスへずらしたり壁にぶつけたりできる。ボスは重くて押せない'],
+    [exIc('zoneHospital'), '病院（薬棚）・学校（倒せる机）・銭湯（湯船で1回回復）・ゲーセン（筐体ガチャ）が増え、8ゾーンを3階ごとに巡る。駐車場のドラム缶は撃つと爆発する'],
   ])}</section>`;
   h += `<section><h3>操作と手番</h3>${exList([[exIc('hand'), 'あさる：体の上か隣で1手番。中で物を移すのは手番を使わない'], [exIc('swap'), '付け替え：カスタム画面で。手番を使わない。外れたパーツはリュックへ'], [exIc('down'), '外す：サイト・属性コア・ストックだけ。リュックへ戻る'], [exIc('strip'), '剥ぐ：銃をばらしてパーツと弾にする（銃には戻せない）'], [exIc('down'), '地面に置く：枠の外へドラッグして離す（スマホは選んで↓ボタンでも）。同じ場所に重ならず隣の空いたマスへ散らばり、拾い直せる。捨てる操作はない']])}</section>`;
   return h + '</div>';
@@ -4262,12 +4304,12 @@ const roleOf = e => e.role !== undefined ? e.role : ROLE_OF[e.type];
 
 // ---- 中ボス／ボス：階段の部屋の山場。倒すとちょっといい武器 ----
 function bossGun(rng, zone, floor, boss, type) {
-  const g = speciesGun(rng, zone, Math.max(floor, boss ? 6 : 3), type, { strong: true, chest: true, boss: true });
+  const g = speciesGun(rng, zone, Math.max(floor, boss ? 5 : 2), type, { strong: true, chest: true, boss: true }); // v0.18
   // 一気に面白い武器：名前付きを保証し、色も付ける（程よい強さ：数値は階相当のまま）
   if (!g.trait) g.trait = rng.pick(Object.keys(TRAITS));
-  const minTier = boss ? 3 : 2;
-  for (const s of SLOTS) if (g.parts[s]) g.parts[s].tier = Math.max(g.parts[s].tier, minTier);
-  if (!g.parts.core && floor >= 3) { const ck = wpick(rng, zone.cores); g.parts.core = mkPart('core', ck === 'none' ? 'fire' : ck, minTier); }
+  // v0.18：必ず名前付き（約束は残す）が、全パーツ高★にはしない。銃身だけ色付き保証
+  if (g.parts.barrel) g.parts.barrel.tier = Math.max(g.parts.barrel.tier, 2);
+  if (boss && !g.parts.core && floor >= 3) { const ck = wpick(rng, zone.cores); g.parts.core = mkPart('core', ck === 'none' ? 'fire' : ck, 2); }
   g.ammo = gunStats(g).mag;
   return g;
 }
@@ -4356,7 +4398,7 @@ function bossFrame() {
   if (show && !e.introDone) { // 初めて目に入った瞬間だけ登場演出
     e.introDone = true;
     const g = gun(e), wk = ENEMY[e.type];
-    BOSSUI.banner.innerHTML = `⚠ ${e.boss ? 'ボス' : '中ボス'}：${SPECIES_NAME[e.type] || e.type}<small>${exGunTitle(g)}（${EX_BARREL[g.parts.barrel ? g.parts.barrel.kind : 'short'].how}）${g.trait ? '『' + TRAITS[g.trait].name + '』' : ''}／弱点は${EX_ELEM[wk.weak].name}（装甲は弱点で速く剥がれる）${e.boss ? '・手下を呼ぶ' : ''}　倒すと名前付きのいい武器×2</small>`;
+    BOSSUI.banner.innerHTML = `⚠ ${e.boss ? 'ボス' : '中ボス'}：${SPECIES_NAME[e.type] || e.type}<small>${exGunTitle(g)}（${EX_BARREL[g.parts.barrel ? g.parts.barrel.kind : 'short'].how}）${g.trait ? '『' + TRAITS[g.trait].name + '』' : ''}／弱点は${EX_ELEM[wk.weak].name}（装甲は弱点で速く剥がれる）${e.bossSkillName ? '・技「' + e.bossSkillName + '」' : ''}　倒すとコイン多め。ボス限定の武器はまれに出る</small>`;
     BOSSUI.banner.style.display = 'block'; BOSSUI.until = NOW + 2400;
     FX.shakeT = Math.max(FX.shakeT, 260);
     if (window.SFX) { SFX.play('warning'); SFX.play('fanfare', { tier: e.boss ? 3 : 2 }); }
@@ -4492,7 +4534,7 @@ function bossInit(e, f) {
   // 武器の持ち替え：遠距離用と近距離用の2丁（倒すと両方落とし、選べる）
   const rng = G.M.rng, zone = G.M.zone;
   const closeKind = rng.pick(['shot', 'frost', 'smg', 'twin']);
-  const g2 = bossGun(rng, zone, f, e.boss, e.type);
+  const g2 = speciesGun(rng, zone, f, e.type, { strong: true }); // v0.18 2丁目は普通の銃（選べる楽しさは残し、格は絞る）
   g2.parts.barrel = mkPart('barrel', closeKind, g2.parts.barrel ? g2.parts.barrel.tier : 2);
   g2.ammo = gunStats(g2).mag;
   e.guns.push(g2);
@@ -4632,7 +4674,7 @@ function bossOnDamage(t) { // 怒り・召喚のしきい値（damage から呼�
 // ハッピートリガー：連続で撃つほどボルテージが上がって火力が増し、撃たないと冷める。
 // 逃げ回るヒット＆アウェイだけでは火力が出ず、「リスクを取って撃ち続ける」選択が生まれる。
 // 数値は初期値（体感待ち）：撃つ+15／当てる+10／撃たない手番-20／被弾-30／階移動で0。
-const VOLT_MUL = [1, 1.2, 1.5, 1.9, 2.5]; // 段階0〜4の火力倍率（段階4はボルテージ100のみ）
+const VOLT_MUL = [1, 1.15, 1.35, 1.6, 1.9]; // v0.18 火力の伸びを緩める // 段階0〜4の火力倍率（段階4はボルテージ100のみ）
 const VOLT_COL = [6, 31, 25, 20, 19];     // 段階の色（灰→水色→緑→黄→橙）
 function voltStageOf(v) { return v >= 100 ? 4 : v >= 75 ? 3 : v >= 50 ? 2 : v >= 25 ? 1 : 0; }
 function voltAdd(n) {
@@ -4815,9 +4857,9 @@ const V17_ZONE_GIMMICK = {
   home: '冷蔵庫に食料が入っている（隣でE／手ボタン）',
   office: '机は隣でE（手ボタン）で倒して、強い遮蔽にできる',
   parking: '車は撃つと爆発する（周り1マス＋十字2マス）',
-  yankee: '自販機は隣でE（手ボタン）で1回回復できる',
+  yankee: '自販機は隣でE（手ボタン）で1回だけ少し回復できる',
 };
-function v17EnemyDmgMul() { return 1.08 + Math.min(0.18, Math.max(0, G.floor - 1) * 0.015); }
+function v17EnemyDmgMul() { return 1.12 + Math.min(0.22, Math.max(0, G.floor - 1) * 0.02); } // v0.18
 
 // ---- 登った記録（localStorage） ----
 const V17_RECORDS_KEY = 'bd_records_v17';
@@ -4962,9 +5004,9 @@ function v17Chest(room, opt = {}) {
   if (opt.named && !good.trait) { good.trait = rng.pick(Object.keys(TRAITS)); if (good.parts.barrel.tier < 2) good.parts.barrel.tier = 2; good.ammo = gunStats(good).mag; }
   const gi = itemOf('gun', good); gi.hidden = true; contPlace(e.cont, gi);
   const add = (it, p) => { if (rng.chance(p)) { it.hidden = true; contPlace(e.cont, it); } };
-  add(itemOf('ammo', opt.ammo || 12), opt.ammoP ?? 0.8);
-  add(itemOf(rng.chance(0.5) ? 'food' : 'heal'), 0.7);
-  if (G.floor >= 2) add(randSBullet(rng, G.floor), opt.sbP ?? 0.4);
+  add(itemOf('ammo', opt.ammo || 8), opt.ammoP ?? 0.5); // v0.18
+  add(itemOf(rng.chance(0.5) ? 'food' : 'heal'), 0.35);
+  if (G.floor >= 2) add(randSBullet(rng, G.floor), opt.sbP ?? 0.2);
   G.ents.push(e);
   return e;
 }
@@ -5022,7 +5064,7 @@ function v17Populate(f) {
       (Math.abs(b.cx - M.start.cx) + Math.abs(b.cy - M.start.cy)) - (Math.abs(a.cx - M.start.cx) + Math.abs(a.cy - M.start.cy)));
     v17SpawnEnemy(far[0] || M.rooms[0], { strong: true });
     v17SpawnEnemy(far[1] || far[0] || M.rooms[0], {});
-    v17Chest(M.rooms[M.stairs.room], { strong: true, floorAdd: 1, ammo: 16 });
+    v17Chest(M.rooms[M.stairs.room], { ammo: 10 }); // v0.18 危険ルートの宝箱も格を絞る
   } else if (G.floorRoute === 'safe') {
     let removed = 0;
     G.ents = G.ents.filter(e => {
@@ -5034,19 +5076,19 @@ function v17Populate(f) {
   }
   for (const room of M.specialRooms || []) {
     if (room.face === 'treasure') {
-      v17Chest(room, { strong: true }); v17Chest(room, {});
+      v17Chest(room, { strong: true }); if (rng.chance(0.4)) v17Chest(room, {}); // v0.18
       v17SpawnEnemy(room, { strong: true, aware: 0 }); v17SpawnEnemy(room, {});
       if (f >= 3) v17SpawnEnemy(room, {});
     } else if (room.face === 'armory') {
-      const guns = [0, 1, 2].map(() => itemOf('gun', randGun(rng, zone, Math.max(1, f), { chest: true })));
-      v17PropLoot(room, 'gunRack', [...guns, itemOf('ammo', 18)], { w: 6, h: 4 });
+      const guns = [0, 1].map(() => itemOf('gun', randGun(rng, zone, Math.max(1, f), {}))); // v0.18 武器庫は2丁・普通の格
+      v17PropLoot(room, 'gunRack', [...guns, itemOf('ammo', 10)], { w: 6, h: 4 }); // v0.18
       v17SpawnEnemy(room, {});
     } else if (room.face === 'heal') {
       v17ClearRoomEnemies(room);
-      v17PropLoot(room, 'medStation', [itemOf('heal'), itemOf('heal'), itemOf('food'), itemOf('ammo', 10)], { w: 5, h: 3 });
+      v17PropLoot(room, 'medStation', [itemOf('heal'), ...(rng.chance(0.5) ? [itemOf('food')] : [])], { w: 5, h: 3 }); // v0.18 回復部屋を絞る
     } else if (room.face === 'trap') {
       v17Traps(room, 5);
-      v17Chest(room, { strong: true });
+      v17Chest(room, {}); // v0.18 罠部屋の宝箱
       v17SpawnEnemy(room, {});
     } else if (room.face === 'elite') {
       v17ClearRoomEnemies(room);
@@ -5055,14 +5097,14 @@ function v17Populate(f) {
       if (elite) {
         elite.elite = true; elite.armorMax = elite.armor = Math.round(elite.maxhp * 0.3);
         elite.res = gunStats(elite.guns[0]).mag * 3;
-        v17Chest(room, { lockedBy: elite.id, named: true, strong: true, floorAdd: 1, ammo: 16, sbP: 0.8 });
+        v17Chest(room, { lockedBy: elite.id, named: true, strong: true, ammo: 10, sbP: 0.4 }); // v0.18 エリート報酬は名前付き保証のまま格だけ絞る
       }
     }
   }
   // 変則階の上乗せ
   if (M.modifier === 'rich') {
     const r = rng.pick(M.rooms.filter(rr => rr !== M.start));
-    v17Chest(r, { strong: true }); v17SpawnEnemy(r, { strong: true }); v17SpawnEnemy(r, {});
+    v17Chest(r, {}); v17SpawnEnemy(r, { strong: true }); v17SpawnEnemy(r, {}); // v0.18 お宝階
   } else if (M.modifier === 'trap') {
     for (const r of M.rooms) if (r !== M.start && rng.chance(0.55)) v17Traps(r, 2);
   } else if (M.modifier === 'wave') {
@@ -5088,10 +5130,10 @@ function v17Populate(f) {
   } else if (zone.key === 'home') {
     let made = 0;
     for (const c of covers) {
-      if (made >= 2) break;
+      if (made >= 1) break; // v0.18 冷蔵庫は1つ
       const room = M.rooms[M.room[c.i]];
       M.cover[c.i] = -1; // いったん外して、冷蔵庫として置き直す
-      const e = v17PropLoot(room, 'fridge', [itemOf('food'), itemOf('food'), ...(rng.chance(0.5) ? [itemOf('heal')] : [])],
+      const e = v17PropLoot(room, 'fridge', [itemOf('food'), ...(rng.chance(0.3) ? [itemOf('heal')] : [])], // v0.18
         { at: { x: c.x, y: c.y }, w: 4, h: 3 });
       if (e) made++; else { M.cover[c.i] = c.c; M.coverHp[c.i] = 8 + f; }
     }
@@ -5101,15 +5143,15 @@ function v17Populate(f) {
       if (M.zone.props[c.c] === 'vending' || made === 0) {
         M.propKind[c.i] = 'vending'; M.coverHp[c.i] = 999;
         M.propState[c.i] = { kind: 'vending', used: false };
-        if (++made >= 2) break;
+        if (++made >= 1) break; // v0.18 自販機は1つ
       }
     }
   }
   // 休憩所の見た目（ゾーンが変わった階の開始部屋に焚き火）
   if (G.restFloor) {
     const room = M.start;
-    v17PropLoot(room, 'campfire', [itemOf('food')], { at: { x: room.x, y: room.y }, w: 3, h: 2, hp: 999 }) ||
-      v17PropLoot(room, 'campfire', [itemOf('food')], { w: 3, h: 2, hp: 999 });
+    v17PropLoot(room, 'campfire', [], { at: { x: room.x, y: room.y }, w: 3, h: 2, hp: 999 }) || // v0.18 焚き火自体に食料は入っていない
+      v17PropLoot(room, 'campfire', [], { w: 3, h: 2, hp: 999 });
   }
 }
 
@@ -5139,9 +5181,9 @@ function v17Interact(t) {
   if (t.kind === 'vending') {
     if (p.hp >= p.maxhp) { stageBanner('自販機', 'いまは満タン。傷ついたら1回だけ回復できる', '#7ee787'); return false; }
     st.used = true;
-    p.hp = Math.min(p.maxhp, p.hp + 10); p.st = { burn: 0, freeze: 0, poison: 0 };
+    p.hp = Math.min(p.maxhp, p.hp + 6); p.st = { burn: 0, freeze: 0, poison: 0 }; // v0.18
     ev({ t: 'heal', id: p.id, hp: p.hp });
-    stageBanner('自販機で回復', '体力が10戻った（この自販機はもう空）', '#7ee787');
+    stageBanner('自販機で回復', '体力が6戻った（この自販機はもう空）', '#7ee787');
     return true;
   }
   return false;
@@ -5308,9 +5350,9 @@ endPlayerTurn = function (a) {
 
 // ---- 休憩所：ゾーンの節目で1つだけ選ぶ ----
 const V17_REST = [
-  { key: 'heal', name: 'HP回復', line: () => `体力を12回復し、状態異常も治す（いま ${Math.max(0, G.player.hp)}/${G.player.maxhp}）` },
-  { key: 'food', name: '食事', line: () => `満腹度を全回復し、食料を1つもらう（いま ${Math.round(G.hunger ?? 100)}）` },
-  { key: 'ammo', name: '弾薬補給', line: () => `予備の弾を24発と、特殊弾を1つもらう（予備いま ${reserve()}発）` },
+  { key: 'heal', name: 'HP回復', line: () => `体力を10回復し、状態異常も治す（いま ${Math.max(0, G.player.hp)}/${G.player.maxhp}）` }, // v0.18
+  { key: 'food', name: '食事', line: () => `満腹度を全回復する（いま ${Math.round(G.hunger ?? 100)}）` }, // v0.18
+  { key: 'ammo', name: '弾薬補給', line: () => `予備の弾を16発もらう。特殊弾も付くかも（予備いま ${reserve()}発）` }, // v0.18
   { key: 'upgrade', name: '武器強化', line: () => { const g = gun(G.player); const ps = SLOTS.map(s => g.parts[s]).filter(p => p && p.tier < 4); return ps.length ? `装備中の銃のパーツを1つ、★を1つ上げる` : '装備中の銃は完成形。代わりにパーツを1つもらう'; } },
 ];
 function openRest(fromDev) {
@@ -5326,9 +5368,9 @@ function chooseRest(key) {
   if (G.phase !== 'rest') return false;
   const p = G.player, rng = G.M.rng;
   let msg = '';
-  if (key === 'heal') { p.hp = Math.min(p.maxhp, p.hp + 12); p.disp.hp = p.hp; p.st = { burn: 0, freeze: 0, poison: 0 }; msg = `体力が${p.hp}/${p.maxhp}になった`; }
-  else if (key === 'food') { G.hunger = 100; if (!contPlace(G.inv, itemOf('food'))) dropItem(itemOf('food'), G.inv); msg = '満腹になった。食料も1つ'; }
-  else if (key === 'ammo') { contAddAmmo(G.inv, 24); const sb = randSBullet(rng, G.floor); if (!contPlace(G.inv, sb)) dropItem(sb, G.inv); msg = '弾薬を補給した'; }
+  if (key === 'heal') { p.hp = Math.min(p.maxhp, p.hp + 10 + (typeof v18RestHealBonus === 'function' ? v18RestHealBonus() : 0)); p.disp.hp = p.hp; p.st = { burn: 0, freeze: 0, poison: 0 }; msg = `体力が${p.hp}/${p.maxhp}になった`; }
+  else if (key === 'food') { G.hunger = 100; msg = '満腹になった'; } // v0.18
+  else if (key === 'ammo') { contAddAmmo(G.inv, 16); if (rng.chance(0.5)) { const sb = randSBullet(rng, G.floor); if (!contPlace(G.inv, sb)) dropItem(sb, G.inv); } msg = '弾薬を補給した'; } // v0.18
   else if (key === 'upgrade') {
     const g = gun(p), ps = SLOTS.map(s => g.parts[s]).filter(q => q && q.tier < 4);
     if (ps.length) { const part = rng.pick(ps); part.tier++; g.ammo = Math.min(g.ammo, gunStats(g).mag); msg = `パーツの★が上がった（★${part.tier}）`; }
@@ -5577,6 +5619,1598 @@ function drawInteractPrompt(X, Y) {
   text(ctx, label, cx, by + 5, col === 5 ? 6 : col);
   return by;
 }
+
+// ---- src/69_v18.js ----
+// ===== v0.18：ホームと依頼／ゾーン固有ボス／新ゾーン／覚醒バレットタイム／押す操作／バランス =====
+// 本人の指示：何のために登るのか分かる形（ホームから依頼を受けて登り、達成して帰還）。
+// 仲間は「名前のある住民＋相関図＋つながりオーブ（連れて行く代わりの小さな加護）」まで。
+// 連れて歩く仲間は入れていない（相棒AIとバランスへの影響が大きいため。判断は報告に明記）。
+// 数値はすべて体感待ちの初期値。壁の描画・光の作りには触らない（新ゾーンの色データだけ追加）。
+
+// ---- 新ゾーン：住居→オフィス→病院→駐車場→学校→ヤンキー→銭湯→ゲーセン（3階ごと、24階で1周） ----
+const V18_ZONES = {
+  hospital: { key: 'hospital', icon: 'zoneHospital', enemies: ['nurse', 'ivstand', 'wheelchair'], props: ['bed', 'medcab', 'curtain'], stairs: 'steel',
+    barrels: { twin: 3, short: 2, gas: 2, frost: 1 }, cores: { none: 3, toxic: 3, ice: 2 } },
+  school: { key: 'school', icon: 'zoneSchool', enemies: ['student', 'chalk', 'deskmob'], props: ['schoolDesk', 'blackboard', 'shoebox'], stairs: 'wood',
+    barrels: { short: 4, twin: 2, smg: 2, long: 1 }, cores: { none: 4, shock: 2, fire: 1 } },
+  sento: { key: 'sento', icon: 'zoneSento', enemies: ['oke', 'towel', 'kama'], props: ['tub', 'bucketProp', 'sauna'], stairs: 'wood',
+    barrels: { shot: 3, frost: 2, short: 2, twin: 1 }, cores: { none: 2, fire: 3, ice: 3 } },
+  arcade: { key: 'arcade', icon: 'zoneArcade', enemies: ['cabinet', 'coinmob', 'craneArm'], props: ['arcadeCab', 'craneGame', 'changeMach'], stairs: 'steel',
+    barrels: { smg: 3, chain: 2, laser: 1, twin: 2 }, cores: { none: 2, shock: 4, fire: 1 }, sights: 2 },
+};
+{
+  const old = ZONES.slice();
+  ZONES.length = 0;
+  ZONES.push(old[0], old[1], V18_ZONES.hospital, old[2], V18_ZONES.school, old[3], V18_ZONES.sento, V18_ZONES.arcade);
+}
+FLOORSTYLE.hospital = { base: 7, dark: 6, light: 8, hall: [6, 5, 7] };
+FLOORSTYLE.school = { base: 12, dark: 11, light: 13, hall: [11, 10, 12] };
+FLOORSTYLE.sento = { base: 30, dark: 29, light: 31, hall: [29, 28, 30] };
+FLOORSTYLE.arcade = { base: 34, dark: 33, light: 35, hall: [2, 1, 3] };
+WALLSTYLE.hospital = { top: 8, topEdge: 7, face: [7, 6], trim: 17, base: 5 };
+WALLSTYLE.school = { top: 13, topEdge: 12, face: [12, 11], trim: 24, base: 10 };
+WALLSTYLE.sento = { top: 31, topEdge: 30, face: [30, 29], trim: 20, base: 28 };
+WALLSTYLE.arcade = { top: 36, topEdge: 35, face: [34, 33], trim: 20, base: 1 };
+V17_ZONE_GIMMICK.hospital = '薬棚に回復薬が入っていることがある（隣でE／手ボタン）';
+V17_ZONE_GIMMICK.school = '机は隣でE（手ボタン）で倒して、強い遮蔽にできる';
+V17_ZONE_GIMMICK.sento = '湯船は隣でE（手ボタン）で1回だけ少し回復できる';
+V17_ZONE_GIMMICK.arcade = '筐体は隣でE（手ボタン）で1回だけガチャが引ける';
+const v18DrawFloorTile0 = drawFloorTile;
+drawFloorTile = function (ctx2, zone, x0, y0, hall, rng, gx, gy) {
+  v18DrawFloorTile0(ctx2, zone, x0, y0, hall, rng, gx, gy);
+  const st = FLOORSTYLE[zone.key]; if (!st) return;
+  const d = hall ? st.hall[1] : st.dark, l = hall ? st.hall[2] : st.light;
+  if (zone.key === 'hospital') {
+    px(ctx2, x0, y0 + 15, d, 16, 1); px(ctx2, x0 + 15, y0, d, 1, 16);
+    if ((gx + gy) % 4 === 0) { px(ctx2, x0 + 7, y0 + 4, 17, 2, 8); px(ctx2, x0 + 4, y0 + 7, 17, 8, 2); }
+  } else if (zone.key === 'school') {
+    for (let y = 0; y < 16; y += 4) px(ctx2, x0, y0 + y + 3, d, 16, 1);
+    if ((gx * 3 + gy) % 5 === 0) px(ctx2, x0 + 3, y0 + 6, l, 4, 1);
+  } else if (zone.key === 'sento') {
+    px(ctx2, x0, y0 + 7, d, 16, 1); px(ctx2, x0 + ((gy & 1) ? 0 : 8), y0, d, 1, 7); px(ctx2, x0 + ((gy & 1) ? 8 : 0), y0 + 8, d, 1, 8);
+    if ((gx + gy) % 3 === 0) px(ctx2, x0 + 5, y0 + 4, l, 3, 1);
+  } else if (zone.key === 'arcade') {
+    const cols = [20, 31, 36, 25, 17];
+    for (let i = 0; i < 4; i++) px(ctx2, x0 + ((gx * 11 + gy * 5 + i * 7) % 14), y0 + ((gx * 3 + gy * 13 + i * 5) % 14), cols[(gx + gy + i) % cols.length], 2, 1);
+  }
+};
+
+// ---- 新しい敵とゾーン固有ボス ----
+Object.assign(ENEMY, {
+  nurse: { hp: 9, sight: 8, weak: 'fire', resist: 'toxic' }, ivstand: { hp: 8, sight: 7, weak: 'shock', resist: 'ice' },
+  wheelchair: { hp: 9, sight: 8, quick: true, weak: 'shock', resist: 'fire' },
+  student: { hp: 8, sight: 8, weak: 'fire', resist: 'ice' }, chalk: { hp: 6, sight: 7, weak: 'ice', resist: 'toxic' },
+  deskmob: { hp: 15, sight: 6, slow: true, weak: 'fire', resist: 'shock' },
+  oke: { hp: 7, sight: 7, weak: 'ice', resist: 'fire' }, towel: { hp: 8, sight: 8, weak: 'fire', resist: 'ice' },
+  kama: { hp: 16, sight: 6, slow: true, weak: 'ice', resist: 'fire' },
+  cabinet: { hp: 13, sight: 8, weak: 'shock', resist: 'fire' }, coinmob: { hp: 6, sight: 7, quick: true, weak: 'shock', resist: 'toxic' },
+  craneArm: { hp: 10, sight: 10, weak: 'shock', resist: 'ice' },
+  bossHome: { hp: 11, sight: 8, weak: 'fire', resist: 'toxic' }, bossOffice: { hp: 11, sight: 10, weak: 'shock', resist: 'ice' },
+  bossHospital: { hp: 12, sight: 9, weak: 'fire', resist: 'toxic' }, bossParking: { hp: 14, sight: 9, weak: 'shock', resist: 'fire' },
+  bossSchool: { hp: 11, sight: 9, weak: 'fire', resist: 'shock' }, bossYankee: { hp: 14, sight: 8, weak: 'toxic', resist: 'fire' },
+  bossSento: { hp: 13, sight: 8, weak: 'ice', resist: 'fire' }, bossArcade: { hp: 13, sight: 9, weak: 'shock', resist: 'fire' },
+});
+Object.assign(ROLE_OF, {
+  nurse: 'support', ivstand: 'barrage', wheelchair: 'dasher',
+  student: 'stealth', chalk: 'bomber', deskmob: 'shield',
+  oke: 'bomber', towel: 'stealth', kama: 'shield',
+  cabinet: 'barrage', coinmob: 'bomber', craneArm: 'sniper',
+});
+Object.assign(SPECIES_GUN, {
+  nurse: { main: 'twin', alt: 'boomer', fallback: 'twin', upper: 'boomer' },
+  ivstand: { main: 'gas', alt: 'grenade', fallback: 'shot', upper: 'gas' },
+  wheelchair: { main: 'smg', alt: 'short', fallback: 'short', upper: 'laser' },
+  student: { main: 'twin', alt: 'short', fallback: 'twin', upper: 'boomer' },
+  chalk: { main: 'gas', alt: 'grenade', fallback: 'shot', upper: 'timer' },
+  deskmob: { main: 'shot', alt: 'frost', fallback: 'shot', upper: 'frost' },
+  oke: { main: 'shot', alt: 'short', fallback: 'shot', upper: 'frost' },
+  towel: { main: 'frost', alt: 'twin', fallback: 'twin', upper: 'frost' },
+  kama: { main: 'grenade', alt: 'timer', fallback: 'twin', upper: 'timer' },
+  cabinet: { main: 'chain', alt: 'laser', fallback: 'long', upper: 'chain' },
+  coinmob: { main: 'smg', alt: 'short', fallback: 'short', upper: 'chain' },
+  craneArm: { main: 'sniper', alt: 'long', fallback: 'long', upper: 'sniper' },
+  bossHome: { main: 'shot', alt: 'twin', fallback: 'shot', upper: 'frost' },
+  bossOffice: { main: 'sniper', alt: 'long', fallback: 'long', upper: 'sniper' },
+  bossHospital: { main: 'gas', alt: 'twin', fallback: 'twin', upper: 'gas' },
+  bossParking: { main: 'smg', alt: 'shot', fallback: 'short', upper: 'laser' },
+  bossSchool: { main: 'long', alt: 'twin', fallback: 'long', upper: 'sniper' },
+  bossYankee: { main: 'shot', alt: 'twin', fallback: 'shot', upper: 'frost' },
+  bossSento: { main: 'grenade', alt: 'frost', fallback: 'shot', upper: 'timer' },
+  bossArcade: { main: 'chain', alt: 'laser', fallback: 'long', upper: 'chain' },
+});
+Object.assign(SPECIES_NAME, {
+  nurse: 'ナースおばけ', ivstand: '点滴スタンド', wheelchair: '車椅子ロボ',
+  student: '制服おばけ', chalk: 'チョーク小僧', deskmob: '机の怪物',
+  oke: '桶小僧', towel: 'タオルおばけ', kama: '釜ゴーレム',
+  cabinet: '筐体ロボ', coinmob: 'コイン小僧', craneArm: 'クレーンアーム',
+  bossHome: '大家ゴブリン', bossOffice: '部長', bossHospital: '院長', bossParking: '暴走車',
+  bossSchool: '校長', bossYankee: '総長', bossSento: '番頭', bossArcade: '店長',
+});
+const V18_ZONE_BOSS = {
+  home: { type: 'bossHome', skill: '家賃取り立て', line: '手下を呼び、散弾をばらまく' },
+  office: { type: 'bossOffice', skill: '残業ビーム', line: '2手番狙って大威力。手下も呼ぶ' },
+  hospital: { type: 'bossHospital', skill: '大手術', line: '手下を回復し、毒をまく' },
+  parking: { type: 'bossParking', skill: 'ドリフト', line: '直線に並ぶと3マス突進する' },
+  school: { type: 'bossSchool', skill: '全校集会', line: '生徒を呼び、弾を放射する' },
+  yankee: { type: 'bossYankee', skill: 'タイマン', line: '正面の弾をはね返し、突進する' },
+  sento: { type: 'bossSento', skill: '熱波', line: '火の弾を放射する。燃焼に注意' },
+  arcade: { type: 'bossArcade', skill: 'コンティニュー', line: '1回だけ起き上がり、コインを呼ぶ' },
+};
+// ボス階（3階ごと）はゾーン固有の専用モデル。roleは従来どおり弾幕で読む
+const v18SpawnGatekeeper0 = spawnGatekeeper;
+spawnGatekeeper = function (f) {
+  const e = v18SpawnGatekeeper0(f);
+  if (e && e.boss) {
+    const zb = V18_ZONE_BOSS[G.M.zone.key];
+    if (zb) {
+      e.type = zb.type; e.zoneBoss = G.M.zone.key; e.bossSkillName = zb.skill;
+      e.guns[0] = bossGun(G.M.rng, G.M.zone, f, true, zb.type);
+      e.res = gunStats(e.guns[0]).mag * 3;
+      if (zb.type === 'bossYankee') e.shieldFront = true;
+    }
+  }
+  return e;
+};
+// 総長の正面反射（盾持ちと同じ読み方）
+const v18HitBullet0 = hitBullet;
+hitBullet = function (b, tgt, how) {
+  if (tgt && tgt.shieldFront && b.team !== tgt.team && elemMul(tgt, b.elem) <= 1 && !b.orbit) {
+    const facing = tgt.dir, fromFront = ((b.dir + 4) % 8) === facing || ((b.dir + 3) % 8) === facing || ((b.dir + 5) % 8) === facing;
+    if (fromFront) {
+      b.dir = (b.dir + 4) % 8; b.team = tgt.team; b.owner = tgt.id; b.pierce = 0; b.homing = 0;
+      b.left = Math.max(b.left, 4);
+      ev({ t: 'hit', id: tgt.id, dmg: 0, elem: 'none', hp: tgt.hp, dir: b.dir, bid: b.id, bkill: false });
+      return;
+    }
+  }
+  return v18HitBullet0(b, tgt, how);
+};
+// ゾーン固有のボス技（予兆を出してから効く。true=この手番を使った）
+const v18BossSkill0 = bossSkill;
+bossSkill = function (e, tgt, pdist) {
+  if (!e.zoneBoss || !tgt) return v18BossSkill0(e, tgt, pdist);
+  if (e.skillCd > 0) { e.skillCd--; return false; }
+  const M = G.M, done = cd => { e.skillCd = cd; return true; };
+  const notice = () => { e.dir = dirOf(tgt.x - e.x, tgt.y - e.y); ev({ t: 'notice', id: e.id, lvl: 2 }); if (window.SFX) SFX.play('warning'); };
+  switch (e.zoneBoss) {
+    case 'home': // 家賃取り立て：手下1体＋散弾の構え
+      if (summonMinions(e, 1)) { notice(); return done(5); } return false;
+    case 'office': // 残業ビーム：狙撃の溜め
+      if (pdist <= 11 && los(M, e.x, e.y, tgt.x, tgt.y)) {
+        const dd = lineDir(e, tgt, gunStats(gun(e)));
+        if (dd >= 0) { e.aim = dd; e.aimT = 1; e.dir = dd; e.sniperBoss = true; ev({ t: 'aim', id: e.id, dir: dd }); return done(4); }
+      } return false;
+    case 'hospital': { // 大手術：手下全員を回復＋毒の構え
+      const allies = G.ents.filter(o => o !== e && o.team === 'e' && alive(o) && o.hp < o.maxhp);
+      if (allies.length) { e.actHealTurn = G.turn; for (const a of allies) { a.hp = Math.min(a.maxhp, a.hp + 4); ev({ t: 'heal', id: a.id, hp: a.hp }); } notice(); return done(4); }
+      if (pdist <= 6 && e.cd <= 0) { e.charge = 1; e.barragePat = M.rng.int(0, 2); e.cd = 3; notice(); return done(3); }
+      return false;
+    }
+    case 'parking': // ドリフト：3マス突進の溜め
+      if (pdist >= 2 && pdist <= 6) {
+        const dd = lineDir(e, tgt, gunStats(gun(e)));
+        if (dd >= 0) { e.charge = 1; e.dashDir = dd; e.dashLen = 3; e.aim = dd; e.dir = dd; e.bossDash = true; ev({ t: 'aim', id: e.id, dir: dd }); return done(4); }
+      } return false;
+    case 'school': // 全校集会：生徒を呼ぶ
+      if (summonMinions(e, 2)) { notice(); return done(6); } return false;
+    case 'yankee': // タイマン：突進の溜め
+      if (pdist >= 2 && pdist <= 5) {
+        const dd = lineDir(e, tgt, gunStats(gun(e)));
+        if (dd >= 0) { e.charge = 1; e.dashDir = dd; e.dashLen = 3; e.aim = dd; e.dir = dd; e.bossDash = true; ev({ t: 'aim', id: e.id, dir: dd }); return done(4); }
+      } return false;
+    case 'sento': // 熱波：火の放射の溜め
+      if (pdist <= 6 && e.cd <= 0 && e.reload <= 0) { e.charge = 1; e.barragePat = 2; e.cd = 3; notice(); return done(3); } return false;
+    case 'arcade': // コンティニュー用のコイン呼び
+      if (summonMinions(e, 1)) { notice(); return done(5); } return false;
+  }
+  return false;
+};
+// 店長は1回だけ起き上がる（コンティニュー）
+const v18KillBoss0 = kill;
+kill = function (t, o) {
+  if (t && t.type === 'bossArcade' && !t.continued && t.team === 'e') {
+    t.continued = true; t.hp = Math.ceil(t.maxhp * 0.3); t.aim = -1; t.charge = 0;
+    ev({ t: 'heal', id: t.id, hp: t.hp }); ev({ t: 'notice', id: t.id, lvl: 2 });
+    stageBanner('コンティニュー！', '店長が起き上がった。あと少し', '#ff9a5a');
+    return;
+  }
+  return v18KillBoss0(t, o);
+};
+
+// ---- 専用モデル（全キャラ、ミームのサングラス必須。16x16足場・中心(8,8)） ----
+function v18Front(m, x0, x1, z, mat) { for (let x = x0; x <= x1; x++) m.front(x, z, mat); }
+function v18Human(o) {
+  return () => {
+    const m = new Model(16, 16, 19);
+    const skin = m.mat(o.skin || 'bone', o.skinL ?? 3), torso = m.mat(o.torso, o.torsoL ?? 2);
+    const leg = m.mat(o.leg || 'gray', o.legL ?? 2), shoe = m.flat(1);
+    m.box(5, 7, 0, 6, 9, 0, shoe); m.box(9, 7, 0, 10, 9, 0, shoe);
+    m.box(5, 7, 1, 6, 8, 4, leg); m.box(9, 7, 1, 10, 8, 4, leg);
+    if (o.skirt) { const sk = m.mat(o.skirt[0], o.skirt[1]); m.box(3, 5, 4, 12, 10, 6, sk); }
+    m.box(4, 6, o.skirt ? 7 : 5, 11, 9, 10, torso);
+    if (o.coat) { const c = m.mat(o.coat[0], o.coat[1]); m.box(3, 5, 3, 3, 10, 10, c); m.box(12, 5, 3, 12, 10, 10, c); m.box(3, 5, 3, 12, 5, 10, c); }
+    m.box(3, 7, 6, 3, 8, 9, torso); m.box(12, 7, 6, 12, 8, 9, torso);
+    m.set(3, 8, 5, skin); m.set(12, 8, 5, skin);
+    if (o.tie) { const t = m.mat('red', 3); m.box(7, 10, 6, 8, 10, 9, t); }
+    if (o.cross) { const t = m.mat('red', 3); v18Front(m, 7, 8, 7, t); v18Front(m, 7, 8, 8, t); v18Front(m, 7, 8, 9, t); v18Front(m, 5, 10, 8, t); }
+    if (o.chain) { const t = m.mat('brass', 4); v18Front(m, 5, 10, 9, t); m.front(7, 8, t); m.front(8, 8, t); }
+    m.ell(8, 8, 14, 4.4, 3.8, 3.4, skin);
+    if (o.hair) { const h = m.mat(o.hair[0], o.hair[1]); m.ell(8, 6.6, 16, 4.6, 3.2, 2.2, h); }
+    if (o.pompadour) { const h = m.mat(o.pompadour[0], o.pompadour[1]); m.box(4, 5, 16, 11, 10, 18, h); m.box(4, 10, 17, 11, 11, 18, h); }
+    if (o.cap) { const c = m.mat(o.cap[0], o.cap[1]); m.box(4, 5, 17, 11, 10, 18, c); if (o.capCross) { const t = m.mat('red', 3); m.front(7, 17, t); m.front(8, 17, t); } }
+    if (o.towelHead) { const t = m.mat('gray', 8); m.box(3, 4, 16, 12, 11, 18, t); m.box(3, 10, 12, 4, 11, 15, t); }
+    if (o.mirror) { const t = m.mat('steel', 6); m.cyl(8, 11, 2, 16, 16, t); }
+    m.glasses(8, 15, 4, 1);
+    v18Front(m, 7, 8, 11, m.mat('red', 3));
+    m.hand = [13, 6];
+    if (o.extra) o.extra(m);
+    return m;
+  };
+}
+defModel('nurse', v18Human({ torso: 'gray', torsoL: 8, skirt: ['pink', 2], cross: true, cap: ['gray', 8], capCross: true, hair: ['wood', 1] }));
+defModel('student', v18Human({ torso: 'blue', torsoL: 1, skirt: ['blue', 0], tie: true, hair: ['gray', 1],
+  extra: m => { m.box(12, 4, 6, 14, 7, 10, m.mat('wood', 2)); } }));
+defModel('bossHome', v18Human({ torso: 'green', torsoL: 1, coat: ['wood', 1], leg: 'wood', hair: ['gray', 6], skin: 'green', skinL: 2,
+  extra: m => { const g = m.mat('brass', 4); m.cyl(8, 8, 3, 18, 18, g); m.box(12, 9, 4, 12, 9, 7, g); m.set(13, 9, 4, g); } }));
+defModel('bossOffice', v18Human({ torso: 'gray', torsoL: 1, coat: ['gray', 1], tie: true, skinL: 4,
+  extra: m => { m.box(0, 6, 0, 2, 10, 5, m.mat('wood', 1)); m.box(0, 8, 5, 2, 8, 6, m.mat('brass', 4)); } }));
+defModel('bossHospital', v18Human({ torso: 'gray', torsoL: 8, coat: ['gray', 8], mirror: true, hair: ['gray', 6],
+  extra: m => { const t = m.mat('teal', 2); for (let z = 6; z <= 9; z++) { m.front(5, z, t); m.front(10, z, t); } m.cyl(8, 11, 1.4, 5, 5, m.mat('steel', 6)); } }));
+defModel('bossSchool', v18Human({ torso: 'blue', torsoL: 0, coat: ['blue', 0], tie: true, hair: ['gray', 7],
+  extra: m => { m.box(13, 9, 6, 13, 9, 15, m.mat('wood', 3)); } }));
+defModel('bossYankee', v18Human({ torso: 'red', torsoL: 1, coat: ['purple', 1], chain: true, pompadour: ['gray', 1] }));
+defModel('bossSento', v18Human({ torso: 'teal', torsoL: 1, towelHead: true, leg: 'gray', legL: 8, skin: 'pink', skinL: 2,
+  extra: m => { m.cyl(2, 8, 3, 3, 6, m.mat('wood', 2)); } }));
+defModel('ivstand', () => {
+  const m = new Model(16, 16, 19);
+  const steel = m.mat('steel', 4), skin = m.mat('bone', 3), bag = m.mat('gray', 7), blood = m.mat('red', 3);
+  m.box(3, 10, 0, 12, 11, 0, steel); m.box(7, 5, 0, 8, 12, 0, steel);
+  m.cyl(3, 11, 1.6, 0, 1, m.mat('gray', 1)); m.cyl(12, 11, 1.6, 0, 1, m.mat('gray', 1)); m.cyl(8, 5, 1.6, 0, 1, m.mat('gray', 1));
+  m.box(6, 7, 1, 7, 8, 17, steel);
+  m.box(3, 6, 12, 6, 9, 17, bag); v18Front(m, 3, 6, 14, blood); v18Front(m, 3, 6, 15, blood);
+  m.box(5, 8, 6, 5, 8, 11, m.mat('teal', 3));
+  m.ell(11, 8, 12, 3.8, 3.4, 3.4, skin);
+  m.glasses(11, 13, 3, 1, { rows: 2 }); v18Front(m, 10, 11, 9, m.mat('red', 3));
+  m.hand = [14, 9]; return m;
+});
+defModel('wheelchair', () => {
+  const m = new Model(16, 16, 18);
+  const blue = m.mat('blue', 1), steel = m.mat('steel', 4), skin = m.mat('bone', 3), cloth = m.mat('gray', 6);
+  m.cyl(2, 10, 4.4, 0, 1, m.mat('gray', 1)); m.cyl(13, 10, 4.4, 0, 1, m.mat('gray', 1));
+  m.cyl(2, 10, 1.4, 1, 2, steel); m.cyl(13, 10, 1.4, 1, 2, steel);
+  m.box(3, 6, 4, 12, 11, 5, blue); m.box(3, 11, 4, 12, 12, 11, blue);
+  m.box(4, 3, 1, 11, 5, 2, steel);
+  m.box(4, 7, 6, 11, 10, 11, cloth);
+  m.ell(8, 8, 14, 4.4, 3.8, 3.4, skin); m.ell(8, 6.6, 16, 4.6, 3.2, 2, m.mat('gray', 5));
+  m.glasses(8, 15, 4, 1); v18Front(m, 7, 8, 11, m.mat('red', 3));
+  m.hand = [13, 9]; return m;
+});
+defModel('chalk', () => {
+  const m = new Model(16, 16, 16);
+  const white = m.mat('gray', 8), shade = m.mat('gray', 6);
+  m.cyl(8, 8, 4.4, 0, 13, white); m.cyl(8, 8, 3.4, 14, 15, shade);
+  m.box(1, 7, 5, 3, 9, 10, shade); m.box(12, 7, 5, 14, 9, 10, shade);
+  m.cyl(3, 4, 1.8, 0, 0, shade); m.cyl(12, 12, 1.8, 0, 0, shade);
+  m.glasses(8, 11, 4, 1); v18Front(m, 6, 9, 7, m.mat('gray', 4));
+  m.hand = [13, 8]; return m;
+});
+defModel('deskmob', () => {
+  const m = new Model(16, 16, 17);
+  const wood = m.mat('wood', 3), woodD = m.mat('wood', 1), steel = m.mat('steel', 3), skin = m.mat('bone', 3);
+  m.box(2, 10, 0, 3, 11, 6, steel); m.box(12, 10, 0, 13, 11, 6, steel); m.box(2, 3, 0, 3, 4, 6, steel); m.box(12, 3, 0, 13, 4, 6, steel);
+  m.box(1, 2, 7, 14, 13, 9, wood); m.box(3, 11, 3, 12, 13, 6, woodD);
+  m.ell(8, 7, 13, 4.4, 3.8, 3.4, skin);
+  m.glasses(8, 14, 4, 1); v18Front(m, 6, 9, 10, m.mat('red', 3));
+  m.box(2, 5, 10, 3, 6, 10, m.mat('gray', 8)); m.box(12, 5, 10, 13, 6, 10, m.mat('gray', 8));
+  m.hand = [14, 9]; return m;
+});
+defModel('oke', () => {
+  const m = new Model(16, 16, 16);
+  const wood = m.mat('wood', 2), woodL = m.mat('wood', 3), steel = m.mat('steel', 2), skin = m.mat('bone', 3);
+  m.cyl(8, 8, 5.6, 0, 8, wood); m.cyl(8, 8, 6, 9, 10, woodL);
+  m.box(2, 7, 4, 13, 7, 4, steel); m.box(2, 7, 1, 13, 7, 1, steel);
+  m.ell(8, 8, 12, 4, 3.6, 3, skin); m.box(4, 4, 15, 11, 11, 15, m.mat('gray', 8));
+  m.glasses(8, 13, 3, 1, { rows: 2 }); v18Front(m, 7, 8, 10, m.mat('red', 3));
+  m.hand = [14, 9]; return m;
+});
+defModel('towel', () => {
+  const m = new Model(16, 16, 17);
+  const white = m.mat('gray', 7), shade = m.mat('gray', 6);
+  m.ell(8, 8, 7, 5.6, 4.6, 7.4, white);
+  m.box(1, 7, 7, 2, 9, 12, shade); m.box(13, 7, 7, 14, 9, 12, shade);
+  m.box(4, 4, 15, 11, 11, 16, m.mat('teal', 3));
+  m.glasses(8, 13, 4, 1); m.ell(8, 12, 9, 1.8, 1.2, 2, m.mat('gray', 1));
+  m.hand = [14, 9]; return m;
+});
+defModel('kama', () => {
+  const m = new Model(16, 16, 22);
+  const iron = m.mat('gray', 1), ironL = m.mat('gray', 2), steel = m.mat('steel', 3);
+  m.box(2, 3, 0, 13, 12, 11, iron); m.box(2, 3, 12, 13, 12, 13, ironL);
+  m.cyl(11, 11, 2.4, 14, 20, steel); m.cyl(11, 11, 3, 21, 21, m.mat('gray', 5));
+  for (let z = 2; z <= 6; z++) v18Front(m, 5, 10, z, m.mat('red', 4));
+  for (let z = 3; z <= 5; z++) v18Front(m, 6, 9, z, m.mat('red', 6));
+  m.box(0, 7, 3, 1, 10, 10, ironL); m.box(14, 7, 3, 15, 10, 10, ironL);
+  m.glasses(8, 11, 4, 1);
+  m.hand = [15, 8]; return m;
+});
+defModel('cabinet', () => {
+  const m = new Model(16, 16, 19);
+  const body = m.mat('purple', 1), bodyL = m.mat('purple', 2), scr = m.mat('blue', 0);
+  m.box(2, 5, 0, 13, 12, 15, body); m.box(2, 5, 16, 13, 12, 17, bodyL);
+  for (let z = 10; z <= 15; z++) v18Front(m, 4, 11, z, scr);
+  v18Front(m, 5, 7, 13, m.mat('teal', 3)); v18Front(m, 5, 7, 14, m.mat('teal', 3));
+  for (let z = 11; z <= 13; z++) v18Front(m, 9, 10, z, m.mat('red', 5));
+  v18Front(m, 4, 11, 6, m.mat('gray', 2)); v18Front(m, 4, 11, 7, m.mat('gray', 2));
+  m.cyl(6, 13, 1.2, 8, 10, m.mat('red', 3)); m.cyl(10, 13, 1.2, 8, 9, m.mat('blue', 4));
+  m.glasses(8, 17, 4, 1, { rows: 2 });
+  m.hand = [14, 10]; return m;
+});
+defModel('bossArcade', () => {
+  const m = new Model(16, 16, 24);
+  const body = m.mat('red', 1), gold = m.mat('brass', 3), scr = m.mat('blue', 0);
+  m.box(1, 4, 0, 14, 12, 18, body); m.box(1, 4, 19, 14, 12, 21, gold);
+  for (let z = 12; z <= 18; z++) v18Front(m, 3, 12, z, scr);
+  for (let z = 15; z <= 17; z++) v18Front(m, 4, 7, z, m.mat('teal', 3));
+  for (let z = 13; z <= 16; z++) v18Front(m, 10, 11, z, m.mat('red', 5));
+  for (let z = 7; z <= 10; z++) v18Front(m, 7, 8, z, m.mat('gray', 1));
+  v18Front(m, 8, 8, 8, m.mat('brass', 5)); v18Front(m, 8, 8, 9, m.mat('brass', 5));
+  m.box(0, 7, 4, 0, 10, 13, m.mat('purple', 1)); m.box(15, 7, 4, 15, 10, 13, m.mat('purple', 1));
+  m.cyl(8, 8, 1, 22, 23, m.mat('steel', 5)); m.cyl(8, 8, 1.8, 23, 23, m.mat('red', 4));
+  m.glasses(8, 20, 4, 1, { rows: 2 });
+  m.hand = [15, 12]; return m;
+});
+defModel('coinmob', () => {
+  const m = new Model(16, 16, 10);
+  const gold = m.mat('brass', 4), goldL = m.mat('brass', 5);
+  m.box(5, 9, 0, 6, 11, 2, m.mat('wood', 1)); m.box(9, 9, 0, 10, 11, 2, m.mat('wood', 1));
+  m.cyl(8, 8, 5.4, 2, 4, gold); m.cyl(8, 8, 4.4, 5, 5, goldL);
+  for (let z = 3; z <= 5; z++) v18Front(m, 7, 8, z, m.mat('brass', 2));
+  m.glasses(8, 7, 3, 1, { rows: 2 });
+  m.hand = [13, 5]; return m;
+});
+defModel('craneArm', () => {
+  const m = new Model(16, 16, 20);
+  const steel = m.mat('steel', 3), steelL = m.mat('steel', 4), pink = m.mat('pink', 1);
+  m.box(2, 12, 0, 3, 14, 17, steel); m.box(12, 12, 0, 13, 14, 17, steel); m.box(2, 3, 16, 13, 14, 18, steelL); m.box(2, 12, 0, 13, 14, 2, steel);
+  m.box(7, 7, 8, 8, 8, 15, m.mat('gray', 2));
+  m.box(4, 5, 6, 5, 6, 9, m.mat('brass', 3)); m.box(11, 5, 6, 12, 6, 9, m.mat('brass', 3)); m.box(7, 2, 6, 8, 3, 9, m.mat('brass', 3));
+  m.ell(8, 8, 4, 3.8, 3.4, 3, pink);
+  m.cyl(5, 8, 1.6, 6, 7, pink); m.cyl(11, 8, 1.6, 6, 7, pink);
+  m.glasses(8, 6, 3, 1, { rows: 2 });
+  m.hand = [14, 8]; return m;
+});
+defModel('bossParking', () => {
+  const m = new Model(16, 16, 16);
+  const body = m.mat('red', 2), bodyL = m.mat('red', 3), glass = m.mat('blue', 1), tire = m.mat('gray', 0);
+  m.box(0, 2, 2, 15, 13, 7, body); m.box(0, 11, 8, 15, 13, 9, bodyL);
+  m.box(2, 4, 8, 13, 10, 12, glass); m.box(2, 4, 13, 13, 10, 14, m.mat('red', 1));
+  m.box(0, 1, 8, 15, 2, 12, m.mat('gray', 1)); m.box(1, 2, 12, 2, 4, 13, m.mat('gray', 1)); m.box(13, 2, 12, 14, 4, 13, m.mat('gray', 1));
+  for (const [x, y] of [[1, 3], [13, 3], [1, 11], [13, 11]]) { m.cyl(x, y, 3, 0, 2, tire); m.cyl(x, y, 1.3, 2, 3, m.mat('steel', 6)); }
+  v18Front(m, 2, 4, 5, m.mat('red', 6)); v18Front(m, 11, 13, 5, m.mat('red', 6));
+  for (let z = 9; z <= 12; z++) v18Front(m, 3, 12, z, glass);
+  m.glasses(8, 12, 5, 1, { rows: 2 });
+  m.hand = [15, 8]; return m;
+});
+// 新ゾーンの小物
+defModel('bed', () => { const m = new Model(16, 16, 9); const steel = m.mat('steel', 4), sheet = m.mat('gray', 8), blanket = m.mat('teal', 3);
+  m.box(1, 4, 2, 14, 11, 4, steel); m.box(1, 4, 5, 14, 11, 6, sheet); m.box(1, 4, 7, 5, 11, 8, m.mat('gray', 7)); m.box(8, 4, 7, 14, 11, 7, blanket);
+  m.box(1, 3, 0, 2, 12, 8, steel); m.box(14, 3, 0, 15, 12, 5, steel); return m; });
+defModel('medcab', () => { const m = new Model(16, 16, 15); const b = m.mat('gray', 7), glass = m.mat('blue', 2), red = m.mat('red', 3);
+  m.box(2, 5, 0, 13, 11, 14, b); for (let z = 8; z <= 13; z++) v18Front(m, 4, 11, z, glass);
+  for (let z = 9; z <= 12; z++) v18Front(m, 7, 8, z, red); v18Front(m, 6, 9, 10, red); v18Front(m, 6, 9, 11, red);
+  for (let z = 3; z <= 5; z++) v18Front(m, 4, 11, z, m.mat('gray', 6)); return m; });
+defModel('curtain', () => { const m = new Model(16, 16, 15); const steel = m.mat('steel', 5);
+  m.box(1, 8, 14, 14, 8, 14, steel);
+  for (let x = 1; x <= 14; x += 2) m.box(x, 8, 1, x + 1, 8, 13, m.mat('teal', (x >> 1) % 2 ? 2 : 3));
+  return m; });
+defModel('schoolDesk', () => { const m = new Model(16, 16, 10); const top = m.mat('wood', 3), leg = m.mat('steel', 3);
+  m.box(1, 2, 7, 14, 13, 8, top); m.box(2, 10, 0, 3, 11, 6, leg); m.box(12, 10, 0, 13, 11, 6, leg); m.box(2, 3, 0, 3, 4, 6, leg); m.box(12, 3, 0, 13, 4, 6, leg);
+  m.box(3, 5, 9, 6, 9, 9, m.mat('gray', 8)); m.box(10, 8, 9, 12, 8, 9, m.mat('red', 3)); return m; });
+defModel('blackboard', () => { const m = new Model(16, 16, 16); const board = m.mat('green', 1), frame = m.mat('wood', 2), chalk = m.mat('gray', 8);
+  m.box(0, 10, 3, 15, 12, 14, board); m.box(0, 9, 2, 15, 9, 2, frame); m.box(0, 9, 15, 15, 9, 15, frame);
+  v18Front(m, 2, 6, 11, chalk); v18Front(m, 3, 9, 8, chalk); v18Front(m, 10, 13, 5, chalk); return m; });
+defModel('shoebox', () => { const m = new Model(16, 16, 14); const w = m.mat('wood', 2), wd = m.mat('wood', 1), shoe = m.mat('gray', 8);
+  m.box(1, 5, 0, 14, 11, 13, w);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { v18Front(m, 2 + c * 5, 5 + c * 5, 1 + r * 3, wd); v18Front(m, 2 + c * 5, 5 + c * 5, 2 + r * 3, wd); if ((r + c) % 3 === 0) v18Front(m, 3 + c * 5, 4 + c * 5, 1 + r * 3, shoe); }
+  return m; });
+defModel('tub', () => { const m = new Model(16, 16, 9); const wall = m.mat('teal', 1), water = m.mat('blue', 3), foam = m.mat('gray', 8);
+  m.box(0, 2, 0, 15, 13, 5, wall); m.box(1, 3, 5, 14, 12, 6, water);
+  m.box(3, 5, 7, 6, 6, 7, foam); m.box(10, 9, 7, 13, 10, 7, foam);
+  m.cyl(14, 12, 1.4, 6, 8, m.mat('steel', 5)); return m; });
+defModel('bucketProp', () => { const m = new Model(16, 16, 10); const wood = m.mat('wood', 2), woodL = m.mat('wood', 3);
+  m.cyl(8, 8, 5, 0, 6, wood); m.cyl(8, 8, 5.6, 7, 8, woodL);
+  m.box(3, 7, 3, 12, 7, 3, m.mat('steel', 2)); m.box(5, 5, 9, 10, 9, 9, m.mat('gray', 8)); return m; });
+defModel('sauna', () => { const m = new Model(16, 16, 17); const w = m.mat('wood', 2), wd = m.mat('wood', 1);
+  m.box(1, 5, 0, 14, 11, 15, w); m.box(1, 5, 16, 14, 11, 16, m.mat('wood', 3));
+  for (let z = 3; z <= 13; z++) v18Front(m, 4, 11, z, wd);
+  for (let z = 11; z <= 13; z++) v18Front(m, 7, 8, z, m.mat('blue', 2));
+  m.cyl(12, 12, 1.2, 8, 9, m.mat('brass', 4)); return m; });
+defModel('arcadeCab', () => { const m = new Model(16, 16, 17); const body = m.mat('blue', 1), scr = m.mat('blue', 0);
+  m.box(2, 5, 0, 13, 12, 15, body); m.box(2, 5, 16, 13, 12, 16, m.mat('blue', 2));
+  for (let z = 10; z <= 15; z++) v18Front(m, 4, 11, z, scr);
+  v18Front(m, 5, 7, 13, m.mat('teal', 3)); v18Front(m, 5, 7, 14, m.mat('teal', 3));
+  for (let z = 11; z <= 13; z++) v18Front(m, 9, 10, z, m.mat('red', 5));
+  v18Front(m, 4, 11, 6, m.mat('gray', 2)); v18Front(m, 4, 11, 7, m.mat('gray', 2));
+  m.cyl(6, 13, 1.2, 8, 10, m.mat('red', 3)); m.cyl(10, 13, 1.2, 8, 9, m.mat('blue', 4)); return m; });
+defModel('craneGame', () => { const m = new Model(16, 16, 19); const pink = m.mat('pink', 0), glass = m.mat('blue', 2);
+  m.box(1, 4, 0, 14, 12, 7, pink); m.box(1, 4, 8, 14, 4, 16, glass); m.box(1, 12, 8, 14, 12, 16, glass);
+  m.box(1, 4, 17, 14, 12, 18, m.mat('pink', 1));
+  m.ell(5, 8, 9, 2.6, 2.4, 2, m.mat('pink', 1)); m.ell(11, 9, 9, 2.6, 2.4, 2, m.mat('teal', 3));
+  m.box(7, 7, 12, 8, 8, 16, m.mat('steel', 5)); return m; });
+defModel('changeMach', () => { const m = new Model(16, 16, 15); const steel = m.mat('steel', 3);
+  m.box(3, 5, 0, 12, 11, 14, steel);
+  for (let z = 11; z <= 13; z++) v18Front(m, 5, 10, z, m.mat('gray', 1));
+  v18Front(m, 7, 8, 12, m.mat('brass', 5));
+  for (let z = 5; z <= 8; z++) v18Front(m, 5, 10, z, m.mat('gray', 2));
+  m.cyl(8, 12, 1.6, 6, 6, m.mat('brass', 4)); return m; });
+// ---- ホーム・住民・つながりオーブ・依頼 ----
+const V18_RESIDENTS = [
+  { id: 'mio', name: 'ミオ', role: '大家の娘', line: '「上の人たち、家賃も払わずに撃ってくるの」', orb: '回復薬の回復+2', rel: 'ゴロウとは幼なじみ' },
+  { id: 'goro', name: 'ゴロウ', role: '元ヤンキー', line: '「押して壁にぶつけんのが一番効く」', orb: '壁に押したダメージ+2', rel: '総長とは昔の仲' },
+  { id: 'saki', name: 'サキ', role: '看護師', line: '「院長、最近ちょっと様子がおかしいの」', orb: '満腹が減りにくい', rel: 'ミオの相談相手' },
+  { id: 'tetsu', name: 'テツ', role: '整備士', line: '「駐車場の暴走車、直す前に止めてくれ」', orb: '出発時の予備弾+8', rel: 'ユキの筐体を直している' },
+  { id: 'yuki', name: 'ユキ', role: '学生', line: '「校長先生、集会で弾をまくのやめてほしい」', orb: '覚醒ゲージがたまりやすい', rel: 'ゲーセンの常連' },
+  { id: 'baba', name: 'ババ', role: '銭湯の番台', line: '「風呂に入ってから登りな。…話はそれからだ」', orb: '休憩所の回復+4', rel: '全員の事情を知っている' },
+];
+const V18_SHOP = [
+  { kind: 'heal', name: '回復薬', price: 30 }, { kind: 'food', name: '食料', price: 20 },
+  { kind: 'ammo', name: '弾10発', price: 15, n: 10 }, { kind: 'sbullet', name: '特殊弾', price: 40 },
+];
+function v18Home() {
+  if (!G.home) {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('bd_home_v18') || 'null'); } catch (e) { saved = null; }
+    G.home = Object.assign({ coins: 40, hearts: { mio: 1 }, completed: 0, storage: [], orb: 'mio', offers: null, sel: 0 }, saved || {});
+    if (!G.home.hearts) G.home.hearts = { mio: 1 };
+    if (!Array.isArray(G.home.storage)) G.home.storage = [];
+  }
+  return G.home;
+}
+function v18SaveHome() { try { localStorage.setItem('bd_home_v18', JSON.stringify(v18Home())); } catch (e) { /* 保存できない環境ではそのまま */ } }
+function v18Orb() { return v18Home().orb; }
+function v18HealBonus() { return G.mission !== undefined && v18Orb() === 'mio' ? 2 : 0; }
+function v18RestHealBonus() { return v18Orb() === 'baba' ? 4 : 0; }
+function v18MakeOffers() {
+  const h = v18Home(), rng = RNG((h.completed + 1) * 7919 + (G.runs || 0) * 104729 + 18);
+  const tier = Math.min(4, Math.floor(h.completed / 2));
+  const residents = rng.shuffle(V18_RESIDENTS.slice());
+  const kinds = rng.shuffle(['reach', 'boss', 'bring', 'kills']);
+  const offers = [];
+  for (let i = 0; i < 3; i++) {
+    const r = residents[i], kind = kinds[i];
+    let m;
+    if (kind === 'reach') { const f = 3 + tier * 3 + rng.int(0, 2); m = { type: 'reach', target: f, title: `${f}階まで登る`, detail: `${f}階に着いたら、階段で帰ってきて`, coins: 25 + f * 6 }; }
+    else if (kind === 'boss') { const f = 3 + tier * 3; m = { type: 'boss', target: f, title: `${f}階のボスを倒す`, detail: '倒したら階段で帰還できる', coins: 45 + f * 8 }; }
+    else if (kind === 'kills') { const n = 6 + tier * 3; m = { type: 'kills', target: n, title: `モンスターを${n}体倒す`, detail: 'どの階でもいい', coins: 30 + n * 4 }; }
+    else {
+      const bring = rng.pick([
+        { bring: 'heal2', title: '回復薬を2つ持ち帰る', detail: '帰還したときに持っていれば達成' },
+        { bring: 'food2', title: '食料を2つ持ち帰る', detail: '帰還したときに持っていれば達成' },
+        { bring: 'named', title: '名前付きの銃を持ち帰る', detail: '色付きの名前がある銃。渡すと報酬になる' },
+      ]);
+      m = { type: 'bring', target: 1, coins: 55 + tier * 20, ...bring };
+    }
+    m.id = `m${h.completed}-${i}`; m.resident = r.id; m.done = false; m.progress = 0;
+    m.rewardItem = rng.pick(['heal', 'food', 'ammo', 'sbullet']);
+    offers.push(m);
+  }
+  h.offers = offers;
+  if (h.sel > 3) h.sel = 0;
+  return offers;
+}
+function v18MissionText(m) {
+  if (!m) return '自由に登る（階段で帰還）';
+  if (m.type === 'reach') return `依頼：${m.target}階まで（いま${Math.min(G.floor, m.target)}階）${m.done ? ' 達成！階段で帰還' : ''}`;
+  if (m.type === 'boss') return `依頼：${m.target}階のボス撃破${m.done ? ' 達成！階段で帰還' : ''}`;
+  if (m.type === 'kills') return `依頼：討伐 ${Math.min(m.progress || 0, m.target)}/${m.target}${m.done ? ' 達成！階段で帰還' : ''}`;
+  return `依頼：${m.title}${m.done ? ' 達成！階段で帰還' : ''}`;
+}
+function v18BringCount(m) {
+  const items = [...G.inv.items.filter(Boolean)];
+  if (m.bring === 'heal2') return items.filter(i => i.kind === 'heal').length;
+  if (m.bring === 'food2') return items.filter(i => i.kind === 'food').length;
+  if (m.bring === 'named') return items.filter(i => i.kind === 'gun' && i.gun && i.gun.trait).length + G.player.guns.filter(g => g && g.trait).length;
+  return 0;
+}
+function v18MissionCheck() {
+  const m = G.mission; if (!m || m.done) return;
+  let done = false;
+  if (m.type === 'reach' && G.floor >= m.target) done = true;
+  if (m.type === 'kills' && (m.progress || 0) >= m.target) done = true;
+  if (m.type === 'bring' && v18BringCount(m) >= (m.bring === 'named' ? 1 : 2)) done = true;
+  if (done) {
+    m.done = true;
+    stageBanner('依頼達成！', '階段の上で帰還できる（Lキー／帰還ボタン）', '#ffd05a');
+    if (window.SFX) SFX.play('powerup');
+  }
+}
+function v18StorageItem(s) {
+  if (s.kind === 'ammo') return itemOf('ammo', s.n || 10);
+  if (s.kind === 'sbullet') return s.shape ? itemOf('sbullet', { shape: s.shape, elem: s.elem || 'none' }) : randSBullet(G.M.rng, Math.max(2, G.floor));
+  return itemOf(s.kind);
+}
+function v18ItemName(s) {
+  return { heal: '回復薬', food: '食料', ammo: `弾${s.n || 10}発`, sbullet: '特殊弾' }[s.kind] || s.kind;
+}
+function openHome(result) {
+  const h = v18Home();
+  if (!h.offers) v18MakeOffers();
+  G.phase = 'home'; G.homeResult = result || G.homeResult || '';
+  const el = document.getElementById('homeboard'); if (!el) return;
+  const scroll = el.scrollTop || 0;
+  const hearts = id => { const n = h.hearts[id] || 0; return `<span class="heart">${'♥'.repeat(n)}${'♡'.repeat(Math.max(0, 5 - n))}</span>`; };
+  const missionBtns = h.offers.map((m, i) => {
+    const r = V18_RESIDENTS.find(x => x.id === m.resident);
+    return `<button data-act="mission" data-i="${i}" class="${h.sel === i ? 'sel' : ''}"><b>${r.name}の依頼：${m.title}</b><span>${r.line}</span><span>${m.detail}／報酬 ${m.coins}コイン＋${v18ItemName({ kind: m.rewardItem })}</span></button>`;
+  }).join('') + `<button data-act="mission" data-i="3" class="${h.sel === 3 ? 'sel' : ''}"><b>自由に登る</b><span>依頼なし。登った分だけ少しコインになる</span></button>`;
+  const residents = V18_RESIDENTS.map(r => {
+    const unlocked = (h.hearts[r.id] || 0) >= 1;
+    return `<div><b>${r.name}</b>（${r.role}） ${hearts(r.id)}<small>${r.line}</small><small>${r.rel}</small><button data-act="orb" data-id="${r.id}" ${unlocked ? '' : 'disabled'} class="${h.orb === r.id ? 'sel' : ''}">${h.orb === r.id ? 'オーブ装備中' : 'つながりオーブ'}：${r.orb}${unlocked ? '' : '（依頼を果たすと解放）'}</button></div>`;
+  }).join('');
+  const shop = V18_SHOP.map((s, i) => `<button data-act="shop" data-i="${i}" ${h.coins < s.price ? 'disabled' : ''}>${s.name} ${s.price}コイン</button>`).join('');
+  const storage = h.storage.length ? h.storage.map(v18ItemName).join('、') : 'なし';
+  el.innerHTML = `
+    <div class="hd"><div><b>ダンジョン・バレット</b><div class="sub">モンスターのマンションを登って、住民の依頼を果たして帰ってくる。倒れたら遺品はその階に残る。</div></div><div>🪙 ${h.coins}<div class="sub">依頼達成 ${h.completed}回</div></div></div>
+    ${G.homeResult ? `<div>${G.homeResult}</div>` : ''}
+    <h3>依頼（1つ選んで出発）</h3>${missionBtns}
+    <button class="depart" data-act="depart">出発する（Enter）</button>
+    <div class="sub">登っている間：階段の上でLキー／帰還ボタンでホームへ。Yキーで覚醒、NキーかShift＋移動で敵を押す。</div>
+    <h3>住民とつながりオーブ（1つだけ装備）</h3><div class="res">${residents}</div>
+    <h3>買い物（保管庫に入り、出発時に持っていく）</h3><div class="row">${shop}</div>
+    <div class="sub">保管庫：${storage}</div>`;
+  el.style.display = 'block'; el.scrollTop = scroll;
+  v18UpdateChip(true);
+}
+function closeHome() { const el = document.getElementById('homeboard'); if (el) el.style.display = 'none'; }
+function v18Depart() {
+  const h = v18Home();
+  if (!h.offers) v18MakeOffers();
+  G.mission = h.sel >= 3 ? null : JSON.parse(JSON.stringify(h.offers[h.sel]));
+  G.homeResult = '';
+  G.departing = true;
+  newRun();
+}
+function v18ReturnHome() {
+  const p = G.player, M = G.M;
+  if (G.phase !== 'play' || !p || !alive(p) || !(p.x === M.stairs.x && p.y === M.stairs.y)) return false;
+  const h = v18Home(), m = G.mission;
+  v18MissionCheck();
+  let coins = 0, result = '';
+  if (m && m.done) {
+    // 持ち帰り品を渡す
+    if (m.type === 'bring') {
+      const need = m.bring === 'named' ? 1 : 2;
+      let removed = 0;
+      for (const it of G.inv.items.filter(Boolean)) {
+        if (removed >= need) break;
+        const match = (m.bring === 'heal2' && it.kind === 'heal') || (m.bring === 'food2' && it.kind === 'food') || (m.bring === 'named' && it.kind === 'gun' && it.gun && it.gun.trait);
+        if (match) { contRemove(G.inv, it); removed++; }
+      }
+      if (removed < need && m.bring === 'named') {
+        const gi = p.guns.findIndex(g => g && g.trait);
+        if (gi >= 0) {
+          p.guns[gi] = p.guns.find((g, i) => i !== gi && g) || randGun(RNG(18), M.zone, 1, {});
+          p.guns[gi].ammo = Math.max(p.guns[gi].ammo || 0, 6);
+          p.cur = Math.min(p.cur, p.guns.length - 1);
+        }
+      }
+    }
+    coins = m.coins;
+    h.completed++;
+    h.hearts[m.resident] = Math.min(5, (h.hearts[m.resident] || 0) + 1);
+    const reward = m.rewardItem === 'ammo' ? { kind: 'ammo', n: 12 } : { kind: m.rewardItem };
+    h.storage.push(reward);
+    const r = V18_RESIDENTS.find(x => x.id === m.resident);
+    result = `依頼達成！ ${r.name}が喜んでいる。${coins}コインと${v18ItemName(reward)}を受け取った。`;
+  } else if (m) {
+    coins = Math.max(0, (G.floor - 1) * 2 + (G.runBossKills || 0) * 10);
+    result = `依頼は未達成のまま帰還した。${coins}コインだけ受け取った。`;
+  } else {
+    coins = Math.max(0, (G.floor - 1) * 5 + (G.runBossKills || 0) * 20);
+    result = `${G.floor}階まで登って帰還した。${coins}コインを受け取った。`;
+  }
+  h.coins += coins;
+  G.mission = null; h.offers = null; h.sel = 0;
+  v18SaveHome();
+  if (window.SFX) SFX.play('powerup');
+  openHome(result);
+  return true;
+}
+document.getElementById('homeboard')?.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const h = v18Home(), act = b.dataset.act;
+  if (act === 'mission') { h.sel = +b.dataset.i; v18SaveHome(); openHome(); }
+  else if (act === 'orb') { h.orb = b.dataset.id; v18SaveHome(); openHome(); }
+  else if (act === 'shop') {
+    const s = V18_SHOP[+b.dataset.i];
+    if (h.coins >= s.price) { h.coins -= s.price; h.storage.push(s.kind === 'ammo' ? { kind: 'ammo', n: s.n } : { kind: s.kind }); v18SaveHome(); openHome(); }
+  } else if (act === 'depart') v18Depart();
+});
+
+// ---- 覚醒バレットタイム（切り札。3手番、敵の弾だけ遅くなる） ----
+function v18AwakenGain(n) {
+  if (G.phase !== 'play' || G.awaken > 0) return;
+  const mul = v18Orb() === 'yuki' ? 1.5 : 1;
+  G.awakenGauge = Math.min(100, (G.awakenGauge || 0) + Math.round(n * mul));
+}
+function v18Awaken() {
+  if (G.phase !== 'play' || G.awaken > 0 || (G.awakenGauge || 0) < 100) return false;
+  G.awakenGauge = 0; G.awaken = 3;
+  stageBanner('覚醒バレットタイム', '3手番、敵の弾が遅く見える', '#7fd4f5');
+  if (window.SFX) SFX.play('powerup');
+  computeDanger(); v18UpdateChip(true);
+  return true;
+}
+function v18CapEnemyBullets(fn) {
+  if (!(G.awaken > 0)) return fn();
+  const saved = [];
+  for (const b of G.bullets) if (b.team === 'e' && b.spd > 1) { saved.push([b, b.spd]); b.spd = 1; }
+  try { return fn(); } finally { for (const [b, s] of saved) if (G.bullets.includes(b)) b.spd = s; }
+}
+const v18BulletPhase0 = bulletPhase;
+bulletPhase = function () {
+  // 駐車場のドラム缶は爆発樽：壊れたら周り1マス爆発（車より小さい）
+  const M = G.M, barrels = [];
+  if (M && M.propState) for (const k in M.propState) {
+    const st = M.propState[k];
+    if (st.kind === 'barrel' && st.armed && M.cover[k] >= 0) barrels.push(+k);
+  }
+  const r = v18CapEnemyBullets(() => v18BulletPhase0());
+  for (const i of barrels) {
+    if (M.cover[i] >= 0 || !M.propState[i].armed) continue;
+    M.propState[i].armed = false;
+    const cx = i % M.w, cy = (i / M.w) | 0;
+    ev({ t: 'explode', id: G.player.id, x: cx, y: cy });
+    if (window.SFX) SFX.play('boom');
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const o = entAt(cx + dx, cy + dy);
+      if (o && alive(o)) damage(o, 6, 'fire', { cause: 'explode', src: -1, dir: dirOf(dx, dy) });
+      const ti = (cy + dy) * M.w + (cx + dx), tst = M.propState[ti];
+      if (tst && tst.kind === 'car' && tst.armed && M.cover[ti] >= 0 && typeof v17CarExplode === 'function') v17CarExplode(cx + dx, cy + dy);
+    }
+    stageBanner('ドラム缶が爆発した', '周り1マスを巻き込む', '#ff9a5a');
+  }
+  return r;
+};
+const v18ComputeDanger0 = computeDanger;
+computeDanger = function () { return v18CapEnemyBullets(() => v18ComputeDanger0()); };
+const v18Damage0 = damage;
+damage = function (t, dmg, elem, o = {}) {
+  const beforeHp = t ? t.hp : 0;
+  const r = v18Damage0(t, dmg, elem, o);
+  if (t && dmg > 0 && t.hp < beforeHp) {
+    const src = o && o.src !== undefined ? G.ents.find(e => e.id === o.src) : null;
+    if (t.team === 'e' && src && src.team === 'p') v18AwakenGain(6);
+    if (t.team === 'p') v18AwakenGain(10);
+  }
+  return r;
+};
+// 倒した数を依頼と覚醒へ（店長の起き上がりは上のwrapが先に止める）
+const v18Kill0 = kill;
+kill = function (t, o) {
+  const wasPlayer = t && t.team === 'p';
+  const wasEnemy = t && t.team === 'e' && alive(t);
+  const r = v18Kill0(t, o);
+  if (wasEnemy && !alive(t)) {
+    G.runKills = (G.runKills || 0) + 1;
+    if (t.boss) {
+      G.runBossKills = (G.runBossKills || 0) + 1;
+      if (G.mission && G.mission.type === 'boss' && G.floor >= G.mission.target && !G.mission.done) {
+        G.mission.done = true;
+        setTimeout(() => stageBanner('依頼達成！', '階段の上で帰還できる（Lキー／帰還ボタン）', '#ffd05a'), 900);
+      }
+    }
+    if (G.mission && G.mission.type === 'kills') { G.mission.progress = (G.mission.progress || 0) + 1; v18MissionCheck(); }
+    v18AwakenGain(12);
+  }
+  if (wasPlayer) {
+    G.homeResult = `${G.floor}階で倒れた。遺品はその階に残っている。依頼は失敗した。`;
+    const h = v18Home(); h.offers = null; h.sel = 0; v18SaveHome();
+    G.mission = null;
+  }
+  return r;
+};
+const v18EndPlayerTurn0 = endPlayerTurn;
+endPlayerTurn = function () {
+  const r = v18EndPlayerTurn0();
+  if (G.awaken > 0) { G.awaken--; if (G.awaken === 0) computeDanger(); }
+  if (v18Orb() === 'saki' && G.phase === 'play' && G.floorTurns % 10 === 0) G.hunger = Math.min(100, (G.hunger ?? 100) + 1);
+  v18MissionCheck();
+  v18UpdateChip();
+  return r;
+};
+
+// ---- 押す操作（手番を使う。ダメージなし、照準を外す。壁にぶつけるとダメージ） ----
+function v18PushDir() {
+  const p = G.player, [dx, dy] = DIRS[p.dir];
+  const front = entAt(p.x + dx, p.y + dy);
+  if (front && front.team === 'e') return p.dir;
+  for (let d = 0; d < 8; d++) { const e = entAt(p.x + DIRS[d][0], p.y + DIRS[d][1]); if (e && e.team === 'e') return d; }
+  return -1;
+}
+function v18Push(d) {
+  const p = G.player, M = G.M;
+  if (G.phase !== 'play' || !alive(p)) return false;
+  if (d === undefined || d < 0) d = v18PushDir();
+  if (d < 0) { ev({ t: 'deny' }); return false; }
+  const [dx, dy] = DIRS[d];
+  const first = entAt(p.x + dx, p.y + dy);
+  if (!first || first.team !== 'e') { ev({ t: 'deny' }); return false; }
+  if (first.boss || first.midboss) {
+    stageBanner('重くて押せない', `${SPECIES_NAME[first.type] || 'ボス'}はびくともしない`, '#ff9a5a');
+    ev({ t: 'deny' }); return false;
+  }
+  p.dir = d;
+  // 連鎖：並んだ敵をまとめて1マスずらす
+  const chain = [];
+  let x = first.x, y = first.y;
+  while (true) {
+    const e = entAt(x, y);
+    if (!e || e.team !== 'e' || e.boss || e.midboss) break;
+    chain.push(e); x += dx; y += dy;
+  }
+  const blocked = !passable(M, x, y) || !!entAt(x, y);
+  for (const e of chain) { e.aim = -1; e.aimT = 0; e.charge = 0; }
+  ev({ t: 'bash', id: first.id, dir: d });
+  if (window.SFX) SFX.play('hit');
+  if (blocked) {
+    const dmg = 2 + (v18Orb() === 'goro' ? 2 : 0);
+    damage(first, dmg, 'none', { src: p.id, dir: d });
+    stageBanner('壁にぶつけた', `${SPECIES_NAME[first.type] || '敵'}に${dmg}ダメージ`, '#ffd05a');
+  } else {
+    for (let i = chain.length - 1; i >= 0; i--) moveEnt(chain[i], d, { keepDir: true });
+    v18AwakenGain(8);
+  }
+  endPlayerTurn();
+  return true;
+}
+const v18PlayerAct0 = playerAct;
+playerAct = function (a) {
+  if (a && a.t === 'push') {
+    if (G.phase !== 'play') return;
+    if (G.queue.length) { if (G.buf.length < 2) G.buf.push(a); return; }
+    v18Push(a.d);
+    return;
+  }
+  if (a && a.t === 'awaken') { v18Awaken(); return; }
+  if (a && a.t === 'return') { v18ReturnHome(); return; }
+  return v18PlayerAct0(a);
+};
+
+// ---- 新ゾーンの仕掛けと爆発樽の配置 ----
+function v18FloorGimmicks() {
+  const M = G.M, zone = M.zone, rng = M.rng;
+  const covers = [];
+  for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) {
+    const i = y * M.w + x;
+    if (M.cover[i] >= 0 && !M.propKind[i] && M.room[i] >= 0 && M.rooms[M.room[i]] !== M.start) covers.push({ x, y, i, c: M.cover[i] });
+  }
+  rng.shuffle(covers);
+  if (zone.key === 'parking') {
+    for (const c of covers) if (zone.props[c.c] === 'drum' && !M.propState[c.i]) {
+      M.propKind[c.i] = 'drum'; M.coverHp[c.i] = 4;
+      M.propState[c.i] = { kind: 'barrel', armed: true };
+    }
+  } else if (zone.key === 'hospital') {
+    let made = 0;
+    for (const c of covers) {
+      if (made >= 1) break;
+      if (zone.props[c.c] !== 'medcab' && made > 0) continue;
+      const room = M.rooms[M.room[c.i]];
+      M.cover[c.i] = -1;
+      const e = v17PropLoot(room, 'medcab', [itemOf(rng.chance(0.7) ? 'heal' : 'food')], { at: { x: c.x, y: c.y }, w: 4, h: 3 });
+      if (e) made++; else { M.cover[c.i] = c.c; M.coverHp[c.i] = 8 + G.floor; }
+      if (zone.props[c.c] === 'medcab') break;
+    }
+  } else if (zone.key === 'school') {
+    for (const c of covers) if (zone.props[c.c] === 'schoolDesk' && !M.propState[c.i]) M.propState[c.i] = { kind: 'desk', flipped: false };
+  } else if (zone.key === 'sento') {
+    const c = covers.find(c => zone.props[c.c] === 'tub') || covers[0];
+    if (c) { M.propKind[c.i] = 'tub'; M.coverHp[c.i] = 999; M.propState[c.i] = { kind: 'tub', used: false }; }
+  } else if (zone.key === 'arcade') {
+    const c = covers.find(c => zone.props[c.c] === 'arcadeCab') || covers[0];
+    if (c) { M.propKind[c.i] = 'arcadeCab'; M.coverHp[c.i] = 999; M.propState[c.i] = { kind: 'gacha', used: false }; }
+  }
+}
+const v18EnterFloor0 = enterFloor;
+enterFloor = function (f) {
+  const r = v18EnterFloor0(f);
+  G.awaken = 0;
+  v18FloorGimmicks();
+  v18MissionCheck();
+  v18UpdateChip(true);
+  return r;
+};
+const v18InteractTarget0 = v17InteractTarget;
+v17InteractTarget = function () {
+  const t = v18InteractTarget0();
+  if (t) return t;
+  const M = G.M, p = G.player; if (!M || !p) return null;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const x = p.x + dx, y = p.y + dy; if (x < 0 || y < 0 || x >= M.w || y >= M.h) continue;
+    const i = y * M.w + x, st = M.propState && M.propState[i];
+    if (!st || M.cover[i] < 0 || st.used) continue;
+    if (st.kind === 'tub') return { kind: 'tub', x, y, i, icon: 'heal', col: 31 };
+    if (st.kind === 'gacha') return { kind: 'gacha', x, y, i, icon: 'sparkle', col: 20 };
+  }
+  return null;
+};
+const v18Interact0 = v17Interact;
+v17Interact = function (t) {
+  if (t && (t.kind === 'tub' || t.kind === 'gacha')) {
+    const M = G.M, p = G.player, st = M.propState[t.i];
+    p.dir = dirOf(t.x - p.x, t.y - p.y); p.disp.dir = p.dir;
+    if (t.kind === 'tub') {
+      if (p.hp >= p.maxhp && !(p.st.burn || p.st.poison || p.st.freeze)) { stageBanner('湯船', 'いまは満タン。傷ついたら1回だけ入れる', '#7fd4f5'); return false; }
+      st.used = true;
+      p.hp = Math.min(p.maxhp, p.hp + 4); p.st = { burn: 0, freeze: 0, poison: 0 };
+      ev({ t: 'heal', id: p.id, hp: p.hp });
+      stageBanner('湯船につかった', '体力が4戻り、状態異常も消えた（1回だけ）', '#7fd4f5');
+    } else {
+      st.used = true;
+      const roll = M.rng();
+      if (roll < 0.45) { contAddAmmo(G.inv, 8); stageBanner('ガチャ', '弾を8発もらった', '#ffd05a'); }
+      else if (roll < 0.7) { const sb = randSBullet(M.rng, Math.max(2, G.floor)); if (!contPlace(G.inv, sb)) dropItem(sb, G.inv); stageBanner('ガチャ', '特殊弾が出た', '#ffd05a'); }
+      else stageBanner('ガチャ', 'はずれ。コインだけ吸い込まれた', '#9c97ab');
+    }
+    if (window.SFX) SFX.play('pickup');
+    return true;
+  }
+  return v18Interact0(t);
+};
+// ---- 出発・帰還の流れ（起動時と死亡後はホームから） ----
+const v18StageBanner0 = stageBanner;
+stageBanner = function (title, sub, col) {
+  if (G.phase === 'home' || G.suppressBanner) return;
+  return v18StageBanner0(title, sub, col);
+};
+const v18NewRun0 = newRun;
+newRun = function () {
+  const departing = !!G.departing;
+  const mission = departing ? G.mission : null;
+  G.mission = null;
+  if (departing) G.suppressBanner = true;
+  v18NewRun0();
+  G.suppressBanner = false;
+  G.mission = mission;
+  G.awaken = 0; G.awakenGauge = 100; // 切り札は満タンで出発（まず体験できるように）
+  G.runKills = 0; G.runBossKills = 0;
+  if (departing) {
+    G.departing = false;
+    closeHome();
+    G.phase = 'play';
+    const h = v18Home(), left = [];
+    for (const s of h.storage) {
+      const it = v18StorageItem(s);
+      if (s.kind === 'ammo') contAddAmmo(G.inv, s.n || 10);
+      else if (!contPlace(G.inv, it)) left.push(s);
+    }
+    h.storage = left;
+    if (v18Orb() === 'tetsu') contAddAmmo(G.inv, 8);
+    v18SaveHome();
+    stageBanner(mission ? '依頼開始' : '出発', mission ? `${mission.title}。達成したら階段で帰還` : '自由に登って、階段で帰還できる', '#ffd05a');
+    v18MissionCheck();
+  } else {
+    openHome();
+  }
+  v18UpdateChip(true);
+};
+// ---- 依頼と覚醒の表示（DOMチップ。スマホでも押せる） ----
+let v18ChipKey = '';
+function v18UpdateChip(force) {
+  const el = document.getElementById('missionchip'); if (!el) return;
+  if (G.phase !== 'play' || !G.player) { el.style.display = 'none'; v18ChipKey = ''; return; }
+  const p = G.player, M = G.M;
+  const onStairs = p.x === M.stairs.x && p.y === M.stairs.y;
+  const pushD = v18PushDir();
+  const gauge = Math.round(G.awakenGauge || 0);
+  const key = [v18MissionText(G.mission), gauge, G.awaken, onStairs, pushD >= 0, G.mission && G.mission.done].join('|');
+  if (!force && key === v18ChipKey) { el.style.display = 'flex'; return; }
+  v18ChipKey = key;
+  el.className = G.mission && G.mission.done ? 'done' : '';
+  el.innerHTML = `<span>${v18MissionText(G.mission)}</span>
+    <span class="gauge" title="覚醒ゲージ"><i style="width:${gauge}%"></i></span>
+    <button data-act="awaken" ${G.awaken > 0 || gauge >= 100 ? '' : 'disabled'}>${G.awaken > 0 ? `覚醒中あと${G.awaken}` : '覚醒 Y'}</button>
+    ${pushD >= 0 ? '<button data-act="push">押す N</button>' : ''}
+    ${onStairs ? '<button data-act="return">帰還 L</button>' : ''}`;
+  el.style.display = 'flex';
+}
+document.getElementById('missionchip')?.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.act === 'awaken') v18Awaken();
+  else if (b.dataset.act === 'push') playerAct({ t: 'push', d: v18PushDir() });
+  else if (b.dataset.act === 'return') v18ReturnHome();
+  v18UpdateChip(true);
+  if (typeof cv !== 'undefined') cv.focus();
+});
+const v18DrawHUD0 = drawHUD;
+drawHUD = function () {
+  v18DrawHUD0();
+  if (G.awaken > 0) { // 覚醒中は画面の縁がシアンに光る
+    const a = 0.55 + Math.sin(NOW / 160) * 0.2;
+    ctx.save(); ctx.globalAlpha = a;
+    px(ctx, 0, 0, 31, VW, 2); px(ctx, 0, VH - 2, 31, VW, 2); px(ctx, 0, 0, 31, 2, VH); px(ctx, VW - 2, 0, 31, 2, VH);
+    ctx.globalAlpha = 0.08; px(ctx, 0, 0, 30, VW, VH);
+    ctx.restore();
+  }
+  v18UpdateChip();
+};
+// ---- ダメージ数字を見やすく（重なりをずらし、大きい数字は大きく長く） ----
+const v18NumPop0 = numPop;
+numPop = function (x, y, txt, col, big) {
+  const n = parseInt(txt, 10);
+  const off = (FX.nums.length % 3 - 1) * 7, offY = (FX.nums.length % 2) * -7;
+  v18NumPop0(x + off, y + offY, txt, col, big || (Number.isFinite(n) && n >= 6));
+  const last = FX.nums[FX.nums.length - 1];
+  if (last) last.life = big || (Number.isFinite(n) && n >= 6) ? 1150 : 900;
+};
+// ---- 入力：Y覚醒／N・Shift＋移動で押す／L帰還／ホームはEnterと数字 ----
+const V18_MOVE_CODE = { KeyW: 6, ArrowUp: 6, KeyS: 2, ArrowDown: 2, KeyA: 4, ArrowLeft: 4, KeyD: 0, ArrowRight: 0, Numpad8: 6, Numpad2: 2, Numpad4: 4, Numpad6: 0, Numpad7: 5, Numpad9: 7, Numpad1: 3, Numpad3: 1 };
+window.addEventListener('keydown', e => {
+  if (G.phase === 'home') {
+    if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopImmediatePropagation(); v18Depart(); }
+    else if (/^Digit[1-4]$/.test(e.code)) { v18Home().sel = +e.code.slice(5) - 1; v18SaveHome(); openHome(); e.preventDefault(); e.stopImmediatePropagation(); }
+    return;
+  }
+  if (G.phase !== 'play' || e.repeat) return;
+  if (e.code === 'KeyY') { e.preventDefault(); e.stopImmediatePropagation(); v18Awaken(); }
+  else if (e.code === 'KeyN') { e.preventDefault(); e.stopImmediatePropagation(); playerAct({ t: 'push', d: v18PushDir() }); }
+  else if (e.code === 'KeyL') { e.preventDefault(); e.stopImmediatePropagation(); if (!v18ReturnHome()) stageBanner('帰還は階段の上で', '階段マスに立ってLキー／帰還ボタン', '#9c97ab'); }
+  else if (e.shiftKey && V18_MOVE_CODE[e.code] !== undefined) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    playerAct({ t: 'push', d: V18_MOVE_CODE[e.code] });
+  }
+});
+
+// マウス：隣の敵を右クリックで押す
+cv.addEventListener('mousedown', e => {
+  if (e.button !== 2 || G.phase !== 'play' || TOUCH) return;
+  const [lx, ly] = toLocal(e), [dx2, dy2] = screenToDraw(lx, ly);
+  const tx = Math.floor((dx2 + camX) / TS), ty = Math.floor((dy2 + camY) / TS);
+  const p = G.player;
+  if (Math.max(Math.abs(tx - p.x), Math.abs(ty - p.y)) === 1) {
+    const t = entAt(tx, ty);
+    if (t && t.team === 'e') {
+      e.preventDefault(); e.stopImmediatePropagation();
+      playerAct({ t: 'push', d: dirOf(tx - p.x, ty - p.y) });
+    }
+  }
+});
+
+// 見本などplay以外の画面では依頼チップを消す
+setInterval(() => { if (G.phase !== 'play') { const el = document.getElementById('missionchip'); if (el) el.style.display = 'none'; } }, 400);
+
+// ---- src/69_v181.js ----
+// ===== v0.18 土台の厚み：耐久・修理・お金・入手経路限定の武器群・図鑑 =====
+// 数値はすべて体感待ち。壁の描画・光の作りには触らない。
+// 無料素材：コイン／修理／買い物は既存の Kenney CC0（RPG Audio handleCoins / metalClick、
+// Interface Sounds）を流用。出典とライセンスは assets/sfx/LICENSES.md。
+
+// ---- バリエーションの土台（組み合わせで100を超える） ----
+const V181_BARRELS = Object.keys(PART.barrel);
+const V181_SOURCES = ['enemy', 'chest', 'boss', 'shop', 'mission', 'elite', 'armory', 'legend'];
+const V181_SOURCE_NAME = { enemy: '敵ドロップ限定', chest: '箱限定', boss: 'ボス限定', shop: 'ショップ限定', mission: '依頼報酬限定', elite: 'エリート限定', armory: '武器庫限定', legend: 'レジェンド枠', starter: '初期装備', any: 'どこでも' };
+const V181_PREFIX = ['管理人の', '夜勤の', '配管工の', '大家の', '巡回の', '清掃員の', '警備員の', '住人の'];
+const V181_SUFFIX = ['一号', '二号', '三号', '四号', '五号', '六号', '七号', '八号'];
+// 17分類 × 8入手経路 = 136種。経路ごとに性能の寄せ方が違う（数値の跳ね上げではなく個性）。
+const V181_WEAPONS = [];
+for (const barrel of V181_BARRELS) V181_SOURCES.forEach((source, i) => {
+  const seed = [...(barrel + source)].reduce((a, c) => a * 31 + c.charCodeAt(0), 7);
+  const r = RNG(seed);
+  V181_WEAPONS.push({
+    id: `${barrel}:${source}`, barrel, source, look: i % 3,
+    name: `${V181_PREFIX[i]}${EX_BARREL[barrel].gun}${V181_SUFFIX[i]}`,
+    dmg: source === 'legend' ? 1 : 0,
+    crit: [0, 3, 5, -2, 4, 6, 2, 10][i],
+    rng: [0, 1, 0, 0, 1, 0, 1, 2][i],
+    mag: [0, 0, 0, 2, 0, 0, 2, 2][i],
+    rel: source === 'shop' ? -0 : 0,
+    durMax: 90 + r.int(0, 50) + (source === 'legend' ? 80 : source === 'boss' ? 30 : 0),
+    price: 180 + (BARREL_FLOOR[barrel] || 1) * 70 + i * 35,
+    line: {
+      enemy: '敵が持っている姿を見て、狙って奪う銃', chest: '箱を開けるまで出会えない銃',
+      boss: 'ボスを倒した先で、まれに出会う銃', shop: '雑魚めだが、修理代が安く長く使える銃',
+      mission: '依頼を果たした者だけが手にする銃', elite: 'エリートの部屋を制した証の銃',
+      armory: '武器庫に眠っていた銃', legend: '夢のまた夢。深層で極まれに出会う銃',
+    }[source],
+  });
+});
+const V181_WEAPON_BY_ID = Object.fromEntries(V181_WEAPONS.map(w => [w.id, w]));
+function v181Variant(g) { return g && V181_WEAPON_BY_ID[g.variant]; }
+function v181GunName(g) {
+  const v = v181Variant(g);
+  return v ? v.name : exGunTitle(g);
+}
+function v181EnsureGun(g, source) {
+  if (!g) return g;
+  const barrel = barrelKind(g);
+  if (!v181Variant(g)) {
+    const src = V181_SOURCES.includes(source) ? source : (V181_SOURCES.includes(g.source) ? g.source : 'shop');
+    g.variant = `${barrel}:${src}`;
+    g.source = src;
+  }
+  const v = v181Variant(g);
+  if (g.durMax == null) g.durMax = v ? v.durMax : 120;
+  if (g.dur == null) g.dur = g.durMax;
+  if (g.xp == null) g.xp = 0;
+  if (g.lv == null) g.lv = 0;
+  if (!Array.isArray(g.evo)) g.evo = [];
+  return g;
+}
+function v181GunLevel(g) { return Math.min(20, 1 + Math.floor(Math.sqrt(Math.max(0, g.xp || 0) / 6))); } // 長いスパン（体感待ち）
+function v181RepairCost(g) {
+  v181EnsureGun(g);
+  const missing = Math.max(0, g.durMax - g.dur);
+  const tier = gunTier(g);
+  return Math.ceil(missing * (0.55 + tier * 0.35 + (v181GunLevel(g) - 1) * 0.04));
+}
+function v181SellPrice(g) {
+  v181EnsureGun(g);
+  const v = v181Variant(g);
+  return Math.max(20, Math.round(((v ? v.price : 200) * (0.35 + gunTier(g) * 0.12) + (g.xp || 0)) * (0.35 + 0.65 * g.dur / g.durMax)));
+}
+// 進化の節目も長いスパンへ（旧 5/12/25 → 40/110/240。体感待ち）
+EVO_XP.splice(0, EVO_XP.length, 40, 110, 240);
+
+// パーツ：32種 × 4工房 = 128種。工房ごとに小さな寄せ方がある。
+const V181_MAKERS = [
+  { id: 'mansion', name: 'マンション工房', line: '耐久が少し高い' },
+  { id: 'office', name: 'オフィス工房', line: '会心が少し高い' },
+  { id: 'parking', name: '駐車場工房', line: '装弾数が少し多い' },
+  { id: 'yankee', name: 'ヤンキー工房', line: '威力が少し高いが耐久は低め' },
+];
+const V181_PART_KINDS = Object.entries(PART).flatMap(([slot, kinds]) => Object.keys(kinds).map(kind => ({ slot, kind })));
+const V181_PARTS = V181_PART_KINDS.flatMap(p => V181_MAKERS.map(m => ({ ...p, maker: m.id, name: `${m.name}の${EX_PART[p.slot][p.kind].name}` })));
+const v181MkPart0 = mkPart;
+mkPart = function (slot, kind, tier = 1) {
+  const p = v181MkPart0(slot, kind, tier);
+  p.maker = V181_MAKERS[Math.abs(p.uid * 2654435761 >>> 8) % V181_MAKERS.length].id;
+  return p;
+};
+// 既存パーツにも工房を付ける（保存データ・初期装備）
+function v181EnsurePart(p) { if (p && !p.maker) p.maker = V181_MAKERS[Math.abs((p.uid || 1) * 97) % 4].id; return p; }
+
+// 敵：32種 × 4接頭辞 = 128種。接頭辞で体力・コイン・ドロップが変わる。
+const V181_ENEMY_AFFIX = [
+  { id: 'plain', name: '', hp: 1, coins: 1, drop: 1 },
+  { id: 'tough', name: '頑丈な', hp: 1.35, coins: 1.6, drop: 1.6 },
+  { id: 'rich', name: '金持ちの', hp: 1.1, coins: 3.2, drop: 1.2 },
+  { id: 'old', name: '古参の', hp: 1.55, coins: 2.2, drop: 2.4 },
+];
+function v181EnemyVariants() { return Object.keys(ENEMY).length * V181_ENEMY_AFFIX.length; }
+
+// 住民：6人 → 24人。オーブ効果は既存6種を役割ごとに共有する。
+const V181_EXTRA_RESIDENTS = [
+  ['aoi', 'アオイ', '配達員', '「上の階、荷物が届かなくて困ってる」', 'mio'], ['ken', 'ケン', '警備員', '「夜勤のたびに撃たれるんだ」', 'goro'],
+  ['rin', 'リン', '清掃員', '「弾の殻、片付けても片付けても増える」', 'saki'], ['sho', 'ショウ', '配管工', '「水回りより銃声がうるさい」', 'tetsu'],
+  ['mei', 'メイ', '学生', '「試験前に静かにしてほしい」', 'yuki'], ['gen', 'ゲン', '元管理人', '「このマンションは昔からこうだ」', 'baba'],
+  ['hana', 'ハナ', '花屋', '「ベランダの花が撃たれてしまうの」', 'mio'], ['ryu', 'リュウ', '元レーサー', '「駐車場の暴走車、昔の相棒に似てる」', 'goro'],
+  ['nana', 'ナナ', '薬剤師', '「回復薬、最近よく売れるのよね」', 'saki'], ['dai', 'ダイ', '電気屋', '「ゲーセンの筐体、直しても壊される」', 'tetsu'],
+  ['yuna', 'ユナ', '図書委員', '「学校の本、弾で穴だらけ」', 'yuki'], ['sora', 'ソラ', '銭湯の常連', '「風呂上がりに撃たれるのは勘弁」', 'baba'],
+  ['kaito', 'カイト', '宅配便', '「不在票を入れる前に撃たれる」', 'mio'], ['ren', 'レン', '元ボクサー', '「押して壁にぶつけるのが一番だ」', 'goro'],
+  ['mika', 'ミカ', '保健師', '「院長、最近ちょっと様子がおかしいの」', 'saki'], ['toma', 'トーマ', '整備見習い', '「テツさんの仕事、手伝ってる」', 'tetsu'],
+  ['io', 'イオ', '生徒会長', '「校長先生に集会をやめさせて」', 'yuki'], ['fumi', 'フミ', '番台の孫', '「ババの風呂、熱すぎるんだよね」', 'baba'],
+];
+{
+  const orbByBase = Object.fromEntries(V18_RESIDENTS.map(r => [r.id, r.orb]));
+  for (const [id, name, role, line, base] of V181_EXTRA_RESIDENTS) {
+    if (!V18_RESIDENTS.some(r => r.id === id)) V18_RESIDENTS.push({ id, name, role, line, orb: orbByBase[base], rel: `${V18_RESIDENTS.find(r => r.id === base).name}の知り合い`, orbBase: base });
+  }
+}
+// オーブ判定は元の6人の効果に寄せる
+const v181Orb0 = v18Orb;
+v18Orb = function () {
+  const id = v181Orb0();
+  const r = V18_RESIDENTS.find(x => x.id === id);
+  return r && r.orbBase ? r.orbBase : id;
+};
+
+// 依頼：24人 × 5型 = 120通り。型を増やして周回の理由を厚くする。
+const V181_MISSION_TYPES = ['reach', 'boss', 'kills', 'bring', 'coins'];
+function v181MissionCatalogCount() { return V18_RESIDENTS.length * V181_MISSION_TYPES.length; }
+const v181MakeOffers0 = v18MakeOffers;
+v18MakeOffers = function () {
+  const offers = v181MakeOffers0();
+  const h = v18Home();
+  const rng = RNG((h.completed + 3) * 104729 + (G.runs || 0) * 7919 + 181);
+  // 3件目は新しい型（コイン稼ぎ／パーツ持ち帰り）に差し替えることがある
+  if (rng.chance(0.65)) {
+    const r = rng.pick(V18_RESIDENTS);
+    const tier = Math.min(5, Math.floor(h.completed / 2));
+    const kind = rng.pick(['coins', 'part', 'sbullet']);
+    const m = kind === 'coins'
+      ? { type: 'coins', target: 60 + tier * 45, title: `コインを${60 + tier * 45}枚稼ぐ`, detail: '敵や箱から集めて、帰還時に数える', coins: 45 + tier * 22 }
+      : kind === 'part'
+        ? { type: 'bring', bring: 'part', target: 1, title: 'パーツを1つ持ち帰る', detail: '帰還したときに持っていれば達成（渡す）', coins: 55 + tier * 22 }
+        : { type: 'bring', bring: 'sbullet', target: 1, title: '特殊弾を持ち帰る', detail: '帰還したときに持っていれば達成（渡す）', coins: 50 + tier * 20 };
+    offers[2] = { ...m, id: `m181-${h.completed}`, resident: r.id, done: false, progress: 0, rewardItem: rng.pick(['heal', 'food', 'ammo', 'sbullet']) };
+    h.offers = offers;
+  }
+  return offers;
+};
+const v181MissionText0 = v18MissionText;
+v18MissionText = function (m) {
+  if (m && m.type === 'coins') return `依頼：コイン ${Math.min(v181CarriedCoins(), m.target)}/${m.target}${m.done ? ' 達成！階段で帰還' : ''}`;
+  return v181MissionText0(m);
+};
+function v181CarriedCoins() {
+  return (G.inv ? G.inv.items.filter(i => i.kind === 'coins').reduce((a, i) => a + (i.n || 0), 0) : 0) + (G.runCoins || 0);
+}
+const v181BringCount0 = v18BringCount;
+v18BringCount = function (m) {
+  const items = G.inv ? G.inv.items.filter(Boolean) : [];
+  if (m.bring === 'part') return items.filter(i => i.kind === 'part').length;
+  if (m.bring === 'sbullet') return items.filter(i => i.kind === 'sbullet').length;
+  return v181BringCount0(m);
+};
+const v181MissionCheck0 = v18MissionCheck;
+v18MissionCheck = function () {
+  const m = G.mission;
+  if (m && !m.done && m.type === 'coins' && v181CarriedCoins() >= m.target) {
+    m.done = true;
+    stageBanner('依頼達成！', '階段の上で帰還できる（Lキー／帰還ボタン）', '#ffd05a');
+    if (window.SFX) SFX.play('fanfare');
+    return;
+  }
+  if (m && !m.done && m.type === 'bring' && (m.bring === 'part' || m.bring === 'sbullet') && v181BringCount(m) >= 1) {
+    m.done = true;
+    stageBanner('依頼達成！', '階段の上で帰還できる（Lキー／帰還ボタン）', '#ffd05a');
+    if (window.SFX) SFX.play('fanfare');
+    return;
+  }
+  return v181MissionCheck0();
+};
+
+// ---- 銃の生成：入手経路を刻み、レア度と名前付きをさらに絞る ----
+const v181RandGun0 = randGun;
+randGun = function (rng, zone, floor, opt = {}) {
+  const g = v181RandGun0(rng, zone, floor, opt);
+  let source = opt.source || (opt.chest ? 'chest' : opt.boss ? 'boss' : opt.strong ? 'elite' : 'enemy');
+  // レジェンドは夢のまた夢：深層のボス／箱で極まれにだけ
+  if (floor >= 12 && (opt.boss || opt.chest) && rng.chance(0.004)) source = 'legend';
+  else if (source === 'legend') source = 'boss';
+  g.variant = `${barrelKind(g)}:${source}`;
+  g.source = source;
+  const v = v181Variant(g);
+  if (v) g.look = v.look;
+  v181EnsureGun(g, source);
+  // 色付き・名前付きはさらに絞る（強いのが簡単に出ない）
+  if (source !== 'legend' && source !== 'boss') {
+    for (const s of SLOTS) if (g.parts[s] && g.parts[s].tier > 1 && rng.chance(0.55)) g.parts[s].tier--;
+    if (g.trait && rng.chance(0.55)) g.trait = null;
+  }
+  if (source === 'shop') { // 雑魚めの白武器
+    for (const s of SLOTS) if (g.parts[s]) g.parts[s].tier = 1;
+    g.trait = null; g.parts.sight = null; g.parts.core = null; g.parts.stock = null;
+  }
+  g.ammo = gunStats(g).mag;
+  return g;
+};
+const v181MkGun0 = mkGun;
+mkGun = function (parts) {
+  const g = v181MkGun0(parts);
+  return v181EnsureGun(g, 'shop');
+};
+// 性能：入手経路の個性＋工房＋長いスパンのレベル＋耐久低下
+const v181GunStats0 = gunStats;
+gunStats = function (g) {
+  v181EnsureGun(g);
+  for (const s of SLOTS) v181EnsurePart(g.parts[s]);
+  const st = v181GunStats0(g);
+  const v = v181Variant(g);
+  if (v) { st.dmg += v.dmg; st.crit += v.crit; st.rng += v.rng; st.mag += v.mag; }
+  const makers = SLOTS.map(s => g.parts[s] && g.parts[s].maker).filter(Boolean);
+  if (makers.includes('office')) st.crit += 2;
+  if (makers.includes('parking')) st.mag += 1;
+  if (makers.includes('yankee')) st.dmg += 0; // 威力は下の倍率で少しだけ
+  const lv = v181GunLevel(g);
+  let mul = 1 + (lv - 1) * 0.02; // Lv20で約1.38倍（体感待ち）
+  if (makers.includes('yankee')) mul *= 1.04;
+  const durK = g.dur / g.durMax;
+  if (durK <= 0) mul *= 0.55;
+  else if (durK < 0.15) mul *= 0.8;
+  else if (durK < 0.3) mul *= 0.92;
+  st.dmg = Math.max(1, Math.round(st.dmg * mul));
+  st.dur = g.dur; st.durMax = g.durMax; st.level = lv; st.variant = g.variant; st.source = g.source;
+  st.rel = Math.max(1, st.rel); st.mag = Math.max(1, st.mag); st.crit = Math.max(0, st.crit);
+  return st;
+};
+// 撃つたび耐久が減る。耐久0ではジャムが混ざる（銃は消えない）
+const v181Fire0 = fire;
+fire = function (e) {
+  const g = gun(e);
+  if (!g || g.ammo <= 0) return v181Fire0(e);
+  v181EnsureGun(g);
+  if (e === G.player && g.dur <= 0 && Math.random() < 0.35) {
+    g.ammo = Math.max(0, g.ammo - 1);
+    ev({ t: 'deny', id: e.id, why: 'jam' });
+    stageBanner('ジャムった', '耐久0の銃は不発が混ざる。ホームの鍛冶屋で修理を', '#ff9a5a');
+    if (window.SFX) SFX.play('deny');
+    return true;
+  }
+  const before = g.ammo;
+  const r = v181Fire0(e);
+  if (r && e === G.player) {
+    const spent = Math.max(1, before - g.ammo);
+    const makers = SLOTS.map(s => g.parts[s] && g.parts[s].maker).filter(Boolean);
+    let wear = spent * (barrelKind(g) === 'shot' || barrelKind(g) === 'frost' ? 0.55 : 0.32);
+    if (makers.includes('mansion')) wear *= 0.8;
+    if (makers.includes('yankee')) wear *= 1.25;
+    const was = g.dur;
+    g.dur = Math.max(0, Math.round((g.dur - wear) * 10) / 10);
+    if (was > g.durMax * 0.3 && g.dur <= g.durMax * 0.3) stageBanner('銃が傷んできた', `耐久 ${Math.ceil(g.dur)}/${g.durMax}。帰ったら鍛冶屋へ`, '#ff9a5a');
+    if (was > 0 && g.dur <= 0) stageBanner('耐久が尽きた', '威力が落ちてジャムが混ざる。ホームで修理を', '#f0643f');
+  }
+  return r;
+};
+
+// ---- お金アイテム：スタックできてバッグを圧迫しにくい ----
+const v181ItemOf0 = itemOf;
+itemOf = function (kind, o) {
+  if (kind === 'coins') {
+    const it = { uid: UID++, kind, x: 0, y: 0, rot: false, hidden: false, w: 1, h: 1, n: Math.max(1, Math.round(o || 1)) };
+    return it;
+  }
+  return v181ItemOf0(kind, o);
+};
+const v181ContPlace0 = contPlace;
+contPlace = function (c, it) {
+  if (it && it.kind === 'coins') {
+    for (const o of c.items) if (o.kind === 'coins' && o.n < 999) {
+      const t = Math.min(999 - o.n, it.n); o.n += t; it.n -= t;
+      if (!it.n) return true;
+    }
+  }
+  return v181ContPlace0(c, it);
+};
+const v181DrawItem0 = drawItem;
+drawItem = function (it, x, y, opt = {}) {
+  if (it.kind === 'coins' && !it.hidden) {
+    const w = itemW(it) * CELL - 2, h = itemH(it) * CELL - 2;
+    px(ctx, x, y, 2, w, h); rect(ctx, x, y, w, h, 20);
+    drawIcon(ctx, 'sparkle', x + 2, y + 1, 20);
+    text(ctx, it.n > 99 ? '99+' : it.n, x + w - textW(String(it.n > 99 ? '99+' : it.n)) - 1, y + h - 6, 20, INK);
+    return;
+  }
+  v181DrawItem0(it, x, y, opt);
+  if (it.kind === 'gun' && it.gun && !it.hidden) { // 耐久バー
+    v181EnsureGun(it.gun);
+    const w = itemW(it) * CELL - 2, k = it.gun.dur / it.gun.durMax;
+    px(ctx, x + 1, y + 1, 0, w - 2, 2);
+    px(ctx, x + 1, y + 1, k < 0.15 ? 17 : k < 0.3 ? 19 : 25, Math.max(1, Math.round((w - 2) * k)), 2);
+  }
+};
+const v181ExItemTip0 = exItemTip;
+exItemTip = function (it, from) {
+  if (it.kind === 'coins') return `<div class="hd">${exIc('sparkle')}<b>コイン ${it.n}枚</b></div><div class="ln">アイテムと一緒に落ちるお金。999枚まで1マスに重なる。ホームで修理・買い物に使う。帰還すると所持金になる</div>`;
+  let h = v181ExItemTip0(it, from);
+  if (it.kind === 'gun' && it.gun) {
+    v181EnsureGun(it.gun);
+    const v = v181Variant(it.gun);
+    h += `<div class="ln y"><b>${v181GunName(it.gun)}</b>（${V181_SOURCE_NAME[it.gun.source] || ''}）${v ? '：' + v.line : ''}</div>`;
+    h += `<div class="ln">レベル <b>${v181GunLevel(it.gun)}</b>（経験 ${it.gun.xp || 0}）／耐久 <b>${Math.ceil(it.gun.dur)}/${it.gun.durMax}</b>${it.gun.dur <= 0 ? ' <b class="r">ジャムが混ざる</b>' : ''}／修理はホームの鍛冶屋（約${v181RepairCost(it.gun)}コイン）</div>`;
+  }
+  if (it.kind === 'part' && it.part) {
+    v181EnsurePart(it.part);
+    const m = V181_MAKERS.find(x => x.id === it.part.maker);
+    if (m) h += `<div class="ln d">${m.name}：${m.line}</div>`;
+  }
+  return h;
+};
+const v181ExOwnGunTip0 = exOwnGunTip;
+exOwnGunTip = function () {
+  const g = gun(G.player); v181EnsureGun(g);
+  return v181ExOwnGunTip0() + `<div class="ln y"><b>${v181GunName(g)}</b>（${V181_SOURCE_NAME[g.source] || ''}） レベル${v181GunLevel(g)}／耐久 ${Math.ceil(g.dur)}/${g.durMax}</div>`;
+};
+
+// ---- ドロップ設計：武器は極稀、コインはアイテムと一緒に ----
+function v181CoinAmount(t) {
+  const base = t.boss ? 90 : t.midboss ? 45 : t.elite ? 35 : 4 + G.floor * 1.6;
+  const affix = V181_ENEMY_AFFIX.find(a => a.id === t.affix) || V181_ENEMY_AFFIX[0];
+  return Math.max(1, Math.round(base * affix.coins * (0.7 + Math.random() * 0.7)));
+}
+const v181Kill0 = kill;
+kill = function (t, o = {}) {
+  const wasEnemy = t && t.team === 'e' && alive(t);
+  const r = v181Kill0(t, o);
+  if (wasEnemy && t.dead && t.cont) {
+    const rng = G.M.rng;
+    const affix = V181_ENEMY_AFFIX.find(a => a.id === t.affix) || V181_ENEMY_AFFIX[0];
+    // 武器ドロップは極稀。ボスだけ少し高め。
+    const keepP = (t.boss ? 0.2 : t.midboss ? 0.1 : t.elite ? 0.05 : t.maxhp >= 14 ? 0.018 : 0.006) * affix.drop;
+    const guns = t.cont.items.filter(i => i.kind === 'gun');
+    guns.forEach((gi, idx) => {
+      const keep = idx === 0 && rng.chance(keepP);
+      if (!keep) contRemove(t.cont, gi);
+      else { gi.gun.variant = `${barrelKind(gi.gun)}:${t.boss || t.midboss ? 'boss' : t.elite ? 'elite' : 'enemy'}`; gi.gun.source = t.boss || t.midboss ? 'boss' : t.elite ? 'elite' : 'enemy'; v181EnsureGun(gi.gun); }
+    });
+    // コインはほぼ必ず、アイテムと一緒に
+    if (rng.chance(t.boss || t.midboss ? 1 : 0.88)) {
+      const c = itemOf('coins', v181CoinAmount(t)); c.hidden = true; contPlace(t.cont, c);
+    }
+    // 飯・回復はさらに絞る（キャンプの回復がありがたい水準）
+    for (const it of t.cont.items.slice()) if ((it.kind === 'heal' || it.kind === 'food') && rng.chance(0.55)) contRemove(t.cont, it);
+    v18MissionCheck();
+  }
+  return r;
+};
+// 宝箱・武器庫：銃は基本入っているが、今より格段に低い確率
+const v181EnterFloor0 = enterFloor;
+enterFloor = function (f) {
+  const r = v181EnterFloor0(f);
+  const rng = G.M.rng;
+  for (const e of G.ents) {
+    if (!e.cont) continue;
+    const isChest = e.isChest, isRack = e.propKind === 'gunRack', isEliteChest = e.isChest && e.lockedBy;
+    if (!isChest && !isRack) continue;
+    const keepP = isEliteChest ? 0.35 : isRack ? 0.16 : 0.11; // 体感待ち
+    for (const gi of e.cont.items.filter(i => i.kind === 'gun')) {
+      if (!rng.chance(keepP)) contRemove(e.cont, gi);
+      else {
+        gi.gun.variant = `${barrelKind(gi.gun)}:${isRack ? 'armory' : isEliteChest ? 'elite' : 'chest'}`;
+        gi.gun.source = isRack ? 'armory' : isEliteChest ? 'elite' : 'chest';
+        v181EnsureGun(gi.gun);
+      }
+    }
+    if (rng.chance(0.9)) { const c = itemOf('coins', Math.round((isEliteChest ? 55 : isRack ? 25 : 18) * (0.7 + rng() * 0.8) + f * 2)); c.hidden = true; contPlace(e.cont, c); }
+    for (const it of e.cont.items.slice()) if ((it.kind === 'heal' || it.kind === 'food') && rng.chance(0.5)) contRemove(e.cont, it);
+  }
+  // 敵の接頭辞（128種の実体）
+  for (const e of G.ents) {
+    if (e.team !== 'e' || e.affix) continue;
+    const roll = rng();
+    e.affix = roll < 0.62 ? 'plain' : roll < 0.8 ? 'tough' : roll < 0.92 ? 'rich' : 'old';
+    const a = V181_ENEMY_AFFIX.find(x => x.id === e.affix);
+    if (a && a.hp !== 1 && !e.boss && !e.midboss) { e.maxhp = Math.round(e.maxhp * a.hp); e.hp = e.maxhp; e.disp.hp = e.hp; }
+    if (e.guns[0]) { e.guns[0].variant = `${barrelKind(e.guns[0])}:enemy`; e.guns[0].source = 'enemy'; v181EnsureGun(e.guns[0]); }
+  }
+  v181UpdateChipCoins();
+  return r;
+};
+function v181UpdateChipCoins() { /* チップは v18UpdateChip の再描画で拾う */ if (typeof v18UpdateChip === 'function') v18UpdateChip(true); }
+const v181UpdateChip0 = v18UpdateChip;
+v18UpdateChip = function (force) {
+  v181UpdateChip0(force);
+  const el = document.getElementById('missionchip');
+  if (el && G.phase === 'play' && !el.querySelector('.coins')) {
+    const s = document.createElement('span'); s.className = 'coins'; s.textContent = `🪙${v181CarriedCoins()}`;
+    el.appendChild(s);
+  } else if (el) {
+    const s = el.querySelector('.coins'); if (s) s.textContent = `🪙${v181CarriedCoins()}`;
+  }
+};
+
+// ---- ホーム：鍛冶屋・ショップ（雑魚武器）・持ち物整理・図鑑 ----
+function v181HomeExtra() {
+  const h = v18Home();
+  if (!Array.isArray(h.guns)) h.guns = [];
+  if (!Array.isArray(h.loadout)) h.loadout = [];
+  if (!h.dex) h.dex = {};
+  if (h.shopSeed == null) h.shopSeed = 1;
+  for (const s of h.storage) if (s.take == null) s.take = true;
+  return h;
+}
+function v181SeedStarter() {
+  const h = v181HomeExtra();
+  if (!h.guns.length && !h.started) {
+    const g = mkGun({ barrel: mkPart('barrel', 'short'), mag: mkPart('mag', 'small') });
+    g.variant = 'short:shop'; g.source = 'shop'; v181EnsureGun(g);
+    h.guns.push(JSON.parse(JSON.stringify(g)));
+    h.loadout = [g.uid];
+    h.started = true;
+    v18SaveHome();
+  } else if (!h.guns.length && h.coins < 200 && G.phase === 'home') {
+    // 銃もお金も無くて詰まないよう、大家がぼろい一丁を貸してくれる
+    const g = mkGun({ barrel: mkPart('barrel', 'short'), mag: mkPart('mag', 'small') });
+    g.variant = 'short:shop'; g.source = 'shop'; v181EnsureGun(g); g.dur = Math.round(g.durMax * 0.35);
+    h.guns.push(JSON.parse(JSON.stringify(g))); h.loadout = [g.uid]; v18SaveHome();
+  }
+}
+function v181ShopGuns() {
+  const h = v181HomeExtra();
+  const rng = RNG(h.shopSeed * 7919 + h.completed * 104729 + 181);
+  const barrels = rng.shuffle(['short', 'shot', 'twin', 'long', 'smg', 'frost'].slice()).slice(0, 3);
+  return barrels.map(b => {
+    const g = randGun(rng, ZONES[0], 1, { barrel: b, source: 'shop' });
+    return { gun: g, price: v181Variant(g).price };
+  });
+}
+const v181OpenHome0 = openHome;
+openHome = function (result) {
+  v181SeedStarter();
+  const h = v181HomeExtra();
+  v181OpenHome0(result);
+  const el = document.getElementById('homeboard'); if (!el) return;
+  const gunRows = h.guns.length ? h.guns.map((g, i) => {
+    v181EnsureGun(g);
+    const inLoad = h.loadout.includes(g.uid);
+    const cost = v181RepairCost(g);
+    return `<div><b>${v181GunName(g)}</b> <small>${V181_SOURCE_NAME[g.source] || ''}／Lv${v181GunLevel(g)}／耐久 ${Math.ceil(g.dur)}/${g.durMax}／つよさ ${gunPower(g)}</small>
+      <button data-act181="loadout" data-i="${i}" class="${inLoad ? 'sel' : ''}">${inLoad ? '持っていく（装備）' : '持っていく'}</button>
+      <button data-act181="repair" data-i="${i}" ${cost <= 0 || h.coins < cost ? 'disabled' : ''}>鍛冶屋で修理 ${cost}コイン</button>
+      <button data-act181="sellgun" data-i="${i}" ${h.guns.length <= 1 ? 'disabled' : ''}>売る ${v181SellPrice(g)}コイン</button></div>`;
+  }).join('') : '<div class="sub">銃がない。ショップで雑魚めの武器を買おう</div>';
+  const shopGuns = v181ShopGuns().map((s, i) => `<button data-act181="shopgun" data-i="${i}" ${h.coins < s.price ? 'disabled' : ''}>${v181GunName(s.gun)}（ショップ限定・白） ${s.price}コイン</button>`).join('');
+  const storageRows = h.storage.length ? h.storage.map((s, i) => `<button data-act181="storage" data-i="${i}" class="${s.take ? 'sel' : ''}">${v18ItemName(s)}：${s.take ? '持っていく' : '置いていく'}</button>`).join('') : '<div class="sub">保管庫は空</div>';
+  const dexGot = Object.keys(h.dex).length;
+  const dexRows = V181_WEAPONS.filter(w => h.dex[w.id]).slice(0, 24).map(w => `<div><b>${w.name}</b><small>${V181_SOURCE_NAME[w.source]}／${w.line}</small></div>`).join('');
+  const extra = document.createElement('div');
+  extra.innerHTML = `
+    <h3>鍛冶屋と持ち物整理（銃は本当にレア。同じ銃を何周も使う）</h3>
+    <div class="sub">耐久は撃つと減り、0で威力低下＋ジャム。修理はここだけ。持っていく銃は最大2丁。</div>
+    <div class="res">${gunRows}</div>
+    <h3>ショップ：雑魚めの武器（白・修理代が安い）</h3><div class="row">${shopGuns}</div>
+    <button data-act181="shoprefresh">品揃えを入れ替える（10コイン）</button>
+    <h3>保管庫の整理（押すと持っていく／置いていく）</h3><div class="row">${storageRows}</div>
+    <h3>武器図鑑 ${dexGot}/${V181_WEAPONS.length}種（入手経路ごとに限定の銃がある）</h3>
+    <div class="sub">敵ドロップは極稀、ボスは少し高め。基本は箱だが格段に低い確率。おもろい武器はその階層に繰り返し潜って手に入れる。</div>
+    <div class="res">${dexRows || '<div class="sub">まだ記録がない</div>'}</div>
+    <div class="sub">バリエーション：武器${V181_WEAPONS.length}種／依頼${v181MissionCatalogCount()}通り／住民${V18_RESIDENTS.length}人／パーツ${V181_PARTS.length}種／敵${v181EnemyVariants()}種</div>`;
+  const residentHead = [...el.querySelectorAll('h3')].find(x => x.textContent.includes('住民とつながりオーブ'));
+  if (residentHead) el.insertBefore(extra, residentHead); else el.appendChild(extra);
+};
+document.getElementById('homeboard')?.addEventListener('click', e => {
+  const b = e.target.closest('[data-act181]'); if (!b || b.disabled) return;
+  const h = v181HomeExtra(), act = b.dataset.act181, i = +b.dataset.i;
+  if (act === 'loadout') {
+    const g = h.guns[i];
+    if (h.loadout.includes(g.uid)) h.loadout = h.loadout.filter(u => u !== g.uid);
+    else { h.loadout.push(g.uid); if (h.loadout.length > 2) h.loadout.shift(); }
+  } else if (act === 'repair') {
+    const g = h.guns[i], cost = v181RepairCost(g);
+    if (h.coins >= cost && cost > 0) { h.coins -= cost; g.dur = g.durMax; if (window.SFX) SFX.play('equip'); }
+  } else if (act === 'sellgun') {
+    if (h.guns.length > 1) { const g = h.guns[i]; h.coins += v181SellPrice(g); h.loadout = h.loadout.filter(u => u !== g.uid); h.guns.splice(i, 1); if (window.SFX) SFX.play('pickup'); }
+  } else if (act === 'shopgun') {
+    const s = v181ShopGuns()[i];
+    if (s && h.coins >= s.price) {
+      h.coins -= s.price;
+      const g = JSON.parse(JSON.stringify(s.gun)); g.uid = UID++;
+      h.guns.push(g); h.dex[g.variant] = (h.dex[g.variant] || 0) + 1;
+      if (h.loadout.length < 2) h.loadout.push(g.uid);
+      h.shopSeed++;
+      if (window.SFX) SFX.play('pickup');
+    }
+  } else if (act === 'shoprefresh') {
+    if (h.coins >= 10) { h.coins -= 10; h.shopSeed++; }
+  } else if (act === 'storage') {
+    h.storage[i].take = !h.storage[i].take;
+  }
+  v18SaveHome(); openHome();
+});
+// 出発：選んだ銃を持ち出し、置いていく保管品は残す
+const v181NewRun0 = newRun;
+newRun = function () {
+  const departing = !!G.departing;
+  const h = v181HomeExtra();
+  v181SeedStarter();
+  let keepStorage = [], loadGuns = [];
+  if (departing) {
+    keepStorage = h.storage.filter(s => !s.take);
+    h.storage = h.storage.filter(s => s.take);
+    loadGuns = h.loadout.map(uid => h.guns.find(g => g.uid === uid)).filter(Boolean).slice(0, 2);
+    if (!loadGuns.length && h.guns.length) loadGuns = [h.guns[0]];
+    // 持ち出した銃はホームから外す（死んだら遺品へ。帰還で戻る）
+    const out = new Set(loadGuns.map(g => g.uid));
+    h.guns = h.guns.filter(g => !out.has(g.uid));
+    h.loadout = [];
+    v18SaveHome();
+  }
+  v181NewRun0();
+  if (departing) {
+    h.storage = keepStorage.concat(h.storage);
+    G.runCoins = 0;
+    if (loadGuns.length) {
+      G.player.guns = loadGuns.map(g => v181EnsureGun(JSON.parse(JSON.stringify(g))));
+      G.player.gi = 0;
+      G.player.disp.ammo = gun(G.player).ammo;
+    }
+    for (const g of G.player.guns) h.dex[g.variant] = (h.dex[g.variant] || 0) + 1;
+    v18SaveHome();
+    v181UpdateChipCoins();
+  }
+};
+// 帰還：銃・コイン・持ち帰り品をホームへ戻す
+const v181ReturnHome0 = v18ReturnHome;
+v18ReturnHome = function () {
+  const beforePhase = G.phase;
+  const onStairs = G.phase === 'play' && G.player && G.M && G.player.x === G.M.stairs.x && G.player.y === G.M.stairs.y;
+  if (onStairs && G.mission && G.mission.done && G.mission.type === 'bring' && (G.mission.bring === 'part' || G.mission.bring === 'sbullet')) {
+    const it = G.inv.items.find(i => i.kind === G.mission.bring);
+    if (it) contRemove(G.inv, it);
+  }
+  const r = v181ReturnHome0();
+  if (r && beforePhase === 'play') {
+    const h = v181HomeExtra();
+    let coins = 0;
+    const backGuns = [];
+    for (const g of G.player.guns.filter(Boolean)) backGuns.push(JSON.parse(JSON.stringify(v181EnsureGun(g))));
+    for (const it of G.inv.items.filter(Boolean)) {
+      if (it.kind === 'gun') backGuns.push(JSON.parse(JSON.stringify(v181EnsureGun(it.gun))));
+      else if (it.kind === 'coins') coins += it.n || 0;
+      else if (it.kind === 'ammo') h.storage.push({ kind: 'ammo', n: it.n, take: true });
+      else if (it.kind === 'heal' || it.kind === 'food') h.storage.push({ kind: it.kind, take: true });
+      else if (it.kind === 'sbullet') h.storage.push({ kind: 'sbullet', shape: it.shape, elem: it.elem, take: true });
+      else if (it.kind === 'part') h.storage.push({ kind: 'part', part: it.part, take: true });
+    }
+    for (const g of backGuns) {
+      if (!h.guns.some(x => x.uid === g.uid)) h.guns.push(g);
+      h.dex[g.variant] = (h.dex[g.variant] || 0) + 1;
+    }
+    h.loadout = backGuns.slice(0, 2).map(g => g.uid);
+    if (coins) { h.coins += coins; G.homeResult = (G.homeResult || '') + ` コイン${coins}枚を持ち帰った。`; }
+    G.runCoins = 0;
+    v18SaveHome();
+    openHome(G.homeResult);
+  }
+  return r;
+};
+// 保管庫のパーツも持っていけるように
+const v181StorageItem0 = v18StorageItem;
+v18StorageItem = function (s) {
+  if (s.kind === 'part' && s.part) return itemOf('part', s.part);
+  return v181StorageItem0(s);
+};
+const v181ItemName0 = v18ItemName;
+v18ItemName = function (s) {
+  if (s.kind === 'part' && s.part) return exPartName(s.part);
+  if (s.kind === 'coins') return `コイン${s.n || 0}枚`;
+  return v181ItemName0(s);
+};
+// 入手したら図鑑へ
+const v181GetFx0 = typeof getFx === 'function' ? getFx : null;
+if (v181GetFx0) {
+  getFx = function (it) {
+    if (it && it.kind === 'gun' && it.gun) {
+      v181EnsureGun(it.gun);
+      const h = v181HomeExtra();
+      if (!h.dex[it.gun.variant]) stageBanner('図鑑に記録', `${v181GunName(it.gun)}（${V181_SOURCE_NAME[it.gun.source]}）`, '#ffd05a');
+      h.dex[it.gun.variant] = (h.dex[it.gun.variant] || 0) + 1;
+      v18SaveHome();
+    }
+    if (it && it.kind === 'coins' && window.SFX) SFX.play('pickup');
+    return v181GetFx0(it);
+  };
+}
+
+// ---- 自分と敵の弾をはっきり分ける ----
+// 自分＝シアンの菱形＋白い芯＋進行方向の短い線。敵＝赤い輪＋×＋次のマスの角印（既存）＋方向矢印。
+const v181DrawBullets0 = drawBullets;
+drawBullets = function () {
+  v181DrawBullets0();
+  for (const b of G.dbul.values()) {
+    const pos = bulPos(b);
+    const tx = Math.round((pos.x - 8) / TS), ty = Math.round((pos.y - 8) / TS);
+    if (!visible(tx, ty) && !visible(b.x, b.y)) continue;
+    const x = Math.round(pos.x - camX), y = Math.round(pos.y - 5 - camY);
+    const [dx, dy] = DIRS[b.dir] || [1, 0];
+    if (b.team === 'p') {
+      // 菱形の輪
+      for (const [ox, oy] of [[0,-6],[1,-5],[-1,-5],[2,-4],[-2,-4],[3,-3],[-3,-3],[4,-2],[-4,-2],[5,0],[-5,0],[4,2],[-4,2],[3,3],[-3,3],[2,4],[-2,4],[1,5],[-1,5],[0,6]]) px(ctx, x + ox, y + oy, 31, 2, 2);
+      px(ctx, x - 1, y - 1, 8, 3, 3); // 白い芯
+      px(ctx, x + dx * 7, y + dy * 7, 31, 2, 2); px(ctx, x + dx * 9, y + dy * 9, 8, 2, 2);
+      if (b.homing) drawIconO(ctx, 'homing', x - 2, y - 13, 31);
+    } else {
+      // 赤い×と方向矢印（輪は既存描画）
+      for (let k = -4; k <= 4; k++) { if (k) { px(ctx, x + k, y + k, 17, 2, 2); px(ctx, x + k, y - k, 17, 2, 2); } }
+      px(ctx, x - 1, y - 1, 21, 3, 3);
+      px(ctx, x + dx * 8, y + dy * 8, 17, 3, 3); px(ctx, x + dx * 11, y + dy * 11, 21, 2, 2);
+    }
+  }
+};
+// ヘルプ凡例の言葉も合わせる（既存描画はそのまま、説明だけ補う）
+const v181StageBanner0 = stageBanner;
+stageBanner = function (title, sub, col) {
+  if (title && title.includes('倒すと名前付き')) sub = '倒すと、まれにボス限定の武器が出ることがある';
+  return v181StageBanner0(title, sub, col);
+};
+
+const v181ExEnemyTip0 = exEnemyTip;
+exEnemyTip = function (e) {
+  const g = gun(e); if (g) v181EnsureGun(g);
+  const a = V181_ENEMY_AFFIX.find(x => x.id === e.affix);
+  return v181ExEnemyTip0(e) + `<div class="ln y"><b>${a && a.name ? a.name : ''}${SPECIES_NAME[e.type] || e.type}</b>の銃：<b>${g ? v181GunName(g) : ''}</b>（${g ? V181_SOURCE_NAME[g.source] || '' : ''}）。武器ドロップは極稀で、コインが中心</div>`;
+};
 
 // ---- src/70_input.js ----
 // ===== 入力：WASD（斜め同時押し）・マウス8方向吸着・キーボード完結。IME中も e.code で動く =====
@@ -6239,7 +7873,7 @@ function buildDev() {
     <button data-a="spawn">敵を出す</button><button data-a="kill">敵を一掃</button><button data-a="next">次の階</button>
     <button data-a="zone">次のゾーン</button><button data-a="parts">パーツを配る</button><button data-a="reveal">地図を全部</button>
     <button data-a="heal">全回復</button><button data-a="die">倒れる(遺品)</button><button data-a="norelic">遺品を消す</button><button data-a="lineup">全キャラ見本</button><button data-a="gunlineup">全銃種見本</button>
-    <button data-a="rest">休憩選択</button><button data-a="records">登った記録</button><button data-a="stage">ステージ情報</button>
+    <button data-a="rest">休憩選択</button><button data-a="records">登った記録</button><button data-a="stage">ステージ情報</button><button data-a="home">ホーム</button><button data-a="awaken">覚醒満タン</button>
     </div><div class="row"><label class=t>階 <input type=number data-a="floor" min=1 max=99 value=1 style="width:48px"></label><button data-a="go">へ</button>
     <button data-a="save">保存</button><button data-a="reset">初期値</button><button data-a="copy">JSONコピー</button></div>
     <div class="row small" id="devinfo"></div>`;
@@ -6276,6 +7910,8 @@ function devAction(a) {
   else if (a === 'rest') { if (typeof openRest === 'function') openRest(true); return; }
   else if (a === 'records') { openScreen('records'); return; }
   else if (a === 'stage') { if (typeof v17DevStage === 'function') v17DevStage(); }
+  else if (a === 'home') { closeScreen(); openHome(); }
+  else if (a === 'awaken') { G.awakenGauge = 100; closeScreen(); }
   else if (a === 'lineup') { openLineup(); return; }
   else if (a === 'gunlineup') { openGunLineup(); return; }
   else if (a === 'save') saveSettings();
@@ -6299,6 +7935,12 @@ const LINEUP = [
   ['skeleton', '骸骨の社員', 'e', 1], ['cyclops', '一つ目', 'e', 1], ['golem', 'ゴーレム', 'e', 1],
   ['zombie', 'ゾンビ', 'e', 2], ['robodog', 'ロボ犬', 'e', 2], ['cone', 'コーン小僧', 'e', 2],
   ['orc', 'ヤンキー', 'e', 3], ['oni', '鬼', 'e', 3], ['wolf', 'スカジャン狼男', 'e', 3],
+  ['nurse', 'ナースおばけ', 'e', 2], ['ivstand', '点滴スタンド', 'e', 2], ['wheelchair', '車椅子ロボ', 'e', 2],
+  ['student', '制服おばけ', 'e', 4], ['chalk', 'チョーク小僧', 'e', 4], ['deskmob', '机の怪物', 'e', 4],
+  ['oke', '桶小僧', 'e', 6], ['towel', 'タオルおばけ', 'e', 6], ['kama', '釜ゴーレム', 'e', 6],
+  ['cabinet', '筐体ロボ', 'e', 7], ['coinmob', 'コイン小僧', 'e', 7], ['craneArm', 'クレーンアーム', 'e', 7],
+  ['bossHome', '大家ゴブリン', 'e', 0], ['bossOffice', '部長', 'e', 1], ['bossHospital', '院長', 'e', 2], ['bossParking', '暴走車', 'e', 3],
+  ['bossSchool', '校長', 'e', 4], ['bossYankee', '総長', 'e', 5], ['bossSento', '番頭', 'e', 6], ['bossArcade', '店長', 'e', 7],
 ];
 const LINEUP_DIRS = [[2, '正面'], [1, '斜め'], [0, '横'], [6, '背中']];
 let lineupEl = null;
