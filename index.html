@@ -63,9 +63,28 @@ html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden;overscroll-beh
 #hurtbanner b{color:#f0643f}
 @media (pointer:coarse){#hurtbanner{bottom:auto;top:118px}}
 #bossbanner small{display:block;font-size:clamp(13px,2.6vw,18px);color:#ffd05a;margin-top:4px}
+#stagebanner{position:fixed;z-index:7;left:50%;top:12%;transform:translate(-50%,-8px);opacity:0;pointer-events:none;text-align:center;padding:8px 18px;background:rgba(27,24,38,.94);border:3px solid #ffd05a;color:#f2f0ea;font:700 clamp(16px,3.4vw,26px)/1.3 system-ui,"Noto Sans CJK JP",sans-serif;transition:opacity .16s,transform .16s;max-width:min(620px,92vw);box-shadow:0 4px 0 rgba(13,11,20,.65)}
+#stagebanner.show{opacity:1;transform:translate(-50%,0)}
+#stagebanner small{display:block;font-size:.62em;color:#c7c3d1;font-weight:400;margin-top:2px}
+#restchoice,#records{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);display:none;background:#1b1826;color:#f2f0ea;border:3px solid #ffd05a;box-shadow:inset 0 2px 0 #3e394f,0 6px 0 rgba(13,11,20,.65);font:14px/1.45 system-ui,"Noto Sans CJK JP",sans-serif;padding:12px 14px;box-sizing:border-box;width:min(520px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;touch-action:pan-y}
+#restchoice .hd,#records .hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border-bottom:1px solid #3e394f;padding-bottom:7px;margin-bottom:8px}
+#restchoice .hd b,#records .hd b{font-size:1.25em}
+#restchoice .sub,#records .sub{color:#9c97ab;font-size:.9em}
+#restchoice button,#records button{display:block;width:100%;text-align:left;background:#2b2738;color:#f2f0ea;border:2px solid #0d0b14;border-top-color:#3e394f;font:inherit;padding:9px 11px;margin:7px 0;cursor:pointer}
+#restchoice button:hover,#restchoice button:focus,#records button:hover,#records button:focus{background:#3e394f;outline:2px solid #ffd05a}
+#restchoice button span{display:block;color:#c7c3d1;font-size:.92em}
+#records .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+#records .stat{background:#2b2738;border:2px solid #0d0b14;padding:7px 9px}
+#records .stat small{display:block;color:#9c97ab}
+#records .stat b{font-size:1.35em;color:#ffd05a}
+#records .dex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#records .dex div{background:#241f33;border-left:4px solid #575168;padding:6px 8px}
+#records .dex div.got{border-left-color:#ffd05a}
+#records .dex small{display:block;color:#9c97ab}
+@media (max-width:560px){#records .grid,#records .dex{grid-template-columns:1fr 1fr}#restchoice,#records{font-size:13px;padding:10px}}
 </style></head><body>
 <canvas id="game" tabindex="0"></canvas>
-<div id="bossbar"><div id="bossname"></div><div id="bosshp"><i></i></div></div><div id="bossbanner"></div><div id="tip" class="ex"></div><div id="hint" class="ex"></div><div id="guide" class="ex"></div><div id="evo"></div><div id="getbanner"></div><div id="hurtbanner"></div>
+<div id="bossbar"><div id="bossname"></div><div id="bosshp"><i></i></div></div><div id="bossbanner"></div><div id="stagebanner"></div><div id="tip" class="ex"></div><div id="hint" class="ex"></div><div id="guide" class="ex"></div><div id="evo"></div><div id="restchoice"></div><div id="records"></div><div id="getbanner"></div><div id="hurtbanner"></div>
 <script>
 // ---- src/00_core.js ----
 'use strict';
@@ -705,6 +724,31 @@ defModel('bike', () => { const m = new Model(16, 16, 7); const tank = m.mat('pur
 defModel('vending', () => { const m = new Model(16, 16, 11); const b = m.mat('red', 2), p = m.flat(21), d = m.mat('red', 1), btn = m.flat(30);
   m.box(2, 4, 0, 13, 11, 10, b); for (let x = 3; x <= 12; x++) for (let z = 5; z <= 9; z++) m.front(x, z, p); for (let x = 3; x <= 12; x += 3) m.front(x, 4, btn); for (let x = 4; x <= 11; x++) m.front(x, 1, d); return m; });
 
+// v0.17：ゾーンの仕掛けと特殊部屋の小物。どれも遮蔽として置き、性質は 69_v17.js が持つ
+defModel('car', () => { const m = new Model(16, 16, 8); const body = m.mat('red', 3), dark = m.mat('red', 2), glass = m.flat(32), tire = m.mat('gray', 1), light = m.flat(20), warn = m.flat(17);
+  m.box(0, 4, 1, 15, 11, 3, body); m.box(3, 5, 4, 11, 10, 6, dark); m.box(4, 6, 7, 10, 9, 7, glass);
+  m.box(1, 3, 0, 3, 5, 2, tire); m.box(12, 3, 0, 14, 5, 2, tire); m.box(1, 10, 0, 3, 12, 2, tire); m.box(12, 10, 0, 14, 12, 2, tire);
+  for (const x of [1, 2, 13, 14]) m.front(x, 3, light); m.front(7, 2, warn); m.front(8, 2, warn); return m; });
+defModel('fridge', () => { const m = new Model(16, 16, 12); const b = m.mat('gray', 7), d = m.mat('gray', 4), h = m.mat('steel', 3), food = m.flat(25), note = m.flat(20);
+  m.box(3, 4, 0, 12, 11, 11, b); for (let x = 3; x <= 12; x++) { m.front(x, 8, d); m.front(x, 1, d); }
+  for (let z = 2; z <= 7; z++) m.front(11, z, h); for (let z = 9; z <= 10; z++) m.front(11, z, h);
+  m.front(5, 10, note); m.front(6, 10, food); m.front(5, 6, food); m.front(7, 5, m.flat(17)); return m; });
+defModel('deskDown', () => { const m = new Model(16, 16, 9); const top = m.mat('gray', 5), edge = m.mat('gray', 3), leg = m.mat('steel', 2), scr = m.flat(30);
+  m.box(1, 10, 0, 14, 12, 7, top); m.box(1, 9, 0, 14, 9, 6, edge); m.box(2, 5, 0, 3, 9, 2, leg); m.box(12, 5, 0, 13, 9, 2, leg);
+  m.box(5, 6, 3, 10, 8, 5, leg); for (let x = 6; x <= 9; x++) m.front(x, 4, scr); return m; });
+defModel('gunRack', () => { const m = new Model(16, 16, 11); const frame = m.mat('wood', 2), dark = m.mat('wood', 1), steel = m.mat('steel', 4), gold = m.flat(20);
+  m.box(1, 5, 0, 2, 10, 10, frame); m.box(13, 5, 0, 14, 10, 10, frame); m.box(1, 5, 9, 14, 6, 10, frame); m.box(1, 5, 1, 14, 6, 2, dark);
+  for (const x of [4, 7, 10]) { m.box(x, 7, 2, x + 1, 8, 8, steel); m.front(x, 7, gold); } return m; });
+defModel('medStation', () => { const m = new Model(16, 16, 10); const b = m.mat('gray', 7), d = m.mat('gray', 4), cross = m.flat(17), green = m.flat(25);
+  m.box(2, 4, 0, 13, 11, 9, b); for (let x = 2; x <= 13; x++) m.front(x, 2, d);
+  for (let z = 4; z <= 8; z++) { m.front(7, z, cross); m.front(8, z, cross); } for (let x = 5; x <= 10; x++) { m.front(x, 6, cross); }
+  m.front(4, 8, green); m.front(11, 8, green); return m; });
+defModel('supplyCrate', () => { const m = new Model(16, 16, 8); const w = m.mat('wood', 3), d = m.mat('wood', 1), band = m.mat('steel', 3), mark = m.flat(20);
+  m.box(1, 4, 0, 14, 11, 6, w); m.box(2, 5, 7, 13, 10, 7, d); for (let x = 1; x <= 14; x++) { m.front(x, 3, band); } m.front(7, 5, mark); m.front(8, 5, mark); return m; });
+defModel('campfire', () => { const m = new Model(16, 16, 8); const stone = m.mat('gray', 4), log = m.mat('wood', 1), fire = m.flat(19), fy = m.flat(20), core = m.flat(21);
+  m.cyl(8, 8, 6.2, 0, 1, stone, 3.6); m.box(3, 7, 1, 12, 8, 2, log); m.box(7, 3, 1, 8, 12, 2, log);
+  m.ell(8, 8, 2, 3.2, 3.2, 3.2, fire); m.ell(8, 8, 4, 2.1, 2.1, 2.5, fy); m.set(8, 8, 7, core); return m; });
+
 // 遺品：溶けたスライムとサングラス
 defModel('relic', () => { const m = new Model(16, 16, 6); const g = m.mat('blue', 3), d = m.mat('blue', 2);
   m.ell(8, 8, 0, 6, 5, 3.4, g); m.ell(4, 11, 0, 2, 2, 1.2, d); m.ell(12, 5, 0, 1.6, 1.6, 1.2, d);
@@ -1205,17 +1249,17 @@ function enterFloor(f) {
   p.x = M.start.cx; p.y = M.start.cy; p.aim = -1; p.reload = 0; p.st = { burn: 0, freeze: 0, poison: 0 };
 d.down = true; d.hp = 0; d.x = -99; d.y = -99;
   // 敵
-  const zone = M.zone, n = Math.round((3 + f * 0.75 + loopOf(f) * 2) * S.enemyMul);
+  const zone = M.zone, n = Math.round((3 + f * 0.85 + loopOf(f) * 2.5) * S.enemyMul); // v0.17 全体難易度↑（数値は体感待ち）
   const rooms = M.rooms.filter(r => r !== M.start);
   for (let k = 0; k < n; k++) {
     const r = rng.pick(rooms);
     for (let t = 0; t < 20; t++) {
       const x = rng.int(r.x, r.x + r.w - 1), y = rng.int(r.y, r.y + r.h - 1);
-      if (!passable(M, x, y) || entAt(x, y) || (x === M.stairs.x && y === M.stairs.y)) continue;
+      if (!passable(M, x, y) || entAt(x, y) || (x === M.stairs.x && y === M.stairs.y) || (M.stairsSafe && x === M.stairsSafe.x && y === M.stairsSafe.y)) continue;
       const type = rng.pick(zone.enemies), base = ENEMY[type];
-      const e = mkEnt('e', type, x, y, Math.round(base.hp * (1 + 0.1 * (f - 1)) * S.enemyHpMul));
-      e.guns = [speciesGun(rng, zone, f, type, { strong: e.maxhp >= 14 })]; e.res = gunStats(e.guns[0]).mag * rng.int(1, 2);
-      e.aware = rng.chance(0.35) ? -1 : 0; e.dir = rng.int(0, 7);
+      const e = mkEnt('e', type, x, y, Math.round(base.hp * (1 + 0.13 * (f - 1)) * S.enemyHpMul));
+      e.guns = [speciesGun(rng, zone, f, type, { strong: e.maxhp >= 14 })]; e.res = gunStats(e.guns[0]).mag * rng.int(2, 3);
+      e.aware = rng.chance(0.22) ? -1 : 0; e.dir = rng.int(0, 7);
       G.ents.push(e); break;
     }
   }
@@ -1242,7 +1286,7 @@ d.down = true; d.hp = 0; d.x = -99; d.y = -99;
   for (let ci = 0; ci < Math.min(2, farRooms.length); ci++) {
     const r = farRooms[ci]; let placed = false;
     for (let t = 0; t < 30 && !placed; t++) { const x = rng.int(r.x, r.x+r.w-1), y = rng.int(r.y, r.y+r.h-1);
-      if (!passable(M,x,y) || entAt(x,y) || (x===M.stairs.x&&y===M.stairs.y)) continue;
+      if (!passable(M,x,y) || entAt(x,y) || (x===M.stairs.x&&y===M.stairs.y) || (M.stairsSafe&&x===M.stairsSafe.x&&y===M.stairsSafe.y)) continue;
       const e = mkEnt('x','chest',x,y,1); e.dead = true; e.isChest = true; e.cont = { w:5, h:3, items:[] };
       const good = randGun(rng, M.zone, Math.max(1, f), { chest: true }); if (f >= 4) for (const s of SLOTS) if (good.parts[s]) good.parts[s].tier = Math.min(4, good.parts[s].tier+1);
       const gi = itemOf('gun', good); gi.hidden = true; contPlace(e.cont, gi);
@@ -1268,14 +1312,14 @@ function los(M, x0, y0, x1, y1) {
   return true;
 }
 function computeFOV() {
-  const M = G.M, p = G.player, R = S.sightR, vis = new Uint8Array(M.w * M.h);
+  const M = G.M, p = G.player, dark = M.modifier === 'dark', R = dark ? Math.min(3, S.sightR) : S.sightR, vis = new Uint8Array(M.w * M.h); // v0.17 暗闇の階（壁の描画には触らない）
   for (let y = Math.max(0, p.y - R); y <= Math.min(M.h - 1, p.y + R); y++)
     for (let x = Math.max(0, p.x - R); x <= Math.min(M.w - 1, p.x + R); x++) {
       if ((x - p.x) ** 2 + (y - p.y) ** 2 > (R + 0.5) ** 2) continue;
       if (los(M, p.x, p.y, x, y) || los(M, x, y, p.x, p.y)) vis[y * M.w + x] = 1;
     }
   const rid = M.room[p.y * M.w + p.x];
-  if (rid >= 0) { const r = M.rooms[rid]; for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) vis[y * M.w + x] = 1; }
+  if (rid >= 0 && !dark) { const r = M.rooms[rid]; for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) vis[y * M.w + x] = 1; }
   // 廊下の入口の部屋にいるときは、廊下の入口も見える
   G.vis = vis;
   for (let i = 0; i < vis.length; i++) if (vis[i]) M.seen[i] = 1;
@@ -1354,7 +1398,7 @@ function fire(e) {
     if (shape) { if (shape === 'pierce' || shape === 'blast') dmg += 1; } else { elem = g.special.elem; dmg += 2; }
     g.special.left--; if (!g.special.left) g.special = null; }
   if (e.shotMul) { dmg = Math.round(dmg * e.shotMul); e.shotMul = 0; } // 狙撃の一撃など
-  if (e.team === 'e') dmg = Math.max(1, Math.round(dmg * S.enemyDmgMul));
+  if (e.team === 'e') dmg = Math.max(1, Math.round(dmg * S.enemyDmgMul * (typeof v17EnemyDmgMul === 'function' ? v17EnemyDmgMul() : 1))); // v0.17 全体難易度↑
   if (crit) dmg = Math.ceil(dmg * 1.8);
   // ハッピートリガー：撃つたびボルテージ+15、その段階の倍率がこの射撃に乗る
   let voltStage = 0, voltUp = false;
@@ -1572,9 +1616,9 @@ function kill(t, o = {}) {
     const hh = itemOf(rng.chance(0.5) ? 'heal' : 'food'); hh.hidden = true; contPlace(c, hh);
     const sb = randSBullet(rng, G.floor); sb.hidden = true; contPlace(c, sb);
   }
-  const ammo = (g ? g.ammo : 0) + t.res; if (ammo > 0 && rng.chance(0.35)) { const a = itemOf('ammo', Math.min(60, ammo)); a.hidden = true; contPlace(c, a); }
-  if (rng.chance(0.1)) { const hh = itemOf(rng.chance(0.5)?'heal':'food'); hh.hidden = true; contPlace(c, hh); }
-  if (rng.chance(0.07)) { const slot = rng.pick(['sight', 'stock', 'core', 'mag']), kinds = Object.keys(PART[slot]); const pi = itemOf('part', mkPart(slot, rng.pick(kinds), tierFor(rng, G.floor))); pi.hidden = true; contPlace(c, pi); }
+  const ammo = (g ? g.ammo : 0) + t.res; if (ammo > 0 && rng.chance(G.M.modifier === 'ammo' ? 0.08 : 0.3)) { const a = itemOf('ammo', Math.min(60, ammo)); a.hidden = true; contPlace(c, a); }
+  if (rng.chance(0.08)) { const hh = itemOf(rng.chance(0.5)?'heal':'food'); hh.hidden = true; contPlace(c, hh); }
+  if (rng.chance(0.06)) { const slot = rng.pick(['sight', 'stock', 'core', 'mag']), kinds = Object.keys(PART[slot]); const pi = itemOf('part', mkPart(slot, rng.pick(kinds), tierFor(rng, G.floor))); pi.hidden = true; contPlace(c, pi); }
   if (G.floor >= 2 && rng.chance(0.06)) { const sb = randSBullet(rng, G.floor); sb.hidden = true; contPlace(c, sb); }
 }
 
@@ -1661,7 +1705,10 @@ function playerAct(a) {
     }
     case 'wait': ev({ t: 'wait', id: p.id }); if (p.st.burn > 0) p.st.burn = Math.max(0, p.st.burn - 2); if (p.st.poison > 0) p.st.poison = Math.max(0, p.st.poison - 1); if (G.hunger > 0 && p.hp < p.maxhp && G.turn % 5 === 4) { p.hp++; } break; // 足踏み回復
     case 'stairs': {
-      if (!(p.x === M.stairs.x && p.y === M.stairs.y)) return false;
+      const st = (M.stairsList || [M.stairs]).find(q => p.x === q.x && p.y === q.y);
+      if (!st) return false;
+      if (typeof v17StairsLocked === 'function' && v17StairsLocked(st)) { ev({ t: 'deny', id: p.id, why: 'locked' }); if (typeof stageBanner === 'function') stageBanner('安全な階段は封鎖中', 'この階のボスを倒すと開く'); return false; }
+      G.pendingRoute = st.route || 'danger'; G.pendingFromFloor = G.floor;
       ev({ t: 'stairs' }); G.phase = 'stairs'; return true;
     }
     case 'loot': {
@@ -1702,9 +1749,9 @@ function endPlayerTurn(a = {}) {
   statusTick();
   // 長居のリスク：満腹度と増援
   G.floorTurns = (G.floorTurns || 0) + 1;
-  if (G.floorTurns % 8 === 0) G.hunger = Math.max(0, (G.hunger ?? 100) - 1);
+  if (G.floorTurns % (G.M.modifier === 'hunger' ? 4 : 7) === 0) G.hunger = Math.max(0, (G.hunger ?? 100) - 1); // v0.17 満腹圧↑
   if (G.hunger <= 0 && G.floorTurns % 10 === 0 && alive(G.player)) damage(G.player, 1, 'none', { dot: true });
-  if (G.floorTurns > 0 && G.floorTurns % 70 === 0) {
+  if (G.floorTurns > 0 && G.floorTurns % 55 === 0) { // v0.17 長居の増援を早める
     const M2 = G.M, rng2 = M2.rng, r = rng2.pick(M2.rooms.filter(rr => rr !== M2.start));
     for (let t2 = 0; t2 < 30; t2++) { const x = rng2.int(r.x, r.x+r.w-1), y = rng2.int(r.y, r.y+r.h-1);
       if (!passable(M2,x,y) || entAt(x,y)) continue;
@@ -1754,7 +1801,7 @@ function statusTick() {
 function lootTarget() {
   const p = G.player;
   let best = null;
-  for (const e of G.ents) if (e.dead && e.cont && e.cont.items.length && Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) <= 1) {
+  for (const e of G.ents) if (e.dead && e.cont && e.cont.items.length && !(e.lockedBy && G.ents.some(o => o.id === e.lockedBy && alive(o))) && Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) <= 1) {
     if (!best || (e.x === p.x && e.y === p.y)) best = e;
   }
   return best;
@@ -1801,7 +1848,7 @@ function enemyTurn(e) {
   const M = G.M, g = gun(e), st = gunStats(g), kind = ENEMY[e.type];
   if (e.st.freeze > 0) { e.st.freeze--; ev({ t: 'frozen', id: e.id }); return; }
   if (kind.slow && G.turn % 2 === 1 && e.aim < 0) return;
-  const targets = [G.player, G.partner].filter(t => alive(t) && Math.max(Math.abs(t.x - e.x), Math.abs(t.y - e.y)) <= kind.sight && los(M, e.x, e.y, t.x, t.y));
+  const sight = Math.max(3, kind.sight - (M.modifier === 'dark' ? 2 : 0)); const targets = [G.player, G.partner].filter(t => alive(t) && Math.max(Math.abs(t.x - e.x), Math.abs(t.y - e.y)) <= sight && los(M, e.x, e.y, t.x, t.y)); // 暗闇では敵の視界も狭い
   targets.sort((a, b) => Math.max(Math.abs(a.x - e.x), Math.abs(a.y - e.y)) - Math.max(Math.abs(b.x - e.x), Math.abs(b.y - e.y)));
   const tgt = targets[0];
   if (e.aware === -1) { // 眠っている：すぐ隣に来たら起きる
@@ -2370,7 +2417,7 @@ function evEnd(e) {
     case 'die': D.dead = true; break;
     case 'down': D.down = true; break;
     case 'lootopen': sfx('lootopen'); openLoot(entById(e.id)); break;
-    case 'stairs': G.player.disp.stairsT = 0; enterFloor(G.floor + 1); G.phase = 'play'; G.fadeIn = NOW; break;
+    case 'stairs': G.player.disp.stairsT = 0; enterFloor(G.floor + 1); if (G.phase !== 'rest') G.phase = 'play'; G.fadeIn = NOW; break; // v0.17 ゾーン節目は休憩選択へ
     case 'gameover': G.phase = 'dead'; G.deadT = NOW; break;
     case 'orbitEnd': G.dbul.delete(e.id); break;
   }
@@ -2440,6 +2487,7 @@ function renderWorld() {
   const dl = viewCx - viewCx / z, dr = viewCx + (VW - viewCx) / z, dt2 = viewCy - viewCy / z, db = viewCy + (VH - viewCy) / z;
   const x0 = Math.max(0, Math.floor((camX + dl) / TS) - 1), x1 = Math.min(M.w - 1, Math.ceil((camX + dr) / TS) + 1);
   const y0 = Math.max(0, Math.floor((camY + dt2) / TS) - 1), y1 = Math.min(M.h - 1, Math.ceil((camY + db) / TS) + 2);
+  if (typeof drawV17Ground === 'function') drawV17Ground(x0, x1, y0, y1); // v0.17 部屋の顔・罠・休憩所（床の上、壁には触らない）
   // ---- 床の上の情報：危険マス・照準線 ----
   if (idle && S.showDanger && G.dangerE) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -2475,8 +2523,8 @@ function renderWorld() {
       } });
     } else if (t === T_FLOOR) {
       const cvr = G.coverShown[i];
-      if (cvr >= 0) list.push(spriteItem(propSprite(M.zone.props[cvr]), x, y, y * TS + 8));
-      if (x === M.stairs.x && y === M.stairs.y) list.push(spriteItem(sprite('stairs|' + M.zone.stairs, () => stairsModel(M.zone.stairs), { dirs: 1, fixedAngle: Math.PI / 2 }), x, y, y * TS + 7));
+      if (cvr >= 0) list.push(spriteItem(propSprite((M.propKind && M.propKind[i]) || M.zone.props[cvr]), x, y, y * TS + 8));
+      for (const st of (M.stairsList || [M.stairs])) if (x === st.x && y === st.y) list.push(spriteItem(sprite('stairs|' + M.zone.stairs, () => stairsModel(M.zone.stairs), { dirs: 1, fixedAngle: Math.PI / 2 }), x, y, y * TS + 7)); // v0.17 階段2つ
     }
   }
   const thermal = gunStats(gun(p)).thermal;
@@ -2486,7 +2534,8 @@ function renderWorld() {
       if (!M.seen[D.y * M.w + D.x]) continue;
       if (D.x < x0 || D.x > x1 || D.y < y0 || D.y > y1) continue;
       if (e.isPile && !(e.cont && e.cont.items.length)) continue; // 空になった山は描かない
-      list.push(spriteItem(e.isRelic ? propSprite('relic') : e.isChest ? propSprite('chest') : e.isPile ? propSprite('pile') : corpseSprite(e.type), D.x, D.y, D.y * TS + 7));
+      if (e.isPropLoot && G.coverShown[D.y * M.w + D.x] >= 0) continue; // 遮蔽の絵が本体（冷蔵庫・武器庫など）
+      list.push(spriteItem(e.isRelic ? propSprite('relic') : e.isChest ? propSprite('chest') : e.propKind ? propSprite(e.propKind) : e.isPile ? propSprite('pile') : corpseSprite(e.type), D.x, D.y, D.y * TS + 7));
       continue;
     }
     const seeIt = e.team === 'p' || visible(D.x, D.y) || (D.moving && visible(D.tx, D.ty));
@@ -2517,6 +2566,7 @@ function renderWorld() {
   drawFX();
   for (const e of G.ents) drawMarkers(e, idle);
   drawFuseRanges(idle);
+  if (typeof drawV17Marks === 'function') drawV17Marks(idle); // v0.17 分岐・仕掛け・エリートの印
   drawWorldHints(idle);
   ctx.restore();
 }
@@ -2784,7 +2834,10 @@ function drawWorldHints(idle) {
   if (((NOW / 400) | 0) % 2 === 0) { const c = G.stance ? 17 : 31; for (const [cx, cy, a, b] of [[-8, -8, 1, 1], [7, -8, -1, 1], [-8, 7, 1, -1], [7, 7, -1, -1]]) { px(ctx, X + cx, Y + cy, c); px(ctx, X + cx + a, Y + cy, c); px(ctx, X + cx, Y + cy + b, c); } }
   let hy = Y - 34;
   const kw = TOUCH ? -2 : 0; // タッチではキーを出さず、アイコンだけ（押す所は右下のボタン）
-  if (p.x === M.stairs.x && p.y === M.stairs.y) { const w = TOUCH ? kw : drawKey(ctx, 'E', X - 9, hy); drawIconO(ctx, 'stairsUp', X - 9 + w + 2 + (TOUCH ? 6 : 0), hy + 2); hy -= 12; }
+  const onSt = (M.stairsList || [M.stairs]).some(st => p.x === st.x && p.y === st.y);
+  const inter = typeof v17InteractTarget === 'function' ? v17InteractTarget() : null;
+  if (onSt) { const w = TOUCH ? kw : drawKey(ctx, 'E', X - 9, hy); drawIconO(ctx, 'stairsUp', X - 9 + w + 2 + (TOUCH ? 6 : 0), hy + 2); hy -= 12; }
+  else if (inter) { const w = TOUCH ? kw : drawKey(ctx, 'E', X - 9, hy); drawIconO(ctx, inter.icon || 'hand', X - 9 + w + 2 + (TOUCH ? 6 : 0), hy + 2, inter.col); hy -= 12; }
   else if (lootTarget()) { const w = TOUCH ? kw : drawKey(ctx, 'E', X - 9, hy); drawIconO(ctx, 'hand', X - 9 + w + 2 + (TOUCH ? 6 : 0), hy + 2); hy -= 12; }
   const g = gun(p);
   if (g.ammo <= 0 && p.reload <= 0) { if (((NOW / 300) | 0) % 2) { if (TOUCH) drawIconO(ctx, 'reload', X - 3, hy, 21); else drawKey(ctx, 'R', X - 4, hy, true); } }
@@ -2792,9 +2845,12 @@ function drawWorldHints(idle) {
   if (G.runs === 1 && G.floor === 1 && G.turn < 4 && !TOUCH) {
     drawKey(ctx, 'W', X - 4, Y - 46); drawKey(ctx, 'A', X - 24, Y - 4); drawKey(ctx, 'D', X + 16, Y - 4); drawKey(ctx, 'S', X - 4, Y + 12);
   }
-  // 階段の目印（見たことがあれば）
-  const sx = M.stairs.x, sy = M.stairs.y;
-  if (M.seen[sy * M.w + sx]) { const b = Math.round(Math.sin(NOW / 250) * 2); drawIconO(ctx, 'arrowUp', sx * TS + 6 - camX, sy * TS - 14 - camY + b, 20); }
+  // 階段の目印（危険=赤／安全=緑。分岐はミニマップでも最初から色で分かる）
+  for (const st of (M.stairsList || [M.stairs])) if (M.seen[st.y * M.w + st.x]) {
+    const b = Math.round(Math.sin(NOW / 250) * 2), col = st.route === 'safe' ? 25 : 17;
+    drawIconO(ctx, 'arrowUp', st.x * TS + 6 - camX, st.y * TS - 14 - camY + b, col);
+    drawIconO(ctx, st.route === 'safe' ? 'shield' : 'skull', st.x * TS + 6 - camX, st.y * TS - 24 - camY + b, col);
+  }
   // あさっていない体のきらめき
   for (const e of G.ents) if (e.dead && e.cont && e.cont.items.length && M.seen[e.y * M.w + e.x] && visible(e.x, e.y) && (e.cont.items.some(i => i.hidden) || e.isRelic || e.isPile)) {
     // あさりの山場：開ける前に中身の色だけ見える
@@ -2990,6 +3046,7 @@ function drawHUD() {
   for (let i = 0; i <= loopOf(G.floor); i++) drawIcon(ctx, 'skull', 6 + i * 8, 20);
   // ゾーン内の位置（3階で1ゾーン）
   for (let i = 0; i < 3; i++) px(ctx, 30 + i * 5, 22, ((G.floor - 1) % 3) >= i ? 20 : 3, 4, 2);
+  if (typeof v17HudMarks === 'function') v17HudMarks(); // v0.17 変則階・危険ルート・記録の入口
 
   // 右上：小地図（縦持ちのタッチは2段目）
   const mmY = T && T.port ? 33 : 3;
@@ -3040,12 +3097,14 @@ function drawHpPanel(X, Y, T) {
   drawVoltGauge(X, Y); // ハッピートリガーのボルテージ
 }
 const MM = { w: 0, h: 0 };
-function drawMinimap(right, top = 3, small = false) { // 探索した範囲だけ（広がっていく）
+function drawMinimap(right, top = 3, small = false) { // 地形は探索分。特殊部屋と階段2つは色で最初から出し、行き先を選べる（v0.17）
   const M = G.M;
   let bx0 = M.w, by0 = M.h, bx1 = 0, by1 = 0;
   for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) if (M.seen[y * M.w + x] && M.t[y * M.w + x] !== T_VOID) { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
+  for (const r of (M.specialRooms || [])) { bx0 = Math.min(bx0, r.x); by0 = Math.min(by0, r.y); bx1 = Math.max(bx1, r.x + r.w - 1); by1 = Math.max(by1, r.y + r.h - 1); }
+  for (const st of (M.stairsList || [M.stairs])) { bx0 = Math.min(bx0, st.x); by0 = Math.min(by0, st.y); bx1 = Math.max(bx1, st.x); by1 = Math.max(by1, st.y); }
   bx0 = Math.max(0, bx0 - 1); by0 = Math.max(0, by0 - 1); bx1 = Math.min(M.w - 1, bx1 + 1); by1 = Math.min(M.h - 1, by1 + 1);
-  const s = small && ((bx1 - bx0 + 1) * 2 > 64 || (by1 - by0 + 1) * 2 > 44) ? 1 : 2; // タッチは広がったら1ドット/マス
+  const s = ((bx1 - bx0 + 1) * 2 > 72 || (by1 - by0 + 1) * 2 > 54 || (small && ((bx1 - bx0 + 1) * 2 > 64 || (by1 - by0 + 1) * 2 > 44))) ? 1 : 2;
   MM.w = Math.max(24, (bx1 - bx0 + 1) * s); MM.h = Math.max(16, (by1 - by0 + 1) * s);
   const x0 = right - MM.w - 2, y0 = top, ox = x0 - bx0 * s, oy = y0 + 2 - by0 * s;
   plate(x0 - 2, y0, MM.w + 4, MM.h + 4);
@@ -3054,7 +3113,7 @@ function drawMinimap(right, top = 3, small = false) { // 探索した範囲だ�
     const t = M.t[i]; if (t === T_VOID) continue;
     px(ctx, ox + x * s, oy + y * s, t === T_WALL ? 5 : (visible(x, y) ? 3 : 2), s, s);
   }
-  const st = M.stairs; if (M.seen[st.y * M.w + st.x]) px(ctx, ox + st.x * s - 1, oy - 1 + st.y * s, 20, s + 2, s + 2);
+  if (typeof v17MinimapMarks === 'function') v17MinimapMarks(ox, oy, s); else { const st = M.stairs; if (M.seen[st.y * M.w + st.x]) px(ctx, ox + st.x * s - 1, oy - 1 + st.y * s, 20, s + 2, s + 2); }
   for (const e of G.ents) {
     const D = e.disp, X = ox + D.x * s, Y = oy + D.y * s;
     if (D.dead) { if (e.cont && e.cont.items.length && M.seen[D.y * M.w + D.x]) px(ctx, X, Y, e.isRelic ? 36 : 13, 2, 2); continue; }
@@ -3264,7 +3323,7 @@ function drawLootT() {
   else { x0 = ((VW - gw1) / 2) | 0; bx = ((VW - gw2) / 2) | 0; by = y0 + gh1 + 26; }
   const { hid, prog } = lootSearch(c);
   plate(x0 - 6, y0 - 18, gw1 + 10, gh1 + 24);
-  const ent = G.lootE; if (ent.isRelic) ctx.drawImage(propSprite('relic').frames[0], x0 - 3, y0 - 22); else if (ent.isChest) ctx.drawImage(propSprite('chest').frames[0], x0 - 3, y0 - 22); else if (ent.isPile) ctx.drawImage(propSprite('pile').frames[0], x0 - 3, y0 - 22); else ctx.drawImage(miniPortrait(ent.type), x0 - 2, y0 - 16);
+  const ent = G.lootE; if (ent.isRelic) ctx.drawImage(propSprite('relic').frames[0], x0 - 3, y0 - 22); else if (ent.isChest) ctx.drawImage(propSprite('chest').frames[0], x0 - 3, y0 - 22); else if (ent.propKind) ctx.drawImage(propSprite(ent.propKind).frames[0], x0 - 3, y0 - 22); else if (ent.isPile) ctx.drawImage(propSprite('pile').frames[0], x0 - 3, y0 - 22); else ctx.drawImage(miniPortrait(ent.type), x0 - 2, y0 - 16);
   if (nextHidden(c)) drawIcon(ctx, 'magnify', x0 + 16, y0 - 12); else drawIcon(ctx, 'check', x0 + 16, y0 - 11);
   drawGrid(c, x0, y0, 'loot', { searchItem: hid, prog });
   drawSelMark(c, x0, y0);
@@ -3295,7 +3354,7 @@ function drawLoot() {
     if (prog >= 1) { hid.hidden = false; G.searchT = NOW; G.revealT = NOW; G.revealIt = hid; prog = 0; }
   }
   plate(x0 - 6, y0 - 18, gw1 + 10, gh + 24);
-  const ent = G.lootE; if (ent.isRelic) ctx.drawImage(propSprite('relic').frames[0], x0 - 3, y0 - 22); else if (ent.isChest) ctx.drawImage(propSprite('chest').frames[0], x0 - 3, y0 - 22); else if (ent.isPile) ctx.drawImage(propSprite('pile').frames[0], x0 - 3, y0 - 22); else ctx.drawImage(miniPortrait(ent.type), x0 - 2, y0 - 16);
+  const ent = G.lootE; if (ent.isRelic) ctx.drawImage(propSprite('relic').frames[0], x0 - 3, y0 - 22); else if (ent.isChest) ctx.drawImage(propSprite('chest').frames[0], x0 - 3, y0 - 22); else if (ent.propKind) ctx.drawImage(propSprite(ent.propKind).frames[0], x0 - 3, y0 - 22); else if (ent.isPile) ctx.drawImage(propSprite('pile').frames[0], x0 - 3, y0 - 22); else ctx.drawImage(miniPortrait(ent.type), x0 - 2, y0 - 16);
   if (nextHidden(c)) drawIcon(ctx, 'magnify', x0 + 16, y0 - 12); else drawIcon(ctx, 'check', x0 + 16, y0 - 11);
   drawGrid(c, x0, y0, 'loot', { searchItem: hid, prog, cursor: true });
   // 矢印
@@ -3680,7 +3739,7 @@ function drawHelp() {
 // ===== 倒れた画面 =====
 function drawDead() {
   dimScreen();
-  const W = 112, H = 70, x0 = ((VW - W) / 2) | 0, y0 = ((VH - H) / 2) | 0;
+  const W = 150, H = 82, x0 = ((VW - W) / 2) | 0, y0 = ((VH - H) / 2) | 0;
   plate(x0, y0, W, H);
   // 倒れた階
   ctx.drawImage(flashOf(miniPortrait('slime'), 4), x0 + 12, y0 + 6); // 灰色のシルエット＝倒れた
@@ -3689,6 +3748,7 @@ function drawDead() {
   const rs = propSprite('relic'); ctx.drawImage(rs.frames[0], x0 + 6, y0 + 22);
   drawIcon(ctx, 'hand', x0 + 38, y0 + 34); textBig(ctx, String(G.floor), x0 + 48, y0 + 31, 36, -1); drawIcon(ctx, 'stairsUp', x0 + 50 + String(G.floor).length * 8, y0 + 33, 36);
   drawIcon(ctx, 'stairsUp', x0 + W - 22, y0 + 6, 6); text(ctx, G.best, x0 + W - 14, y0 + 6, 6);
+  if (typeof v17DeadRecords === 'function') v17DeadRecords(x0, y0, W, H); // v0.17 登った記録
   if (TOUCH) { if (((NOW / 500) | 0) % 2 === 0) drawIcon(ctx, 'finger', x0 + (W >> 1) - 2, y0 + H - 12); }
   else drawKey(ctx, 'ENTER', x0 + ((W - keycap('ENTER').width) >> 1), y0 + H - 14, ((NOW / 500) | 0) % 2 === 0);
   hot(x0, y0, W, H, { click: () => { if (NOW - G.deadT > 600) restart(); } });
@@ -3700,12 +3760,14 @@ function openScreen(s) {
   G.info = null; G.gridTip = false; G.tipDetail = false; G.detailItem = null;
   if (s === 'custom') { G.phase = 'custom'; G.kbCursor = { tag: 'inv', x: 0, y: 0 }; markSeen('custom'); }
   else if (s === 'help') { G.prevPhase = G.phase; G.phase = 'help'; G.helpPage = 1; }
+  else if (s === 'records' && typeof openRecords === 'function') openRecords();
 }
 function closeScreen() {
   G.gridTip = false; G.tipDetail = false; G.detailItem = null; G.helpPage = 1;
   if (G.phase === 'loot') { G.phase = 'play'; G.lootC = null; G.drag = null; syncAll(); }
   else if (G.phase === 'custom') { G.phase = 'play'; G.drag = null; syncAll(); }
   else if (G.phase === 'help') G.phase = G.prevPhase === 'help' ? 'play' : (G.prevPhase || 'play');
+  else if (G.phase === 'records' && typeof closeRecords === 'function') closeRecords();
 }
 
 // ---- src/65_explain.js ----
@@ -3909,7 +3971,7 @@ function exOwnGunTip() {
 // 敵の銃
 function exEnemyTip(e) {
   const g = gun(e), st = gunStats(g), D = e.disp, el = EX_ELEM[st.elem];
-  const hit = Math.max(1, Math.round(st.dmg * S.enemyDmgMul));
+  const hit = Math.max(1, Math.round(st.dmg * S.enemyDmgMul * (typeof v17EnemyDmgMul === 'function' ? v17EnemyDmgMul() : 1)));
   let h = `<div class="hd">${exImg(miniPortrait(e.type), TOUCH ? 2 : 3)}${exImg(gun2D(g), 2)}<div><b>敵の${exGunTitle(g)}</b><div class="sub">${exIc('heart')} 体力 ${Math.max(0, D.hp)}/${e.maxhp}</div></div></div>`;
   const state = D.reload > 0 ? `<span class="c">${exIc('reload')} リロード中：あと ${D.reload} 手番は撃ってこない</span>`
     : D.aim >= 0 ? `<span class="r">橙の線で狙っている：線の上にいると次の手番に撃たれる</span>`
@@ -3920,6 +3982,7 @@ function exEnemyTip(e) {
   if (g.trait) h += `<div class="ln y" ><b>『${TRAITS[g.trait].name}』：${TRAITS[g.trait].line}</b></div>`;
   const wk = ENEMY[e.type]; if (wk && wk.weak) h += `<div class="ln">${exIc(elIc(wk.weak))} <b>${EX_ELEM[wk.weak].name}</b>が弱点（1.8倍）／${exIc(elIc(wk.resist))} ${EX_ELEM[wk.resist].name}は効きにくい</div>`;
   if (e.boss || e.midboss) h += `<div class="ln"  ><b>${exIc('skull')} ${e.boss ? 'ボス' : '中ボス'}：階段を守っている。倒すと名前付きのいい武器を落とす</b></div>`;
+  if (e.elite) h += `<div class="ln y"><b>${exIc('sparkle', 20)} エリート：体力と装甲が厚く、いい銃を持つ。倒すと報酬の宝箱が開く</b></div>`;
   const role = roleOf(e); if (role) h += `<div class="ln y"><b>${exIc(ROLES[role].icon)} ${ROLES[role].name}：${ROLES[role].line}</b></div>`;
   h += powerLine(g, gun(G.player));
   h += `<div class="ln">当たると <b class="r">${hit}</b> ダメージ・残弾 ${Math.max(0, D.ammo ?? g.ammo)}/${st.mag}${e.armor > 0 ? `・<b>装甲 ${e.armor}</b>（弱点属性で速く剥がれる）` : ''}${e.anger ? '・<b class="r">怒り状態</b>' : ''}</div>`;
@@ -3985,6 +4048,16 @@ function exGuide() {
   h += `<section><h3>特殊な効果</h3>${exList([[exIc('pellet'), '散弾：3方向に飛ぶ'], [exIc('twin'), '二連：2発同時'], [exIc('pierce'), '貫通：敵を突き抜ける（レール銃身）'], [exIc('knock'), 'ノックバック：敵を1マス押す（衝撃ストック）'], [exIc('eye'), '熱源：壁の向こうの敵が見える（熱源サイト）'], [exIc('stance'), '構え：その場で向きだけ変える状態。木のストックで威力アップ'], [exIc('lob'), '山なり：遮蔽物を飛び越える（毒）']])}</section>`;
   h += `<section><h3>弾とリロード</h3>${exList([[exIc('bullet'), '残弾＝銃に入っている弾。撃つと減る'], [exIc('ammoBox'), '予備＝リュックの弾。リロードでここから込める'], [exIc('reload'), 'リロード＝決まった手番数で込め終わる。その間は撃てない（歩ける）。弾切れで撃つと自動で始まる']])}</section>`;
   h += `<section><h3>名前付きの銃・相乗効果・成長</h3>${exList([[exIc('sparkle', 20), '名前付きの銃：固有の癖と名前を持つ。深い階・強い敵・宝箱で出る。敵が持っている時点から光って見える'], [exIc('swap'), '相乗効果：パーツの組み合わせで化ける（例：跳弾＋衝撃ストック＝跳ねるたび爆発）。成立すると説明札に名前が出る'], [exIc('up'), '銃の成長：その銃で倒すと育ち、節目で進化先を2択から選べる。乗り換えるか育て続けるかは判断'], [exIc('bullet'), '特殊弾：属性弾はどの銃でも使える。散弾・貫通弾・爆発弾・追尾弾は使える銃が決まっている（合わない銃には込められない）。合計12発まで'], [exIc('magnify'), 'あさり：中身は伏せたまま、色（レア度）だけ先に見える。青・紫・橙は心が踊るやつ']])}</section>`;
+  h += `<section><h3>ステージの読み方（v0.17）</h3>${exList([
+    [exIc('sparkle', 20), '特殊部屋はミニマップに色で出る：金=宝物庫／紫=武器庫／緑=回復部屋／橙=罠部屋／赤=エリート部屋。行くかどうか先に選べる'],
+    [exIc('skull'), '赤い階段＝危険な階段。中ボス／ボスが守り、登った先は敵が多い代わりに報酬も多い'],
+    [exIc('shield'), '緑の階段＝安全な階段。近道だが報酬は薄い。ボスの階では、ボスを倒すまで封鎖されている'],
+    [exIc('bomb'), '駐車場の車は撃つと爆発する。爆発範囲は周り1マス＋十字2マス。敵も巻き込める'],
+    [exIc('hand'), 'オフィスの机は隣でE（スマホは手ボタン）で倒して強い遮蔽にできる。住居の冷蔵庫には食料、ヤンキーの自販機は1回回復できる'],
+    [exIc('eye'), '変則階は入った瞬間に札で知らせる：増援ウェーブ／暗闇／弾薬不足／罠だらけ／お宝階／空腹階'],
+    [exIc('heart'), 'ゾーンが変わる節目（4・7・10階…）は休憩所。回復／武器強化／補充／食事から1つだけ選ぶ'],
+    [exIc('sparkle', 20), '登った記録は階の札を押すかPキー。最高到達階・倒したボス・集めた名前付きが見られる'],
+  ])}</section>`;
   h += `<section><h3>操作と手番</h3>${exList([[exIc('hand'), 'あさる：体の上か隣で1手番。中で物を移すのは手番を使わない'], [exIc('swap'), '付け替え：カスタム画面で。手番を使わない。外れたパーツはリュックへ'], [exIc('down'), '外す：サイト・属性コア・ストックだけ。リュックへ戻る'], [exIc('strip'), '剥ぐ：銃をばらしてパーツと弾にする（銃には戻せない）'], [exIc('down'), '地面に置く：枠の外へドラッグして離す（スマホは選んで↓ボタンでも）。同じ場所に重ならず隣の空いたマスへ散らばり、拾い直せる。捨てる操作はない']])}</section>`;
   return h + '</div>';
 }
@@ -4213,11 +4286,11 @@ function spawnGatekeeper(f) {
   const boss = f % 3 === 0; // ゾーン切り替わりの節目（3階ごと）はボス、それ以外は中ボス
   const room = M.rooms[M.stairs.room];
   const type = rng.pick(zone.enemies), base = ENEMY[type];
-  const hp = Math.round((base.hp * (boss ? 3.4 : 2.1) + (boss ? 14 + f * 2 : 6 + f)) * S.enemyHpMul);
+  const hp = Math.round((base.hp * (boss ? 3.7 : 2.3) + (boss ? 16 + f * 2 : 7 + f)) * S.enemyHpMul); // v0.17 山場を重く（体感待ち）
   let spot = null;
   for (let t = 0; t < 60 && !spot; t++) {
     const x = rng.int(room.x, room.x + room.w - 1), y = rng.int(room.y, room.y + room.h - 1);
-    if (!passable(M, x, y) || entAt(x, y) || (x === M.stairs.x && y === M.stairs.y)) continue;
+    if (!passable(M, x, y) || entAt(x, y) || (x === M.stairs.x && y === M.stairs.y) || (M.stairsSafe && x === M.stairsSafe.x && y === M.stairsSafe.y)) continue;
     if (Math.max(Math.abs(x - M.stairs.x), Math.abs(y - M.stairs.y)) > 3) continue;
     spot = { x, y };
   }
@@ -4423,7 +4496,7 @@ function drawGetFx() {
 // 本作：札の既定は 名前（レア度色）・つよさ判定・一文だけ。詳細はもう一度開く（I／?）と出る。
 const isBossKind = e => !!(e && (e.boss || e.midboss));
 function bossInit(e, f) {
-  e.armorMax = e.armor = Math.round(e.maxhp * (e.boss ? 0.35 : 0.25));
+  e.armorMax = e.armor = Math.round(e.maxhp * (e.boss ? 0.4 : 0.3)); // v0.17
   e.summonStage = 0; e.summonPending = 0; e.summonCharge = 0; e.anger = false;
   e.skillCd = 3; e.retreat = 0; e.barragePat = 0;
   // 武器の持ち替え：遠距離用と近距離用の2丁（倒すと両方落とし、選べる）
@@ -4726,6 +4799,689 @@ function drawFuseRanges(idle) {
   }
 }
 
+// ---- src/69_v17.js ----
+// ===== v0.17：ステージの顔・分岐・ゾーンの仕掛け・変則階・記録・休憩所 =====
+// 本人の指示：部屋ごとの顔（ミニマップ色で選べる）／階段2つ（危険だが報酬・安全）／
+// 車爆発・机倒し・冷蔵庫・自販機／増援・暗闇・弾薬不足などの変則階／登った記録／
+// 全体難易度↑／ゾーン節目（3階ごと）の休憩所で1つだけ選ぶ。数値はすべて体感待ち。
+// 壁の描画・光の作りには触らない（暗闇は視界判定だけを狭める）。
+
+const V17_ROOMS = {
+  treasure: { name: '宝物庫', line: '宝箱が多い。その分、守りも多い', col: 20, dark: 11, icon: 'sparkle' },
+  armory:   { name: '武器庫', line: '銃が並んでいる。見比べて乗り換えられる', col: 36, dark: 34, icon: 'gunI' },
+  heal:     { name: '回復部屋', line: '回復と食料の補給所。敵は少ない', col: 25, dark: 23, icon: 'heal' },
+  trap:     { name: '罠部屋', line: '床の罠が見えている。踏むか、撃って壊すか', col: 19, dark: 10, icon: 'bomb' },
+  elite:    { name: 'エリート部屋', line: '強い敵1体と、倒すと開く報酬', col: 17, dark: 15, icon: 'skull' },
+};
+const V17_MODS = {
+  wave:   { name: '増援ウェーブの階', line: '決まった手番に増援が来る。警告の3手番前に身構える', icon: 'actSummon', col: 35 },
+  dark:   { name: '暗闇の階', line: '視界が狭い。敵の視界も狭いので、近づき方が鍵', icon: 'eye', col: 31 },
+  ammo:   { name: '弾薬不足の階', line: '弾のドロップがほぼ無い。撃ち方と乗り換えで凌ぐ', icon: 'ammoBox', col: 19 },
+  trap:   { name: '罠だらけの階', line: 'あちこちの部屋に床の罠。見えているので避けられる', icon: 'bomb', col: 19 },
+  rich:   { name: 'お宝階', line: '宝箱が多い。守りの敵も多い', icon: 'sparkle', col: 20 },
+  hunger: { name: '空腹階', line: 'おなかが早く減る。長居は禁物', icon: 'food', col: 25 },
+};
+const V17_ZONE_GIMMICK = {
+  home: '冷蔵庫に食料が入っている（隣でE／手ボタン）',
+  office: '机は隣でE（手ボタン）で倒して、強い遮蔽にできる',
+  parking: '車は撃つと爆発する（周り1マス＋十字2マス）',
+  yankee: '自販機は隣でE（手ボタン）で1回回復できる',
+};
+function v17EnemyDmgMul() { return 1.08 + Math.min(0.18, Math.max(0, G.floor - 1) * 0.015); }
+
+// ---- 登った記録（localStorage） ----
+const V17_RECORDS_KEY = 'bd_records_v17';
+function v17LoadRecords() {
+  const base = { best: 1, runs: 0, bossKills: 0, midbossKills: 0, eliteKills: 0, named: {}, namedUids: [] };
+  try {
+    const r = JSON.parse(localStorage.getItem(V17_RECORDS_KEY) || 'null');
+    if (r && typeof r === 'object') return Object.assign(base, r, { named: r.named || {}, namedUids: Array.isArray(r.namedUids) ? r.namedUids.slice(-300) : [] });
+  } catch (e) { }
+  return base;
+}
+const V17_RECORDS = v17LoadRecords();
+G.records = V17_RECORDS;
+G.best = Math.max(G.best || 1, V17_RECORDS.best || 1);
+function v17SaveRecords() {
+  V17_RECORDS.best = Math.max(V17_RECORDS.best || 1, G.best || 1, G.floor || 1);
+  try { localStorage.setItem(V17_RECORDS_KEY, JSON.stringify(V17_RECORDS)); } catch (e) { }
+}
+function v17RecordNamed(g) {
+  if (!g || !g.trait || !TRAITS[g.trait]) return false;
+  if (V17_RECORDS.namedUids.includes(g.uid)) return false;
+  V17_RECORDS.namedUids.push(g.uid);
+  const cur = V17_RECORDS.named[g.trait] || { count: 0, firstFloor: G.floor, lastFloor: G.floor, gun: '' };
+  cur.count++; cur.lastFloor = G.floor;
+  cur.gun = typeof exGunTitle === 'function' ? exGunTitle(g) : (g.parts.barrel ? g.parts.barrel.kind : '');
+  V17_RECORDS.named[g.trait] = cur;
+  v17SaveRecords();
+  stageBanner(`図鑑に記録『${TRAITS[g.trait].name}』`, `${TRAITS[g.trait].line}（${Object.keys(V17_RECORDS.named).length}/${Object.keys(TRAITS).length}種）`, '#ffd05a');
+  return true;
+}
+
+// ---- ステージ通知（部屋・変則階・分岐・仕掛け）。小さく出てすぐ消える ----
+const V17_BANNER = { el: null, until: 0, queue: [] };
+function stageBanner(title, sub, col) {
+  if (!V17_BANNER.el) V17_BANNER.el = document.getElementById('stagebanner');
+  const el = V17_BANNER.el; if (!el) return;
+  el.innerHTML = `${title}${sub ? `<small>${sub}</small>` : ''}`;
+  el.style.borderColor = col || '#ffd05a';
+  el.className = 'show';
+  V17_BANNER.until = NOW + 2600;
+}
+function v17BannerTick() {
+  if (V17_BANNER.until && NOW > V17_BANNER.until) {
+    V17_BANNER.until = 0;
+    if (V17_BANNER.el) V17_BANNER.el.className = '';
+  }
+}
+
+// ---- マップ生成への上乗せ：安全な階段・特殊部屋・変則階 ----
+const v17GenFloor0 = genFloor;
+genFloor = function (floor, seed) {
+  const M = v17GenFloor0(floor, seed), rng = M.rng;
+  M.propKind = new Array(M.w * M.h).fill(null);
+  M.propState = {};
+  M.traps = {}; // index -> {kind, armed, room}
+  M.specialRooms = [];
+  M.visitedFaces = {};
+  M.stairs.route = 'danger'; M.stairs.label = '危険な階段';
+  const dist = bfsDist(M, M.start.cx, M.start.cy);
+  const roomDist = r => Math.max(0, dist[r.cy * M.w + r.cx]);
+  const maxD = Math.max(1, roomDist(M.rooms[M.stairs.room]));
+  // 安全な階段：開始から6割ほどの部屋（近道だが報酬は薄い）。ボス階はボス撃破まで封鎖
+  const safeCands = M.rooms.filter(r => r !== M.start && r.id !== M.stairs.room);
+  safeCands.sort((a, b) => Math.abs(roomDist(a) / maxD - 0.58) - Math.abs(roomDist(b) / maxD - 0.58));
+  const safeRoom = safeCands[rng.int(0, Math.min(2, safeCands.length - 1))] || safeCands[0];
+  let safeTile = null, safeScore = 1e9;
+  for (let y = safeRoom.y; y < safeRoom.y + safeRoom.h; y++) for (let x = safeRoom.x; x < safeRoom.x + safeRoom.w; x++) {
+    if (!passable(M, x, y) || M.isDoor(x, y)) continue;
+    const sc = Math.abs(x - safeRoom.cx) + Math.abs(y - safeRoom.cy);
+    if (sc < safeScore) { safeScore = sc; safeTile = { x, y }; }
+  }
+  if (!safeTile) safeTile = { x: safeRoom.cx, y: safeRoom.cy };
+  M.cover[safeTile.y * M.w + safeTile.x] = -1;
+  M.stairsSafe = { x: safeTile.x, y: safeTile.y, room: safeRoom.id, route: 'safe', label: '安全な階段', lockedBoss: floor % 3 === 0 };
+  M.stairsList = [M.stairs, M.stairsSafe];
+  // 特殊部屋：1階は3種、2階は4種、3階以降は5種すべて
+  const types = floor <= 1 ? ['armory', 'heal', 'trap'] : floor === 2 ? ['treasure', 'armory', 'heal', 'trap'] : ['treasure', 'armory', 'heal', 'trap', 'elite'];
+  const cands = M.rooms.filter(r => r !== M.start && r.id !== M.stairs.room && r.id !== safeRoom.id)
+    .sort((a, b) => roomDist(a) - roomDist(b));
+  const take = (want) => { // want=0..1 の距離帯から1部屋
+    if (!cands.length) return null;
+    const at = clamp(Math.round(want * (cands.length - 1)) + rng.int(-1, 1), 0, cands.length - 1);
+    return cands.splice(at, 1)[0];
+  };
+  const wantOf = { heal: 0.15, armory: 0.35, trap: 0.55, treasure: 0.85, elite: 1 };
+  for (const t of types.slice().sort((a, b) => wantOf[a] - wantOf[b])) {
+    const r = take(wantOf[t]); if (!r) continue;
+    r.face = t; M.specialRooms.push(r);
+  }
+  // 変則階：危険ルートは必ず、通常は約半分。ボス階は理不尽な組み合わせを避ける
+  const route = G.pendingRoute || null;
+  let mod = null;
+  const pool = floor % 3 === 0 ? ['wave', 'rich', 'trap'] : ['wave', 'dark', 'ammo', 'trap', 'rich', 'hunger'];
+  if (floor > 1 && (route === 'danger' || rng.chance(route === 'safe' ? 0.3 : 0.48))) mod = rng.pick(pool);
+  if (G.forceModifier && V17_MODS[G.forceModifier]) { mod = G.forceModifier; G.forceModifier = null; }
+  M.modifier = mod;
+  M.routeIn = route;
+  return M;
+};
+function v17StairsLocked(st) {
+  return !!(st && st.route === 'safe' && st.lockedBoss && G.ents.some(e => e.boss && alive(e)));
+}
+function v17RoomAt(x, y) {
+  const M = G.M; if (!M) return null;
+  const id = M.room[y * M.w + x];
+  return id >= 0 ? M.rooms[id] : null;
+}
+
+// ---- 配置ヘルパー ----
+function v17FreeTile(room, rng, opt = {}) {
+  const M = G.M;
+  for (let t = 0; t < 80; t++) {
+    const x = rng.int(room.x, room.x + room.w - 1), y = rng.int(room.y, room.y + room.h - 1), i = y * M.w + x;
+    if (!passable(M, x, y) || entAt(x, y) || M.isDoor(x, y)) continue;
+    if ((M.stairsList || [M.stairs]).some(st => st.x === x && st.y === y)) continue;
+    if (M.traps && M.traps[i]) continue;
+    if (opt.awayFromPlayer && Math.max(Math.abs(x - G.player.x), Math.abs(y - G.player.y)) <= 2) continue;
+    return { x, y };
+  }
+  return null;
+}
+function v17SpawnEnemy(room, opt = {}) {
+  const M = G.M, rng = M.rng, spot = opt.at || v17FreeTile(room, rng, opt);
+  if (!spot) return null;
+  const type = opt.type || rng.pick(M.zone.enemies), base = ENEMY[type];
+  const hp = Math.round(base.hp * (opt.hpMul || (1 + 0.13 * (G.floor - 1))) * S.enemyHpMul) + (opt.hpAdd || 0);
+  const e = mkEnt('e', type, spot.x, spot.y, hp);
+  e.guns = [opt.gun || speciesGun(rng, M.zone, G.floor, type, { strong: opt.strong || e.maxhp >= 14 })];
+  e.res = gunStats(e.guns[0]).mag * rng.int(2, 3);
+  e.aware = opt.aware ?? 0; e.dir = rng.int(0, 7);
+  if (opt.aware === 1 || opt.aware === 2) e.last = { x: G.player.x, y: G.player.y };
+  G.ents.push(e);
+  return e;
+}
+function v17Chest(room, opt = {}) {
+  const M = G.M, rng = M.rng, spot = opt.at || v17FreeTile(room, rng);
+  if (!spot) return null;
+  const e = mkEnt('x', 'chest', spot.x, spot.y, 1);
+  e.dead = true; e.disp.dead = true; e.isChest = true; e.cont = { w: 5, h: 3, items: [] };
+  if (opt.lockedBy) e.lockedBy = opt.lockedBy;
+  const good = opt.gun || randGun(rng, M.zone, Math.max(1, G.floor + (opt.floorAdd || 0)), { chest: true, strong: !!opt.strong });
+  if (opt.named && !good.trait) { good.trait = rng.pick(Object.keys(TRAITS)); if (good.parts.barrel.tier < 2) good.parts.barrel.tier = 2; good.ammo = gunStats(good).mag; }
+  const gi = itemOf('gun', good); gi.hidden = true; contPlace(e.cont, gi);
+  const add = (it, p) => { if (rng.chance(p)) { it.hidden = true; contPlace(e.cont, it); } };
+  add(itemOf('ammo', opt.ammo || 12), opt.ammoP ?? 0.8);
+  add(itemOf(rng.chance(0.5) ? 'food' : 'heal'), 0.7);
+  if (G.floor >= 2) add(randSBullet(rng, G.floor), opt.sbP ?? 0.4);
+  G.ents.push(e);
+  return e;
+}
+// 遮蔽として置く小物（冷蔵庫・武器庫など）。置いても全床へ行けるか確かめる
+function v17PlaceCover(x, y, kind, hp) {
+  const M = G.M, i = y * M.w + x;
+  if (M.t[i] !== T_FLOOR || M.cover[i] >= 0 || entAt(x, y) || M.isDoor(x, y)) return false;
+  if ((M.stairsList || [M.stairs]).some(st => st.x === x && st.y === y)) return false;
+  let floorN = 0; for (let j = 0; j < M.w * M.h; j++) if (M.t[j] === T_FLOOR && M.cover[j] < 0) floorN++;
+  M.cover[i] = 0; M.coverHp[i] = hp || 999; M.propKind[i] = kind;
+  const d = bfsDist(M, M.start.cx, M.start.cy); let reach = 0;
+  for (let j = 0; j < M.w * M.h; j++) if (d[j] >= 0) reach++;
+  if (reach !== floorN - 1) { M.cover[i] = -1; M.propKind[i] = null; return false; }
+  return true;
+}
+function v17PropLoot(room, kind, items, opt = {}) {
+  const M = G.M, rng = M.rng;
+  for (let t = 0; t < 60; t++) {
+    const x = opt.at ? opt.at.x : rng.int(room.x, room.x + room.w - 1);
+    const y = opt.at ? opt.at.y : rng.int(room.y, room.y + room.h - 1);
+    if (!v17PlaceCover(x, y, kind, opt.hp || 999)) { if (opt.at) return null; continue; }
+    const e = mkEnt('x', kind, x, y, 1);
+    e.dead = true; e.disp.dead = true; e.isPropLoot = true; e.propKind = kind;
+    e.cont = { w: opt.w || 6, h: opt.h || 4, items: [] };
+    for (const it of items) { it.hidden = true; contPlace(e.cont, it); }
+    G.ents.push(e);
+    M.propState[y * M.w + x] = { kind, lootId: e.id };
+    return e;
+  }
+  return null;
+}
+function v17Traps(room, n) {
+  const M = G.M, rng = M.rng; let made = 0;
+  for (let t = 0; t < 80 && made < n; t++) {
+    const x = rng.int(room.x, room.x + room.w - 1), y = rng.int(room.y, room.y + room.h - 1), i = y * M.w + x;
+    if (!passable(M, x, y) || M.isDoor(x, y) || M.traps[i] || entAt(x, y)) continue;
+    if ((M.stairsList || [M.stairs]).some(st => st.x === x && st.y === y)) continue;
+    if (Math.max(Math.abs(x - G.player.x), Math.abs(y - G.player.y)) <= 1) continue;
+    M.traps[i] = { kind: 'spike', armed: true, room: room.id }; made++;
+  }
+  return made;
+}
+function v17ClearRoomEnemies(room, keep) {
+  G.ents = G.ents.filter(e => !(e.team === 'e' && alive(e) && !e.boss && !e.midboss && e !== keep &&
+    e.x >= room.x && e.x < room.x + room.w && e.y >= room.y && e.y < room.y + room.h));
+}
+
+// ---- 特殊部屋・ゾーンの仕掛け・変則階・ルートの配置 ----
+function v17Populate(f) {
+  const M = G.M, rng = M.rng, zone = M.zone;
+  G.floorRoute = M.routeIn || null;
+  // ルートの意味：危険＝敵と報酬が増える／安全＝敵も宝も薄い
+  if (G.floorRoute === 'danger') {
+    const far = M.rooms.filter(r => r !== M.start).sort((a, b) =>
+      (Math.abs(b.cx - M.start.cx) + Math.abs(b.cy - M.start.cy)) - (Math.abs(a.cx - M.start.cx) + Math.abs(a.cy - M.start.cy)));
+    v17SpawnEnemy(far[0] || M.rooms[0], { strong: true });
+    v17SpawnEnemy(far[1] || far[0] || M.rooms[0], {});
+    v17Chest(M.rooms[M.stairs.room], { strong: true, floorAdd: 1, ammo: 16 });
+  } else if (G.floorRoute === 'safe') {
+    let removed = 0;
+    G.ents = G.ents.filter(e => {
+      if (removed < 2 && e.team === 'e' && alive(e) && !e.boss && !e.midboss && e.aware <= 0) { removed++; return false; }
+      return true;
+    });
+    const chest = G.ents.find(e => e.isChest && !e.lockedBy);
+    if (chest) G.ents.splice(G.ents.indexOf(chest), 1);
+  }
+  for (const room of M.specialRooms || []) {
+    if (room.face === 'treasure') {
+      v17Chest(room, { strong: true }); v17Chest(room, {});
+      v17SpawnEnemy(room, { strong: true, aware: 0 }); v17SpawnEnemy(room, {});
+      if (f >= 3) v17SpawnEnemy(room, {});
+    } else if (room.face === 'armory') {
+      const guns = [0, 1, 2].map(() => itemOf('gun', randGun(rng, zone, Math.max(1, f), { chest: true })));
+      v17PropLoot(room, 'gunRack', [...guns, itemOf('ammo', 18)], { w: 6, h: 4 });
+      v17SpawnEnemy(room, {});
+    } else if (room.face === 'heal') {
+      v17ClearRoomEnemies(room);
+      v17PropLoot(room, 'medStation', [itemOf('heal'), itemOf('heal'), itemOf('food'), itemOf('ammo', 10)], { w: 5, h: 3 });
+    } else if (room.face === 'trap') {
+      v17Traps(room, 5);
+      v17Chest(room, { strong: true });
+      v17SpawnEnemy(room, {});
+    } else if (room.face === 'elite') {
+      v17ClearRoomEnemies(room);
+      const type = rng.pick(zone.enemies);
+      const elite = v17SpawnEnemy(room, { type, hpMul: 2.4 + f * 0.08, hpAdd: 6 + f, strong: true, gun: bossGun(rng, zone, f, false, type) });
+      if (elite) {
+        elite.elite = true; elite.armorMax = elite.armor = Math.round(elite.maxhp * 0.3);
+        elite.res = gunStats(elite.guns[0]).mag * 3;
+        v17Chest(room, { lockedBy: elite.id, named: true, strong: true, floorAdd: 1, ammo: 16, sbP: 0.8 });
+      }
+    }
+  }
+  // 変則階の上乗せ
+  if (M.modifier === 'rich') {
+    const r = rng.pick(M.rooms.filter(rr => rr !== M.start));
+    v17Chest(r, { strong: true }); v17SpawnEnemy(r, { strong: true }); v17SpawnEnemy(r, {});
+  } else if (M.modifier === 'trap') {
+    for (const r of M.rooms) if (r !== M.start && rng.chance(0.55)) v17Traps(r, 2);
+  } else if (M.modifier === 'wave') {
+    const far = M.rooms.filter(r => r !== M.start).sort((a, b) =>
+      (Math.abs(b.cx - M.start.cx) + Math.abs(b.cy - M.start.cy)) - (Math.abs(a.cx - M.start.cx) + Math.abs(a.cy - M.start.cy)));
+    M.waveRooms = [far[0], far[2] || far[1]].filter(Boolean).map(r => r.id);
+    M.waveAt = [18, 38]; M.waveDone = 0;
+  }
+  // ゾーンの仕掛け：既存の遮蔽を性質のある小物へ変える
+  const covers = [];
+  for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) {
+    const i = y * M.w + x;
+    if (M.cover[i] >= 0 && !M.propKind[i] && M.room[i] >= 0 && M.rooms[M.room[i]] !== M.start) covers.push({ x, y, i, c: M.cover[i] });
+  }
+  rng.shuffle(covers);
+  if (zone.key === 'parking') {
+    for (const c of covers.slice(0, 3)) {
+      M.propKind[c.i] = 'car'; M.coverHp[c.i] = 6; // 撃てば壊れて爆発する（体感待ち）
+      M.propState[c.i] = { kind: 'car', armed: true };
+    }
+  } else if (zone.key === 'office') {
+    for (const c of covers) if (M.zone.props[c.c] === 'desk') M.propState[c.i] = { kind: 'desk', flipped: false };
+  } else if (zone.key === 'home') {
+    let made = 0;
+    for (const c of covers) {
+      if (made >= 2) break;
+      const room = M.rooms[M.room[c.i]];
+      M.cover[c.i] = -1; // いったん外して、冷蔵庫として置き直す
+      const e = v17PropLoot(room, 'fridge', [itemOf('food'), itemOf('food'), ...(rng.chance(0.5) ? [itemOf('heal')] : [])],
+        { at: { x: c.x, y: c.y }, w: 4, h: 3 });
+      if (e) made++; else { M.cover[c.i] = c.c; M.coverHp[c.i] = 8 + f; }
+    }
+  } else if (zone.key === 'yankee') {
+    let made = 0;
+    for (const c of covers) {
+      if (M.zone.props[c.c] === 'vending' || made === 0) {
+        M.propKind[c.i] = 'vending'; M.coverHp[c.i] = 999;
+        M.propState[c.i] = { kind: 'vending', used: false };
+        if (++made >= 2) break;
+      }
+    }
+  }
+  // 休憩所の見た目（ゾーンが変わった階の開始部屋に焚き火）
+  if (G.restFloor) {
+    const room = M.start;
+    v17PropLoot(room, 'campfire', [itemOf('food')], { at: { x: room.x, y: room.y }, w: 3, h: 2, hp: 999 }) ||
+      v17PropLoot(room, 'campfire', [itemOf('food')], { w: 3, h: 2, hp: 999 });
+  }
+}
+
+// ---- 仕掛けへの操作（E／手ボタン。1手番使う） ----
+function v17InteractTarget() {
+  const M = G.M, p = G.player; if (!M || !p) return null;
+  let best = null;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const x = p.x + dx, y = p.y + dy; if (x < 0 || y < 0 || x >= M.w || y >= M.h) continue;
+    const i = y * M.w + x, st = M.propState && M.propState[i];
+    if (!st || M.cover[i] < 0) continue;
+    if (st.kind === 'desk' && !st.flipped) best = { kind: 'desk', x, y, i, icon: 'hand', col: 20 };
+    else if (st.kind === 'vending' && !st.used) best = { kind: 'vending', x, y, i, icon: 'heal', col: 25 };
+  }
+  return best;
+}
+function v17Interact(t) {
+  const M = G.M, p = G.player, st = M.propState[t.i];
+  p.dir = dirOf(t.x - p.x, t.y - p.y); p.disp.dir = p.dir;
+  if (t.kind === 'desk') {
+    st.flipped = true; M.propKind[t.i] = 'deskDown'; M.coverHp[t.i] += 16; // 倒した机は強い遮蔽（体感待ち）
+    ev({ t: 'bash', id: p.id, dir: p.dir });
+    stageBanner('机を倒した', '強い遮蔽になった。弾を防いでくれる', '#8fd0ff');
+    if (window.SFX) SFX.play('cover', { broke: false });
+    return true;
+  }
+  if (t.kind === 'vending') {
+    if (p.hp >= p.maxhp) { stageBanner('自販機', 'いまは満タン。傷ついたら1回だけ回復できる', '#7ee787'); return false; }
+    st.used = true;
+    p.hp = Math.min(p.maxhp, p.hp + 10); p.st = { burn: 0, freeze: 0, poison: 0 };
+    ev({ t: 'heal', id: p.id, hp: p.hp });
+    stageBanner('自販機で回復', '体力が10戻った（この自販機はもう空）', '#7ee787');
+    return true;
+  }
+  return false;
+}
+const v17PlayerAct0 = playerAct;
+playerAct = function (a) {
+  if (a && a.t === 'loot' && G.phase === 'play' && !G.queue.length && alive(G.player) && !lootTarget()) {
+    const t = v17InteractTarget();
+    if (t) {
+      if (G.evoGun && G.evoGun.evoPending) return false;
+      if (!v17Interact(t)) return false; // 満タン自販機は手番を使わない
+      G.vulnTurn = G.turn;
+      return endPlayerTurn(a);
+    }
+  }
+  return v17PlayerAct0(a);
+};
+
+// ---- 罠：踏むと刺さる（見えている。撃てば壊せる） ----
+const v17MoveEnt0 = moveEnt;
+moveEnt = function (e, d, extra) {
+  v17MoveEnt0(e, d, extra);
+  const M = G.M; if (!M || !M.traps || !alive(e)) return;
+  const i = e.y * M.w + e.x, tr = M.traps[i];
+  if (tr && tr.armed) {
+    tr.armed = false;
+    ev({ t: 'notice', id: e.id, lvl: 2, fuse: true });
+    damage(e, e === G.player ? 3 : 4, 'none', { cause: 'trap', src: -1 }); // 数値は体感待ち
+    if (e === G.player) stageBanner('罠を踏んだ', '床の罠は見えている。撃てば壊せる', '#ff9a5a');
+  }
+};
+
+// ---- 車の爆発：周り1マス＋十字2マス。味方も巻き込む（読める形で） ----
+function v17CarExplode(x, y, seen) {
+  const M = G.M, i = y * M.w + x;
+  seen = seen || new Set(); if (seen.has(i)) return; seen.add(i);
+  const st = M.propState[i]; if (st) st.armed = false;
+  M.cover[i] = -1; M.propKind[i] = null;
+  if (G.coverShown) G.coverShown[i] = -1;
+  ev({ t: 'explode', id: G.player.id, x, y });
+  const tiles = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) tiles.push([x + dx, y + dy]);
+  tiles.push([x + 2, y], [x - 2, y], [x, y + 2], [x, y - 2]);
+  for (const [tx, ty] of tiles) {
+    const o = entAt(tx, ty);
+    if (o && alive(o)) damage(o, 8, 'fire', { cause: 'explode', src: -1, dir: dirOf(tx - x, ty - y), knock: 1 }); // 数値は体感待ち
+    const ti = ty * M.w + tx, tst = M.propState[ti];
+    if (tst && tst.kind === 'car' && tst.armed && M.cover[ti] >= 0) v17CarExplode(tx, ty, seen); // 誘爆
+    if (M.traps && M.traps[ti]) M.traps[ti].armed = false;
+  }
+  stageBanner('車が爆発した', '周り1マス＋十字2マスを巻き込む', '#ff9a5a');
+}
+const v17BulletPhase0 = bulletPhase;
+bulletPhase = function () {
+  const M = G.M;
+  const cars = [];
+  if (M && M.propState) for (const k in M.propState) {
+    const st = M.propState[k];
+    if (st.kind === 'car' && st.armed && M.cover[k] >= 0) cars.push(+k);
+  }
+  // 罠は弾が通れば壊れる（軌道の予告と同じ計算で見る）
+  if (M && M.traps) for (const b of G.bullets) if (b.alive && b.spd > 0) {
+    for (const [tx, ty] of bulletPath(b, Math.min(b.spd, b.left))) {
+      const tr = M.traps[ty * M.w + tx];
+      if (tr && tr.armed) { tr.armed = false; ev({ t: 'notice', id: b.owner, lvl: 1 }); }
+    }
+  }
+  v17BulletPhase0();
+  for (const i of cars) if (M.cover[i] < 0 && M.propState[i].armed) v17CarExplode(i % M.w, (i / M.w) | 0);
+};
+
+// ---- エリートの装甲・記録（ボス／名前付き） ----
+const v17Damage0 = damage;
+damage = function (t, dmg, elem, o = {}) {
+  if (t && t.elite && t.armor > 0 && !o.dot && alive(t)) {
+    const mul = elemMul(t, elem);
+    const ad = mul > 1 ? dmg * 2 : mul < 1 ? Math.max(1, Math.ceil(dmg / 2)) : dmg;
+    const absorbed = Math.min(t.armor, ad); t.armor -= absorbed;
+    dmg = Math.max(0, Math.round((ad - absorbed) / (mul > 1 ? 2 : 1)));
+    if (dmg <= 0) { // 装甲で止まった分も数字で見せる
+      const h = { t: 'hit', id: t.id, dmg: 0, elem, hp: t.hp, dir: o.dir ?? -1, bid: o.bid, bkill: o.bkill, src: o.src, cause: 'armor' };
+      if (G._curStep) G._curStep.hits.push(h); else ev(h);
+      if (t.aware < 2) t.aware = 2;
+      return;
+    }
+  }
+  return v17Damage0(t, dmg, elem, o);
+};
+const v17Kill0 = kill;
+kill = function (t, o) {
+  v17Kill0(t, o);
+  if (!t || !t.dead || t._v17Counted) return;
+  if (t.boss) { t._v17Counted = true; V17_RECORDS.bossKills++; v17SaveRecords(); stageBanner('ボスを倒した', `倒したボス ${V17_RECORDS.bossKills}体（記録はPキー）`, '#ffd05a'); }
+  else if (t.midboss) { t._v17Counted = true; V17_RECORDS.midbossKills++; v17SaveRecords(); }
+  else if (t.elite) { t._v17Counted = true; V17_RECORDS.eliteKills++; v17SaveRecords(); stageBanner('エリートを倒した', '報酬の宝箱が開いた', '#ffd05a'); }
+};
+const v17GetFx0 = getFx;
+getFx = function (it) {
+  v17GetFx0(it);
+  if (it && it.kind === 'gun' && it.gun) v17RecordNamed(it.gun);
+};
+
+// ---- 階の入り口：配置・通知・休憩所 ----
+let v17PendingBanner = null;
+function v17FloorBanner(f) {
+  const M = G.M, mod = M.modifier && V17_MODS[M.modifier];
+  if (mod) return [`${f}階：${mod.name}`, mod.line, '#c9a7ff'];
+  if (G.floorRoute === 'danger') return [`${f}階：危険な階段から登った`, '敵が多い代わりに、報酬も多い', '#ff9a5a'];
+  if (G.floorRoute === 'safe') return [`${f}階：安全な階段から登った`, '敵は少ないが、報酬も薄い', '#7ee787'];
+  return [`${f}階`, V17_ZONE_GIMMICK[M.zone.key] || '', '#ffd05a'];
+}
+const v17EnterFloor0 = enterFloor;
+enterFloor = function (f) {
+  const from = G.pendingFromFloor;
+  G.restFloor = !!(from && f > 1 && zoneOf(f) !== zoneOf(from));
+  v17EnterFloor0(f);
+  G.pendingRoute = null; G.pendingFromFloor = null;
+  v17Populate(f);
+  computeFOV(); computeDanger(); syncAll();
+  G.best = Math.max(G.best, f); v17SaveRecords();
+  const banner = v17FloorBanner(f);
+  if (G.restFloor) { v17PendingBanner = banner; openRest(false); }
+  else stageBanner(banner[0], banner[1], banner[2]);
+};
+const v17NewRun0 = newRun;
+newRun = function () {
+  G.pendingRoute = null; G.pendingFromFloor = null; G.floorRoute = null; G.restFloor = false;
+  V17_RECORDS.runs++; v17SaveRecords();
+  v17NewRun0();
+};
+// 部屋の顔・増援ウェーブ（手番の終わりに見る）
+const v17EndTurn0 = endPlayerTurn;
+endPlayerTurn = function (a) {
+  const r = v17EndTurn0(a);
+  const M = G.M; if (!M || !alive(G.player)) return r;
+  const room = v17RoomAt(G.player.x, G.player.y);
+  if (room && room.face && !M.visitedFaces[room.id]) {
+    M.visitedFaces[room.id] = true;
+    const face = V17_ROOMS[room.face];
+    stageBanner(face.name, face.line, PALHEX[face.col]);
+  }
+  if (M.modifier === 'wave' && M.waveAt) {
+    const next = M.waveAt[M.waveDone || 0];
+    if (next !== undefined && G.floorTurns === next - 3) {
+      stageBanner('増援が来る', 'あと3手番。印の部屋から敵が来る', '#ff9a5a');
+      if (window.SFX) SFX.play('warning');
+    }
+    if (next !== undefined && G.floorTurns >= next) {
+      M.waveDone = (M.waveDone || 0) + 1;
+      let made = 0;
+      for (const rid of M.waveRooms || []) {
+        for (let k = 0; k < 2 && made < 3; k++) {
+          const e = v17SpawnEnemy(M.rooms[rid], { aware: 1, awayFromPlayer: true });
+          if (e) { made++; ev({ t: 'notice', id: e.id, lvl: 2 }); }
+        }
+      }
+      syncAll(); computeDanger();
+      stageBanner('増援ウェーブ', `敵が${made}体来た`, '#ff6b5a');
+      if (window.SFX) SFX.play('warning');
+    }
+  }
+  return r;
+};
+
+// ---- 休憩所：ゾーンの節目で1つだけ選ぶ ----
+const V17_REST = [
+  { key: 'heal', name: 'HP回復', line: () => `体力を12回復し、状態異常も治す（いま ${Math.max(0, G.player.hp)}/${G.player.maxhp}）` },
+  { key: 'food', name: '食事', line: () => `満腹度を全回復し、食料を1つもらう（いま ${Math.round(G.hunger ?? 100)}）` },
+  { key: 'ammo', name: '弾薬補給', line: () => `予備の弾を24発と、特殊弾を1つもらう（予備いま ${reserve()}発）` },
+  { key: 'upgrade', name: '武器強化', line: () => { const g = gun(G.player); const ps = SLOTS.map(s => g.parts[s]).filter(p => p && p.tier < 4); return ps.length ? `装備中の銃のパーツを1つ、★を1つ上げる` : '装備中の銃は完成形。代わりにパーツを1つもらう'; } },
+];
+function openRest(fromDev) {
+  const el = document.getElementById('restchoice'); if (!el) return;
+  G.phase = 'rest';
+  el.innerHTML = `<div class="hd"><div><b>休憩所</b><div class="sub">${G.floor}階・新しいゾーン。焚き火のそばで、1つだけ選べる</div></div><div class="sub">1〜4キー</div></div>` +
+    V17_REST.map((c, i) => `<button data-rest="${c.key}"><b>${i + 1}. ${c.name}</b><span>${c.line()}</span></button>`).join('');
+  el.style.display = 'block';
+  for (const b of el.querySelectorAll('[data-rest]')) b.addEventListener('click', () => chooseRest(b.dataset.rest));
+  const first = el.querySelector('button'); if (first) first.focus();
+}
+function chooseRest(key) {
+  if (G.phase !== 'rest') return false;
+  const p = G.player, rng = G.M.rng;
+  let msg = '';
+  if (key === 'heal') { p.hp = Math.min(p.maxhp, p.hp + 12); p.disp.hp = p.hp; p.st = { burn: 0, freeze: 0, poison: 0 }; msg = `体力が${p.hp}/${p.maxhp}になった`; }
+  else if (key === 'food') { G.hunger = 100; if (!contPlace(G.inv, itemOf('food'))) dropItem(itemOf('food'), G.inv); msg = '満腹になった。食料も1つ'; }
+  else if (key === 'ammo') { contAddAmmo(G.inv, 24); const sb = randSBullet(rng, G.floor); if (!contPlace(G.inv, sb)) dropItem(sb, G.inv); msg = '弾薬を補給した'; }
+  else if (key === 'upgrade') {
+    const g = gun(p), ps = SLOTS.map(s => g.parts[s]).filter(q => q && q.tier < 4);
+    if (ps.length) { const part = rng.pick(ps); part.tier++; g.ammo = Math.min(g.ammo, gunStats(g).mag); msg = `パーツの★が上がった（★${part.tier}）`; }
+    else { const slot = rng.pick(['sight', 'stock', 'core', 'mag']); const pi = itemOf('part', mkPart(slot, rng.pick(Object.keys(PART[slot])), tierFor(rng, G.floor))); if (!contPlace(G.inv, pi)) dropItem(pi, G.inv); msg = 'パーツを1つもらった'; }
+  } else return false;
+  const el = document.getElementById('restchoice'); if (el) el.style.display = 'none';
+  G.phase = 'play';
+  if (window.SFX) SFX.play('heal');
+  stageBanner('休憩した', msg, '#7ee787');
+  if (v17PendingBanner) { const b = v17PendingBanner; v17PendingBanner = null; setTimeout(() => stageBanner(b[0], b[1], b[2]), 2700); }
+  cv.focus();
+  return true;
+}
+function restKey(c) {
+  const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(c);
+  if (i >= 0) chooseRest(V17_REST[i].key);
+}
+
+// ---- 登った記録（図鑑） ----
+function openRecords() {
+  const el = document.getElementById('records'); if (!el) return;
+  if (G.phase !== 'records') G.prevPhase = G.phase;
+  G.phase = 'records';
+  v17SaveRecords();
+  const got = Object.keys(V17_RECORDS.named).length, total = Object.keys(TRAITS).length;
+  const dex = Object.keys(TRAITS).map(k => {
+    const r = V17_RECORDS.named[k];
+    return r
+      ? `<div class="got"><b>『${TRAITS[k].name}』</b> ×${r.count}<small>${TRAITS[k].line}<br>${r.gun || ''}（${r.firstFloor}階で初入手）</small></div>`
+      : `<div><b>？？？</b><small>まだ集めていない</small></div>`;
+  }).join('');
+  el.innerHTML = `<div class="hd"><div><b>登った記録</b><div class="sub">名前付きの図鑑 ${got}/${total}種</div></div><div class="sub">P / Esc</div></div>
+    <div class="grid">
+      <div class="stat"><small>最高到達階</small><b>${Math.max(V17_RECORDS.best, G.best)}階</b></div>
+      <div class="stat"><small>挑戦回数</small><b>${V17_RECORDS.runs}回</b></div>
+      <div class="stat"><small>倒したボス</small><b>${V17_RECORDS.bossKills}体</b></div>
+      <div class="stat"><small>倒した中ボス／エリート</small><b>${V17_RECORDS.midbossKills}／${V17_RECORDS.eliteKills}体</b></div>
+    </div>
+    <div class="dex">${dex}</div>
+    <button data-close="1"><b>閉じる</b></button>`;
+  el.style.display = 'block';
+  el.querySelector('[data-close]').addEventListener('click', () => closeScreen());
+}
+function closeRecords() {
+  const el = document.getElementById('records'); if (el) el.style.display = 'none';
+  G.phase = (G.prevPhase && G.prevPhase !== 'records') ? G.prevPhase : 'play';
+  cv.focus();
+}
+function v17DeadRecords(x0, y0, W, H) {
+  drawIcon(ctx, 'skull', x0 + 8, y0 + H - 26, 20);
+  text(ctx, V17_RECORDS.bossKills, x0 + 17, y0 + H - 25, 8);
+  drawIcon(ctx, 'sparkle', x0 + 34, y0 + H - 26, 20);
+  text(ctx, Object.keys(V17_RECORDS.named).length + '/' + Object.keys(TRAITS).length, x0 + 42, y0 + H - 25, 8);
+  text(ctx, 'P', x0 + W - 18, y0 + H - 25, 6);
+}
+function v17DevStage() {
+  const M = G.M;
+  stageBanner(`${G.floor}階 ${M.zone.key}`, `変則:${M.modifier || 'なし'} ルート:${G.floorRoute || '-'} 部屋:${(M.specialRooms || []).map(r => V17_ROOMS[r.face].name).join('・')}`, '#8fd0ff');
+}
+function v17Frame() { v17BannerTick(); }
+
+// ---- 描画：部屋の顔（床の色と縁）・罠・印・ミニマップ・HUD ----
+function drawV17Ground(x0, x1, y0, y1) {
+  const M = G.M; if (!M) return;
+  for (const room of M.specialRooms || []) {
+    if (room.x > x1 || room.x + room.w - 1 < x0 || room.y > y1 || room.y + room.h - 1 < y0) continue;
+    const face = V17_ROOMS[room.face];
+    for (let y = Math.max(y0, room.y); y <= Math.min(y1, room.y + room.h - 1); y++)
+      for (let x = Math.max(x0, room.x); x <= Math.min(x1, room.x + room.w - 1); x++) {
+        if (!visible(x, y)) continue;
+        const X = x * TS - camX, Y = y * TS - camY;
+        for (let dy = 2; dy < 16; dy += 4) for (let dx = 2; dx < 16; dx += 4) px(ctx, X + dx, Y + dy, face.dark);
+        if (x === room.x) px(ctx, X, Y, face.col, 1, 16);
+        if (x === room.x + room.w - 1) px(ctx, X + 15, Y, face.col, 1, 16);
+        if (y === room.y) px(ctx, X, Y, face.col, 16, 1);
+        if (y === room.y + room.h - 1) px(ctx, X, Y + 15, face.col, 16, 1);
+      }
+  }
+  if (M.traps) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const tr = M.traps[y * M.w + x];
+    if (!tr || !visible(x, y)) continue;
+    const X = x * TS - camX, Y = y * TS - camY;
+    if (!tr.armed) { px(ctx, X + 3, Y + 7, 4, 10, 2); px(ctx, X + 5, Y + 5, 5, 2, 2); px(ctx, X + 9, Y + 9, 5, 2, 2); continue; }
+    const blink = Math.max(Math.abs(x - G.player.x), Math.abs(y - G.player.y)) <= 2 && ((NOW / 300) | 0) % 2;
+    px(ctx, X + 2, Y + 2, blink ? 18 : 10, 12, 12);
+    rect(ctx, X + 2, Y + 2, 12, 12, blink ? 20 : 19);
+    for (const [sx, sy] of [[5, 5], [9, 5], [7, 8], [5, 11], [9, 11]]) {
+      px(ctx, X + sx, Y + sy, 8); px(ctx, X + sx, Y + sy + 1, 6); px(ctx, X + sx - 1, Y + sy + 2, 5, 3, 1);
+    }
+  }
+}
+function drawV17Marks(idle) {
+  const M = G.M; if (!M) return;
+  for (const room of M.specialRooms || []) {
+    if (!visible(room.cx, room.cy)) continue;
+    const face = V17_ROOMS[room.face];
+    drawIconO(ctx, face.icon, room.cx * TS + 5 - camX, room.cy * TS - 12 - camY + Math.round(Math.sin(NOW / 300) * 1), face.col);
+  }
+  for (const e of G.ents) if (e.elite && alive(e) && visible(e.disp.x, e.disp.y)) {
+    drawIconO(ctx, 'sparkle', e.disp.x * TS + 11 - camX, e.disp.y * TS - 20 - camY, 20);
+    if (e.armor > 0) { px(ctx, e.disp.x * TS + 2 - camX, e.disp.y * TS - 6 - camY, 31, Math.ceil(12 * e.armor / e.armorMax), 2); }
+  }
+  if (M.propState) for (const k in M.propState) {
+    const st = M.propState[k], x = k % M.w, y = (k / M.w) | 0;
+    if (M.cover[k] < 0 || !visible(x, y)) continue;
+    if (st.kind === 'car' && st.armed) drawIconO(ctx, 'bomb', x * TS + 5 - camX, y * TS - 13 - camY, ((NOW / 400) | 0) % 2 ? 20 : 19);
+    else if (st.kind === 'vending' && !st.used) drawIconO(ctx, 'heal', x * TS + 6 - camX, y * TS - 13 - camY, 25);
+    else if (st.kind === 'desk' && !st.flipped && Math.max(Math.abs(x - G.player.x), Math.abs(y - G.player.y)) <= 1)
+      drawIconO(ctx, 'hand', x * TS + 6 - camX, y * TS - 13 - camY, 20);
+  }
+  if (M.modifier === 'wave' && M.waveAt && M.waveDone < M.waveAt.length && G.floorTurns >= M.waveAt[M.waveDone] - 3) {
+    for (const rid of M.waveRooms || []) {
+      const r = M.rooms[rid];
+      if (((NOW / 250) | 0) % 2) drawIconO(ctx, 'actSummon', r.cx * TS + 5 - camX, r.cy * TS - 12 - camY, 17);
+    }
+  }
+}
+function v17MinimapMarks(ox, oy, s) {
+  const M = G.M;
+  for (const room of M.specialRooms || []) {
+    const face = V17_ROOMS[room.face];
+    px(ctx, ox + room.x * s, oy + room.y * s, face.dark, room.w * s, room.h * s);
+    rect(ctx, ox + room.x * s, oy + room.y * s, room.w * s, room.h * s, face.col);
+    if (s >= 2) px(ctx, ox + room.cx * s, oy + room.cy * s, face.col, s, s);
+  }
+  for (const st of M.stairsList || [M.stairs]) {
+    const locked = v17StairsLocked(st);
+    const col = st.route === 'safe' ? (locked ? 23 : 25) : 17;
+    px(ctx, ox + st.x * s - 1, oy + st.y * s - 1, col, s + 2, s + 2);
+    px(ctx, ox + st.x * s, oy + st.y * s, 20, s, s);
+  }
+}
+function v17HudMarks() {
+  const M = G.M; if (!M) return;
+  // 階の札を押すと記録（Pキーでも）
+  hot(3, 3, 44, 27, { click: () => { if (G.phase === 'play') openScreen('records'); }, ic: 'records' });
+  const mod = M.modifier && V17_MODS[M.modifier];
+  if (mod) drawIconO(ctx, mod.icon, 36, 18, mod.col);
+  if (G.floorRoute === 'danger') drawIconO(ctx, 'skull', 36, 4, 17);
+  else if (G.floorRoute === 'safe') drawIconO(ctx, 'shield', 36, 4, 25);
+  else drawIconO(ctx, 'sparkle', 36, 4, 20);
+}
+
 // ---- src/70_input.js ----
 // ===== 入力：WASD（斜め同時押し）・マウス8方向吸着・キーボード完結。IME中も e.code で動く =====
 const KEYS = new Set();
@@ -4759,6 +5515,8 @@ addEventListener('keydown', e => {
   if (G.phase === 'dead') { if ((c === 'Enter' || c === 'Space' || c === 'KeyR') && NOW - G.deadT > 600) restart(); return; }
   if (G.phase === 'lineup') { if (rep) return; const L = lineupLayout(); if (c === 'ArrowRight' || c === 'Tab') G.linePage = (G.linePage + 1) % L.pages; else if (c === 'ArrowLeft') G.linePage = (G.linePage + L.pages - 1) % L.pages; else if (c === 'Escape' || c === 'Enter' || c === 'Space') closeLineup(); return; }
   if (G.phase === 'help') { if (rep) return; if (['Tab', 'Digit1', 'Digit2', 'ArrowLeft', 'ArrowRight'].includes(c)) { G.helpPage = G.helpPage === 2 ? 1 : 2; return; } closeScreen(); return; }
+  if (G.phase === 'rest') { if (!rep && typeof restKey === 'function') restKey(c); return; } // v0.17 休憩は1つ選ぶまで進まない
+  if (G.phase === 'records') { if (!rep && ['Escape', 'Enter', 'Space', 'KeyP'].includes(c)) closeScreen(); return; }
   if (G.phase === 'loot' || G.phase === 'custom') { if (!rep || MOVE[c]) gridKey(c, e.shiftKey); return; }
   if (G.phase !== 'play') return;
   if (MOVE[c]) {
@@ -4777,7 +5535,7 @@ addEventListener('keydown', e => {
     case 'KeyU': swapGun(); break;
     case 'Digit1': case 'Digit2': { const i = +c.slice(5) - 1; if (G.evoGun && G.evoGun.evoPending) chooseEvo(evoChoices(G.evoGun)[i]); else if (G.player.guns[i] && G.player.gi !== i) swapGun(); break; }
     case 'KeyR': playerAct({ t: 'reload' }); break;
-    case 'KeyE': { const p = G.player; if (p.x === G.M.stairs.x && p.y === G.M.stairs.y) playerAct({ t: 'stairs' }); else playerAct({ t: 'loot' }); break; }
+    case 'KeyE': { const p = G.player; if ((G.M.stairsList || [G.M.stairs]).some(st => p.x === st.x && p.y === st.y)) playerAct({ t: 'stairs' }); else playerAct({ t: 'loot' }); break; } // v0.17 階段2つ／仕掛けもE
     case 'KeyQ': case 'KeyH': playerAct({ t: 'wait' }); break;
     case 'KeyT': break;
     case 'KeyC': case 'Tab': openScreen('custom'); break;
@@ -4787,6 +5545,7 @@ addEventListener('keydown', e => {
     case 'KeyG': playerAct({ t: 'special' }); break;
     case 'Period': playerAct({ t: 'wait' }); break;
     case 'Slash': case 'F1': openScreen('help'); break;
+    case 'KeyP': openScreen('records'); break; // v0.17 登った記録
     case 'KeyI': if (G.phase === 'loot' || G.phase === 'custom') { G.tipDetail = !G.tipDetail; } else if (G.hoverEnt && !G.hoverEnt.disp.dead) exToggleEnemy(G.hoverEnt); else exToggleGun(); break;
     case 'Escape': G.info = null; break;
   }
@@ -5095,10 +5854,12 @@ function drawTouchControls(T) {
     tbtn(x, y, B, B, 'reload', () => playerAct({ t: 'reload' }), { z: 2, col: need && ((NOW / 300) | 0) % 2 ? 21 : 31, hl: need ? 20 : rel ? 31 : 0 }); }
   { const [x, y] = at(A.wait); tbtn(x, y, B, B, 'wait', () => playerAct({ t: 'wait' }), { z: 2 }); }
   { const [x, y] = at(A.stance); tbtn(x, y, B, B, 'stance', () => { G.stanceLatch = !G.stanceLatch; G.stance = G.stanceLatch; }, { z: 2, bg: G.stance ? 16 : 2, hl: G.stance ? 17 : 0, col: G.stance ? 21 : undefined }); }
-  const onStairs = p.x === G.M.stairs.x && p.y === G.M.stairs.y, lt = !onStairs && lootTarget();
-  if (onStairs || lt) {
+  const onStairs = (G.M.stairsList || [G.M.stairs]).some(st => p.x === st.x && p.y === st.y);
+  const inter = !onStairs && typeof v17InteractTarget === 'function' ? v17InteractTarget() : null;
+  const lt = !onStairs && !inter && lootTarget();
+  if (onStairs || inter || lt) {
     const [x, y] = at(A.ctx), blink = ((NOW / 400) | 0) % 2;
-    tbtn(x, y, B, B, onStairs ? (X, Y) => ctx.drawImage(icon('stairsUp'), X + 7, Y + 7, 12, 12) : 'hand', () => playerAct({ t: onStairs ? 'stairs' : 'loot' }), { z: 2, hl: blink ? 20 : 0, col: onStairs ? undefined : 8, name: 'ctx' });
+    tbtn(x, y, B, B, onStairs ? (X, Y) => ctx.drawImage(icon('stairsUp'), X + 7, Y + 7, 12, 12) : (inter ? inter.icon : 'hand'), () => playerAct({ t: onStairs ? 'stairs' : 'loot' }), { z: 2, hl: blink ? 20 : 0, col: onStairs ? undefined : (inter ? inter.col : 8), name: 'ctx' });
   }
   const sb = G.inv.items.find(i => i.kind === 'sbullet' && sbCompat(g, i)) || G.inv.items.find(i => i.kind === 'sbullet');
   if (sb || g.special) { const [x, y] = at(A.special); const so = g.special || sb;
@@ -5202,6 +5963,7 @@ function tEnd(id, m, cancel) {
     if (Math.hypot(m.x - t.sx, m.y - t.sy) > 6) return;
     if (G.phase === 'lineup') { const L = lineupLayout(); if (G.linePage < L.pages - 1) G.linePage++; else closeLineup(); return; }
     if (G.phase === 'help') return closeScreen();
+    if (G.phase === 'records') return closeScreen();
     if (G.phase === 'dead') { if (NOW - G.deadT > 600) restart(); return; }
     if (G.phase === 'play') mapTap(m);
   }
@@ -5380,6 +6142,7 @@ function buildDev() {
     <button data-a="spawn">敵を出す</button><button data-a="kill">敵を一掃</button><button data-a="next">次の階</button>
     <button data-a="zone">次のゾーン</button><button data-a="parts">パーツを配る</button><button data-a="reveal">地図を全部</button>
     <button data-a="heal">全回復</button><button data-a="die">倒れる(遺品)</button><button data-a="norelic">遺品を消す</button><button data-a="lineup">全キャラ見本</button><button data-a="gunlineup">全銃種見本</button>
+    <button data-a="rest">休憩選択</button><button data-a="records">登った記録</button><button data-a="stage">ステージ情報</button>
     </div><div class="row"><label class=t>階 <input type=number data-a="floor" min=1 max=99 value=1 style="width:48px"></label><button data-a="go">へ</button>
     <button data-a="save">保存</button><button data-a="reset">初期値</button><button data-a="copy">JSONコピー</button></div>
     <div class="row small" id="devinfo"></div>`;
@@ -5413,6 +6176,9 @@ function devAction(a) {
   else if (a === 'heal') { p.hp = p.maxhp; G.partner.hp = G.partner.maxhp; G.partner.down = false; }
   else if (a === 'die') { if (alive(p)) { damage(p, 999, 'none', {}); } }
   else if (a === 'norelic') clearRelic();
+  else if (a === 'rest') { if (typeof openRest === 'function') openRest(true); return; }
+  else if (a === 'records') { openScreen('records'); return; }
+  else if (a === 'stage') { if (typeof v17DevStage === 'function') v17DevStage(); }
   else if (a === 'lineup') { openLineup(); return; }
   else if (a === 'gunlineup') { openGunLineup(); return; }
   else if (a === 'save') saveSettings();
@@ -5425,7 +6191,7 @@ function devSync() {
   if (!devEl) return;
   for (const el of devEl.querySelectorAll('[data-k]')) { const k = el.dataset.k; if (el.type === 'checkbox') el.checked = !!S[k]; else el.value = S[k]; }
   for (const el of devEl.querySelectorAll('[data-v]')) el.textContent = S[el.dataset.v];
-  const info = devEl.querySelector('#devinfo'); if (info && G.M) info.textContent = `階 ${G.floor} / ${G.M.zone.key} / 手番 ${G.turn} / 敵 ${G.ents.filter(e => e.team === 'e' && alive(e)).length} / 弾 ${G.bullets.length}`;
+  const info = devEl.querySelector('#devinfo'); if (info && G.M) info.textContent = `階 ${G.floor} / ${G.M.zone.key} / 変則 ${G.M.modifier || '-'} / ルート ${G.floorRoute || '-'} / 部屋 ${(G.M.specialRooms || []).map(r => r.face).join(',')} / 手番 ${G.turn} / 敵 ${G.ents.filter(e => e.team === 'e' && alive(e)).length} / 弾 ${G.bullets.length}`;
 }
 function toggleDev() { if (!devEl) buildDev(); devEl.classList.toggle('on'); devSync(); if (!devEl.classList.contains('on')) cv.focus(); }
 
@@ -5517,7 +6283,7 @@ function frame(t) {
     if (G.fadeT && G.phase === 'stairs') fadeDissolve(clamp((NOW - G.fadeT - 300 / S.animSpeed) / (500 / S.animSpeed), 0, 1));
     if (G.fadeIn) { const k = 1 - (NOW - G.fadeIn) / 400; if (k > 0) fadeDissolve(k); else G.fadeIn = 0; }
     if (G.failT && NOW - G.failT < 200 && (G.phase === 'loot' || G.phase === 'custom')) rect(ctx, 0, 0, VW, VH, 17);
-    exFrame(); evoFrame(); updateHurtUI();
+    exFrame(); evoFrame(); if (typeof v17Frame === 'function') v17Frame(); updateHurtUI(); // v0.17 通知・休憩・記録
     if (devEl && devEl.classList.contains('on') && ((t / 500) | 0) % 2) devSync();
   } catch (err) { console.error(err); G.lastErr = err; }
   requestAnimationFrame(frame);
