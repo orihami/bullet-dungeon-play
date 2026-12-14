@@ -197,7 +197,7 @@ const ICON_SRC = {
   eye: ['..lll..', '.l...l.', 'l.kkk.l', 'l.kwk.l', '.l...l.', '..lll..'],
   skull: ['.wwww.', 'wwwwww', 'wkwwkw', 'wwwwww', '.wkkw.', '.wwww.'],
   stairsUp: ['....yy', '....yy', '..yyyy', '..yyyy', 'yyyyyy', 'yyyyyy'],
-  arrowUp: ['..w..', '.www.', 'wwwww', '..w..', '..w..'],
+  arrowUp: ['...w...', '..www..', '.wwwww.', 'wwwwwww', '...w...', '...w...', '...w...'],
   zoneHome: ['...e...', '..eee..', '.eeeee.', 'eeeeeee', '.e.n.e.', '.e.n.e.', '.eeeee.'],
   zoneOffice: ['.lllll.', '.lclcl.', '.lllll.', '.lclcl.', '.lllll.', '.lclcl.', '.ll.ll.'],
   zoneParking: ['.......', '.bbbbb.', 'bccbccb', 'bbbbbbb', 'bbbbbbb', '.k...k.', '.......'],
@@ -268,6 +268,7 @@ const ICON_SRC = {
   actSummon: ['..p..', '.ppp.', '..p..', '.ppp.', 'p.p.p', '.....', 'ppppp'],
   actDash: ['o....', '.oo..', '..ooo', '.oo..', 'o....'],
   actMove: ['.ll..', '.ll..', '..ll.', '..ll.', '.ll..', 'll...'],
+  lock: ['.lll.', 'l...l', 'yyyyy', 'yykyy', 'yyyyy', '.yyy.'],
 };
 const iconCache = {};
 function icon(name, recolor) {
@@ -759,10 +760,11 @@ defModel('relic', () => { const m = new Model(16, 16, 6); const g = m.mat('blue'
 
 // 階段（北へ上がる）
 function stairsModel(ramp) {
-  const m = new Model(16, 16, 9); const s = m.mat(ramp, 3), side = m.mat(ramp, 1), nose = m.mat(ramp, 4);
+  const m = new Model(16, 16, 10); const s = m.mat(ramp, 4), side = m.flat(20), nose = m.flat(21), tread = m.mat(ramp, 5);
   for (let k = 0; k < 4; k++) { m.box(1, 0, 0, 14, 15 - k * 4, k * 2 + 1, s); }
-  for (let k = 0; k < 4; k++) for (let x = 1; x <= 14; x++) m.set(x, 15 - k * 4, k * 2 + 1, nose);
-  m.box(0, 0, 0, 0, 15, 8, side); m.box(15, 0, 0, 15, 15, 8, side);
+  for (let k = 0; k < 4; k++) for (let x = 1; x <= 14; x++) { m.set(x, 15 - k * 4, k * 2 + 1, nose); m.set(x, 14 - k * 4, k * 2 + 1, tread); }
+  m.box(0, 0, 0, 0, 15, 9, side); m.box(15, 0, 0, 15, 15, 9, side); // 金の手すり
+  for (let x = 1; x <= 14; x++) m.set(x, 0, 9, nose); // 一番上の段の光る縁
   return m;
 }
 
@@ -2567,6 +2569,7 @@ function renderWorld() {
   for (const e of G.ents) drawMarkers(e, idle);
   drawFuseRanges(idle);
   if (typeof drawV17Marks === 'function') drawV17Marks(idle); // v0.17 分岐・仕掛け・エリートの印
+  if (typeof drawInteractMarks === 'function') drawInteractMarks(idle); // v0.17.1 インタラクト表示
   drawWorldHints(idle);
   ctx.restore();
 }
@@ -2833,32 +2836,14 @@ function drawWorldHints(idle) {
   // 手番の印（足元の角かっこが点滅）
   if (((NOW / 400) | 0) % 2 === 0) { const c = G.stance ? 17 : 31; for (const [cx, cy, a, b] of [[-8, -8, 1, 1], [7, -8, -1, 1], [-8, 7, 1, -1], [7, 7, -1, -1]]) { px(ctx, X + cx, Y + cy, c); px(ctx, X + cx + a, Y + cy, c); px(ctx, X + cx, Y + cy + b, c); } }
   let hy = Y - 34;
-  const kw = TOUCH ? -2 : 0; // タッチではキーを出さず、アイコンだけ（押す所は右下のボタン）
-  const onSt = (M.stairsList || [M.stairs]).some(st => p.x === st.x && p.y === st.y);
-  const inter = typeof v17InteractTarget === 'function' ? v17InteractTarget() : null;
-  if (onSt) { const w = TOUCH ? kw : drawKey(ctx, 'E', X - 9, hy); drawIconO(ctx, 'stairsUp', X - 9 + w + 2 + (TOUCH ? 6 : 0), hy + 2); hy -= 12; }
-  else if (inter) { const w = TOUCH ? kw : drawKey(ctx, 'E', X - 9, hy); drawIconO(ctx, inter.icon || 'hand', X - 9 + w + 2 + (TOUCH ? 6 : 0), hy + 2, inter.col); hy -= 12; }
-  else if (lootTarget()) { const w = TOUCH ? kw : drawKey(ctx, 'E', X - 9, hy); drawIconO(ctx, 'hand', X - 9 + w + 2 + (TOUCH ? 6 : 0), hy + 2); hy -= 12; }
+  if (typeof drawInteractPrompt === 'function') hy = drawInteractPrompt(X, Y) - 4; // v0.17.1 近づいたら大きなプロンプト
   const g = gun(p);
   if (g.ammo <= 0 && p.reload <= 0) { if (((NOW / 300) | 0) % 2) { if (TOUCH) drawIconO(ctx, 'reload', X - 3, hy, 21); else drawKey(ctx, 'R', X - 4, hy, true); } }
   // はじめの数手だけ、操作キー
   if (G.runs === 1 && G.floor === 1 && G.turn < 4 && !TOUCH) {
     drawKey(ctx, 'W', X - 4, Y - 46); drawKey(ctx, 'A', X - 24, Y - 4); drawKey(ctx, 'D', X + 16, Y - 4); drawKey(ctx, 'S', X - 4, Y + 12);
   }
-  // 階段の目印（危険=赤／安全=緑。分岐はミニマップでも最初から色で分かる）
-  for (const st of (M.stairsList || [M.stairs])) if (M.seen[st.y * M.w + st.x]) {
-    const b = Math.round(Math.sin(NOW / 250) * 2), col = st.route === 'safe' ? 25 : 17;
-    drawIconO(ctx, 'arrowUp', st.x * TS + 6 - camX, st.y * TS - 14 - camY + b, col);
-    drawIconO(ctx, st.route === 'safe' ? 'shield' : 'skull', st.x * TS + 6 - camX, st.y * TS - 24 - camY + b, col);
-  }
-  // あさっていない体のきらめき
-  for (const e of G.ents) if (e.dead && e.cont && e.cont.items.length && M.seen[e.y * M.w + e.x] && visible(e.x, e.y) && (e.cont.items.some(i => i.hidden) || e.isRelic || e.isPile)) {
-    // あさりの山場：開ける前に中身の色だけ見える
-    const ht = Math.max(0, ...e.cont.items.filter(i => i.hidden).map(i => itemTier(i)));
-    const col = ht >= 2 ? TIER_COL[ht] : undefined;
-    if (ht >= 2 || ((NOW / 300 + e.id) | 0) % 3 === 0) drawIconO(ctx, 'sparkle', e.x * TS + 9 - camX, e.y * TS - 2 - camY, col);
-    if (ht >= 3) drawIconO(ctx, 'sparkle', e.x * TS + 1 - camX, e.y * TS - 5 - camY, col);
-  }
+  // 階段・あされる物の目印は drawInteractMarks（v0.17.1）に集約
 }
 
 // ---- src/54_sfxdata.js ----
@@ -3725,7 +3710,7 @@ function drawHelp() {
   ctx.save(); ctx.translate(lx, ly); leg[1](); ctx.restore(); for (let i = 0; i < 12; i += 2) px(ctx, lx + 16 + i, ly + 6, i % 4 ? 19 : 17); lx += 44;
   for (let i = 0; i < 12; i += 3) px(ctx, lx + i, ly + 6, 31); for (const k of [0, 11]) { px(ctx, lx + k, ly + 4, 20); px(ctx, lx + k, ly + 8, 20); } lx += 24;
   drawIconO(ctx, 'actAim', lx, ly + 2, 17); drawIconO(ctx, 'actCharge', lx + 8, ly + 1, 19); drawIconO(ctx, 'actSummon', lx + 17, ly + 1, 35); drawIconO(ctx, 'actDash', lx + 25, ly + 2, 19); drawIconO(ctx, 'heal', lx + 32, ly + 2, 25); drawIconO(ctx, 'actMove', lx + 39, ly + 2, 6); drawIconO(ctx, 'bomb', lx + 46, ly + 1, 17); lx += 56; // 爆弾=自爆（次の手番に周り1マス）
-  drawIconO(ctx, 'sparkle', lx, ly + 2); drawIconO(ctx, 'arrowUp', lx + 10, ly + 2, 20); lx += 26;
+  drawIconO(ctx, 'arrowUp', lx, ly + 2, 17); drawIconO(ctx, 'skull', lx + 8, ly + 2, 17); drawIconO(ctx, 'arrowUp', lx + 16, ly + 2, 25); drawIconO(ctx, 'shield', lx + 24, ly + 2, 25); lx += 34;
   // ゾーン
   const zy = ly + 22; ZONES.forEach((z, i) => { drawIcon(ctx, z.icon, x0 + 10 + i * 30, zy); text(ctx, (i * 3 + 1) + '-', x0 + 19 + i * 30, zy + 2, 6); });
   drawIcon(ctx, 'skull', x0 + 130, zy); text(ctx, '13+', x0 + 138, zy + 2, 6);
@@ -5445,9 +5430,7 @@ function drawV17Marks(idle) {
     const st = M.propState[k], x = k % M.w, y = (k / M.w) | 0;
     if (M.cover[k] < 0 || !visible(x, y)) continue;
     if (st.kind === 'car' && st.armed) drawIconO(ctx, 'bomb', x * TS + 5 - camX, y * TS - 13 - camY, ((NOW / 400) | 0) % 2 ? 20 : 19);
-    else if (st.kind === 'vending' && !st.used) drawIconO(ctx, 'heal', x * TS + 6 - camX, y * TS - 13 - camY, 25);
-    else if (st.kind === 'desk' && !st.flipped && Math.max(Math.abs(x - G.player.x), Math.abs(y - G.player.y)) <= 1)
-      drawIconO(ctx, 'hand', x * TS + 6 - camX, y * TS - 13 - camY, 20);
+    // 自販機・机の印は drawInteractMarks（v0.17.1）
   }
   if (M.modifier === 'wave' && M.waveAt && M.waveDone < M.waveAt.length && G.floorTurns >= M.waveAt[M.waveDone] - 3) {
     for (const rid of M.waveRooms || []) {
@@ -5467,8 +5450,9 @@ function v17MinimapMarks(ox, oy, s) {
   for (const st of M.stairsList || [M.stairs]) {
     const locked = v17StairsLocked(st);
     const col = st.route === 'safe' ? (locked ? 23 : 25) : 17;
-    px(ctx, ox + st.x * s - 1, oy + st.y * s - 1, col, s + 2, s + 2);
-    px(ctx, ox + st.x * s, oy + st.y * s, 20, s, s);
+    const pulse = ((NOW / 300) | 0) % 2 ? 1 : 2;
+    px(ctx, ox + st.x * s - pulse, oy + st.y * s - pulse, col, s + pulse * 2, s + pulse * 2);
+    px(ctx, ox + st.x * s, oy + st.y * s, 21, s, s);
   }
 }
 function v17HudMarks() {
@@ -5480,6 +5464,113 @@ function v17HudMarks() {
   if (G.floorRoute === 'danger') drawIconO(ctx, 'skull', 36, 4, 17);
   else if (G.floorRoute === 'safe') drawIconO(ctx, 'shield', 36, 4, 25);
   else drawIconO(ctx, 'sparkle', 36, 4, 20);
+}
+
+// ---- src/69_v171.js ----
+// ===== v0.17.1 インタラクト表示（階段・宝箱・冷蔵庫・自販機・焚き火・武器棚・死体・遺品）=====
+// 触れる物は「足元の光る輪＋浮かぶバッジ」で統一。階段はさらに光の柱と大きなバッジで一目で分かる。
+// 壁の描画・光の作りには触らない（光の上に描く印だけ）。
+function interactBadge(x, y, iconName, col, big, icon2) {
+  const ic = iconO(iconName), s = big ? 2 : 1;
+  const ic2 = icon2 ? iconO(icon2) : null;
+  const w = ic.width * s + (ic2 ? ic2.width + 3 : 0) + 4, h = ic.height * s + 4;
+  const bx = Math.round(x - w / 2), by = Math.round(y - h);
+  px(ctx, bx, by, INK, w, h);
+  rect(ctx, bx, by, w, h, col);
+  px(ctx, bx + (w >> 1) - 1, by + h, col, 2, 2); // 下向きの小さな嘴
+  ctx.drawImage(ic, bx + 2, by + 2, ic.width * s, ic.height * s);
+  if (ic2) ctx.drawImage(ic2, bx + 2 + ic.width * s + 3, by + ((h - ic2.height) >> 1));
+  return { bx, by, w, h };
+}
+function interactRing(x, y, col, strong) {
+  const X = x * TS - camX, Y = y * TS - camY;
+  const pulse = ((NOW / 280) | 0) % 2;
+  const c = pulse ? col : (col === 17 ? 18 : col === 25 ? 26 : col === 20 ? 21 : 32);
+  // 角かっこ型の輪（床の模様と混ざらない）。強い方は二重
+  for (const [cx, cy, a, b] of [[0, 0, 1, 1], [15, 0, -1, 1], [0, 15, 1, -1], [15, 15, -1, -1]]) {
+    px(ctx, X + cx, Y + cy, c, 5 * a, 2); px(ctx, X + cx, Y + cy, c, 2, 5 * b);
+    if (strong) { px(ctx, X + cx + 2 * a, Y + cy + 2 * b, c, 3 * a, 1); px(ctx, X + cx + 2 * a, Y + cy + 2 * b, c, 1, 3 * b); }
+  }
+  if (strong) { // 光の柱（階段・宝箱など主役級だけ）
+    for (let k = 0; k < 5; k++) {
+      const yy = Y - 4 - k * 5 - ((NOW / 90) | 0) % 5;
+      px(ctx, X + 7, yy, k < 2 ? c : col, 2, 3);
+    }
+  }
+}
+const PROP_BADGE = {
+  fridge: ['food', 31], gunRack: ['gunI', 36], medStation: ['heal', 25],
+  supplyCrate: ['ammoBox', 20], campfire: ['elFire', 19],
+};
+function drawInteractMarks(idle) {
+  const M = G.M, p = G.player; if (!M || !p) return;
+  const bob = Math.round(Math.sin(NOW / 260) * 1.5);
+  // ---- 階段（最優先で大きく）----
+  for (const st of (M.stairsList || [M.stairs])) {
+    if (!M.seen[st.y * M.w + st.x]) continue;
+    const locked = typeof v17StairsLocked === 'function' && v17StairsLocked(st);
+    const col = locked ? 5 : st.route === 'safe' ? 25 : 17;
+    interactRing(st.x, st.y, col, true);
+    const cx = st.x * TS + 8 - camX, top = st.y * TS - 14 - camY + bob;
+    interactBadge(cx, top, 'stairsUp', col, true, locked ? 'lock' : st.route === 'safe' ? 'shield' : 'skull');
+  }
+  if (!idle) return;
+  // ---- あされる物（宝箱・遺品・山・冷蔵庫・武器棚・回復所・補給箱・焚き火・死体）----
+  for (const e of G.ents) {
+    if (!e.dead || !e.cont || !e.cont.items.length) continue;
+    if (!visible(e.x, e.y)) continue;
+    const locked = e.lockedBy && G.ents.some(o => o.id === e.lockedBy && alive(o));
+    let ic = 'hand', col = 31, strong = false;
+    if (e.isChest) { ic = locked ? 'lock' : 'sparkle'; col = locked ? 5 : 20; strong = !locked; }
+    else if (e.isRelic) { ic = 'slime'; col = 31; strong = true; }
+    else if (e.isPile) { ic = 'pack'; col = 20; }
+    else if (e.isPropLoot && PROP_BADGE[e.propKind]) { [ic, col] = PROP_BADGE[e.propKind]; strong = e.propKind === 'campfire' || e.propKind === 'gunRack'; }
+    else if (e.isPropLoot) { ic = 'hand'; col = 31; }
+    // 死体は中身の色（レア度）でバッジ色を変える
+    else { const ht = Math.max(0, ...e.cont.items.map(i => itemTier(i))); if (ht >= 2) col = TIER_COL[ht]; }
+    interactRing(e.x, e.y, col, strong);
+    interactBadge(e.x * TS + 8 - camX, e.y * TS - 8 - camY + bob, ic, col, strong);
+  }
+  // ---- 仕掛け（自販機・倒せる机）----
+  if (M.propState) for (const k in M.propState) {
+    const st = M.propState[k], x = k % M.w, y = (k / M.w) | 0;
+    if (M.cover[k] < 0 || !visible(x, y)) continue;
+    if (st.kind === 'vending' && !st.used) {
+      interactRing(x, y, 25, false);
+      interactBadge(x * TS + 8 - camX, y * TS - 10 - camY + bob, 'heal', 25, false);
+    } else if (st.kind === 'desk' && !st.flipped) {
+      interactRing(x, y, 20, false);
+      interactBadge(x * TS + 8 - camX, y * TS - 10 - camY + bob, 'hand', 20, false);
+    }
+  }
+}
+// 近づいたときの大きなプロンプト（キー＋アイコン＋短い言葉）
+function drawInteractPrompt(X, Y) {
+  const M = G.M, p = G.player;
+  const st = (M.stairsList || [M.stairs]).find(s => p.x === s.x && p.y === s.y);
+  const inter = !st && typeof v17InteractTarget === 'function' ? v17InteractTarget() : null;
+  const loot = !st && !inter ? lootTarget() : null;
+  if (!st && !inter && !loot) return Y;
+  let ic = 'hand', col = 31, label = 'LOOT';
+  if (st) {
+    const locked = typeof v17StairsLocked === 'function' && v17StairsLocked(st);
+    ic = locked ? 'lock' : 'stairsUp';
+    col = locked ? 5 : st.route === 'safe' ? 25 : 17;
+    label = locked ? 'LOCKED' : st.route === 'safe' ? 'SAFE UP' : 'DANGER UP';
+  } else if (inter) { ic = inter.icon || 'hand'; col = inter.col || 20; label = inter.kind === 'vending' ? 'HEAL' : 'PUSH'; }
+  else if (loot.isChest) { ic = 'sparkle'; col = 20; label = 'CHEST'; }
+  else if (loot.isRelic) { ic = 'slime'; col = 31; label = 'RELIC'; }
+  else if (loot.isPropLoot && PROP_BADGE[loot.propKind]) { [ic, col] = PROP_BADGE[loot.propKind]; label = loot.propKind === 'campfire' ? 'REST' : loot.propKind === 'fridge' ? 'FOOD' : loot.propKind === 'gunRack' ? 'GUNS' : 'LOOT'; }
+  const kw = TOUCH ? 0 : 11;
+  const w = kw + 14 + textW(label) + 8, h = 16;
+  const bx = Math.round(X - w / 2), by = Math.round(Y - 52 + Math.round(Math.sin(NOW / 260) * 1.5));
+  px(ctx, bx, by, INK, w, h); rect(ctx, bx, by, w, h, col);
+  let cx = bx + 3;
+  if (!TOUCH) cx += drawKey(ctx, 'E', cx, by + 3, true) + 3;
+  const icn = iconO(ic);
+  ctx.drawImage(icn, cx, by + ((h - icn.height) >> 1)); cx += icn.width + 3;
+  text(ctx, label, cx, by + 5, col === 5 ? 6 : col);
+  return by;
 }
 
 // ---- src/70_input.js ----
@@ -6108,7 +6199,7 @@ function drawHelpTouch() {
   if (lx + 40 > x0 + W) { lx = x0 + 8; ly += 15; }
   drawIconO(ctx, 'alert', lx, ly + 2); drawIconO(ctx, 'quest', lx + 6, ly + 2); drawIconO(ctx, 'sleep', lx + 13, ly + 2); drawIconO(ctx, 'reload', lx + 21, ly + 1); lx += 34;
   if (lx + 24 > x0 + W) { lx = x0 + 8; ly += 15; }
-  drawIconO(ctx, 'sparkle', lx, ly + 2); drawIconO(ctx, 'arrowUp', lx + 9, ly + 2, 20);
+  drawIconO(ctx, 'arrowUp', lx, ly + 2, 17); drawIconO(ctx, 'skull', lx + 8, ly + 2, 17); drawIconO(ctx, 'arrowUp', lx + 16, ly + 2, 25); drawIconO(ctx, 'shield', lx + 24, ly + 2, 25);
   // 開発者コンソールと閉じる
   const by = y0 + H - 30;
   tbtn(x0 + 6, by, 26, 26, 'gear', toggleDev, { z: 2 });
