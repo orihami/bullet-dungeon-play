@@ -12773,7 +12773,7 @@ townRenderPanel = function () {
     storage: ['お宝保管庫', '腹へ入れる物と、置いていく物を分ける'],
     dex: ['内臓図鑑・モンスター図鑑', '内臓は種類＝担当、種族＝性質、美味しさ＝グレード'],
     depart: ['マンション入口', 'モンスターのマンションを登る。実はここも、大きな銃の腹の中かもしれない'],
-    sign: ['里の案内', 'スライムとモンスターの里。歩いて近づき、話しかけて使う'],
+    sign: ['里の案内', 'モンスターの里。あなたは生き物ライフルそのもの。歩いて近づき、話しかけて使う'],
   };
   let body = '';
   if (kind === 'depart') {
@@ -13033,7 +13033,7 @@ gun2D = function (g) {
 const bellyDrawHandGun0 = drawHandGun;
 drawHandGun = function (e, g, X, Y, sc = 1) {
   const isPlayer = e === G.player;
-  const species = isPlayer ? 'スライム' : (e.bellySpecies || 'モンスター');
+  const species = isPlayer ? '生き物ライフル' : (e.bellySpecies || 'モンスター');
   const chewing = isPlayer && G.bellyChew;
   const jawOpen = chewing ? (Math.floor(NOW / 180) % 2) : 0;
   const drumPulse = Math.floor(NOW / 420 + (e.id || 0)) % 2; // 待機も軽く動く
@@ -13230,7 +13230,7 @@ window.__belly = {
 // 美味しさは背景色だけ（腐った・高位の追加演出なし）。マスクからはみ出さない。
 // 銃：make_gun_visuals_v5.py の add_gun()（ライフル形、口＝割れる顎、目＝スコープの
 // レンズ、腹＝ドラムマガジン）をボクセルで移植し、既存スプライトスタッキングに乗せる。
-// スライムは既存モデル＋サングラス。演出は make_gun_visuals_v6.py のドット絵の粒のみ。
+// 主人公はスライムなしで生き物ライフルそのもの。サングラスはスコープの上に乗せる。演出は make_gun_visuals_v6.py のドット絵の粒のみ。
 // 壁の描画には触らない。数値は体感待ち。
 
 // ---------- 色ユーティリティ（Python版 C/shade/mix と同じ） ----------
@@ -13741,7 +13741,7 @@ drawItem = function (it, x, y, opt = {}) {
 }
 
 // ---------- 生き物ライフル（add_gun の移植）----------
-const BV_GX = 18, BV_AXIS_Z = 8;
+const BV_GX = 16, BV_AXIS_Z = 8; // 銃の中心をモデルの中心に合わせる（自分のマスが読めるように）
 function bvAddGun(m, p = {}) {
   const jaw = p.jaw || 0, dy = p.dy || 0, dz = p.dz || 0;
   const belly = p.belly ?? 1, lump = p.lump ?? -1;
@@ -13790,6 +13790,11 @@ function bvAddGun(m, p = {}) {
     m.set(gx, 20, 15 + B, dark);
   }
   m.box(gx - 1, 16, 15 + B, gx, 17, 15 + B, steelD);
+  // サングラス（全員着用）：スコープの目を隠さないよう、頭の上に乗せた形で付ける
+  m.box(gx - 2, 19, 16 + B, gx + 2, 20, 16 + B, dark);
+  m.set(gx - 1, 20, 16 + B, white); m.set(gx + 1, 20, 16 + B, white); // 白市松の照り返し
+  m.box(gx - 2, 15, 16 + B, gx - 2, 18, 16 + B, dark); // つる
+  m.box(gx + 2, 15, 16 + B, gx + 2, 18, 16 + B, dark);
   // 銃身（伸びる時は節が連なる）
   const tipY = 30 + dy;
   const barrelZ = y => Math.round(az - dz * Math.max(0, Math.min(1, (y - 19) / Math.max(1, tipY - 19))));
@@ -13844,15 +13849,14 @@ function bvHeroSprite(p, gunOnly) {
   const key = (gunOnly ? 'gun|' : 'hero|') + [p.jaw || 0, p.dy || 0, p.dz || 0, p.belly ?? 1, p.lump ?? -1, p.blink || 0, p.pupil || 0, p.bob || 0].join(',');
   if (bvSpriteCache.has(key)) return bvSpriteCache.get(key);
   const m = new Model(32, 40, 20);
-  if (!gunOnly) bvPaste(m, MODELS.slime(), 1, 9, 0); // スライム中心 (9,17)、サングラス維持
-  bvAddGun(m, p);
+  bvAddGun(m, p); // 主人公も敵の手持ちも銃だけ（スライムは持たせない）
   const sp = bakeModel(m);
-  sp.ax -= 7; sp.ay -= 3; // モデル中心 (16,20) に対しスライム中心は (9,17)
+  // アンカーはモデル中心＝マスの中心のまま（ずらさない）
   bvSpriteCache.set(key, sp);
   if (bvSpriteCache.size > 220) bvSpriteCache.clear();
   return sp;
 }
-// 旧銃を体に焼き込まない（主人公は一体型、敵は生き物ライフルを重ねる）
+// 旧銃を体に焼き込まない（主人公は銃そのもの、敵は生き物ライフルを重ねる）
 const bvCharSprite0 = charSprite;
 charSprite = function (type, gun) { return bvCharSprite0(type, null); };
 
@@ -13960,7 +13964,7 @@ spriteItem = function (sp, x, y, k) {
   }
   return it;
 };
-// 主人公：スライム＋生き物ライフルの一体型スプライト
+// 主人公：生き物ライフルそのもの。マスいっぱいに収まる大きさで、足元のシアンの輪と向き矢印で位置が読める
 const bvDrawEnt0 = drawEnt;
 drawEnt = function (e, pos, ghost) {
   if (e !== G.player) {
@@ -13989,7 +13993,9 @@ drawEnt = function (e, pos, ghost) {
   if (D.flash && NOW < D.flash) fr = flashOf(fr, 8);
   else if (e.st && e.st.freeze > 0 && ((NOW / 200) | 0) % 2) fr = flashOf(fr, 32);
   if (e.stealthHidden) ctx.globalAlpha = 0.3;
-  ctx.drawImage(fr, X - sp.ax, Y - sp.ay - Math.round(pos.hop));
+  const PSC = 0.72; // 銃の全長がほぼ1マスに収まる大きさ（デカくて自分の位置が分からない、の対策）
+  ctx.drawImage(fr, Math.round(X - sp.ax * PSC), Math.round(Y - sp.ay * PSC - Math.round(pos.hop)),
+    Math.round(fr.width * PSC), Math.round(fr.height * PSC));
   ctx.globalAlpha = 1;
 };
 // 敵：体の横に生き物ライフル（ボクセル）。照準・リロード・射撃で顎が開く
@@ -14015,7 +14021,7 @@ entItem = function (e, ghost) {
   const it = bvEntItem0(e, ghost);
   if (!ghost && (e === G.player || e.guns.length)) {
     const pos = entPos(e), X = Math.round(pos.x - camX), Y = Math.round(pos.y - camY);
-    const sc = e.boss ? 1.55 : e.midboss ? 1.3 : 1;
+    const sc = e === G.player ? 0.72 : e.boss ? 1.55 : e.midboss ? 1.3 : 1;
     const sp = bvHeroSprite({ belly: 2 }, e !== G.player), fr = sp.frames[e.disp.dir];
     const bx0 = Math.min(it.b[0], X - sp.ax * sc), by0 = Math.min(it.b[1], Y - sp.ay * sc);
     const bx1 = Math.max(it.b[0] + it.b[2], X - sp.ax * sc + fr.width * sc);
@@ -14037,6 +14043,17 @@ livingGunArt = function (species, jawOpen, drumPulse) {
   c.x.imageSmoothingEnabled = false;
   c.x.drawImage(fr, x0, y0, w, h, Math.round((44 - w * s) / 2), Math.round((24 - h * s) / 2), Math.round(w * s), Math.round(h * s));
   return c;
+};
+// HUD・死亡画面の主人公アイコンもスライムではなく銃にする
+const bvMiniPortrait0 = miniPortrait;
+miniPortrait = function (type) {
+  if (type !== 'slime') return bvMiniPortrait0(type);
+  if (miniPortrait._gun) return miniPortrait._gun;
+  const art = livingGunArt('生き物ライフル', 0, 0); // 44x24
+  const c = mkCanvas(14, 14);
+  c.x.imageSmoothingEnabled = false;
+  c.x.drawImage(art, 2, 2, 40, 20, 0, 3, 14, 7);
+  return miniPortrait._gun = c;
 };
 gun2D = function (g) {
   if (g && g.bellyGun) return livingGunArt('スライム', 0, 0);
@@ -14126,7 +14143,7 @@ drawHUD = function () {
   const p = G.player, pos = entPos(p);
   const X = Math.round(pos.x - camX), Y = Math.round(pos.y - camY);
   const dir = p.disp.dir, [dx, dy] = DIRS[dir], rx = -dy, ry = dx;
-  const mx = X + dx * 20, my = Y + dy * 20 - 8; // マズル（口）の位置
+  const mx = X + dx * 14, my = Y + dy * 14 - 6; // マズル（口）の位置（主人公の縮小に合わせる）
   const st = bvAnimState();
   if (st) {
     const t = st.a.target;
@@ -14135,14 +14152,14 @@ drawHUD = function () {
     else if (st.idx === 3) bvFxSpeed(X + dx * 10, Y + dy * 10, dir);
     else if (st.idx === 5) { bvFxDust(tx, ty, 8); bvFxSparkle(X + rx * 2, Y + ry * 2 - 4); bvFxSparkle(tx + 7, ty - 5); }
     else if (st.idx === 6) bvFxDust(tx, ty, 5, 2);
-    else if (st.idx === 8) bvFxSparkle(X + rx * 14, Y + ry * 14 + 1);
+    else if (st.idx === 8) bvFxSparkle(X + rx * 9, Y + ry * 9 + 1);
     else if (st.idx === 9 || st.idx === 11) bvFxCrumbs(mx, my + 4, st.idx - 9);
     else if (st.idx === 14) { bvFxDust(tx, ty, 6, 1); bvFxSparkle(X + rx * 2, Y + ry * 2 - 4); bvFxSparkle(tx + 7, ty - 5); }
     else if (st.idx === 16) bvFxGas(mx, my, 0);
     else if (st.idx === 17) bvFxGas(mx, my, 1);
     else if (st.idx === 18) bvFxGas(mx, my, 2);
     else if (st.idx === 19) bvFxSpit(mx, my, dir);
-    else if (st.idx === 20) bvFxSparkle(X + rx * 14, Y + ry * 14 + 1);
+    else if (st.idx === 20) bvFxSparkle(X + rx * 9, Y + ry * 9 + 1);
     if (st.a.phase === 'finish') {
       townText(st.a.kind === 'spit' ? 'ペッ！' : 'ゲップ！', mx, my - 14, st.a.kind === 'spit' ? 39 : 25, 10, 'center');
     }
@@ -14152,14 +14169,14 @@ drawHUD = function () {
   if (p.bellyShootT && NOW - p.bellyShootT < 900) {
     const age = NOW - p.bellyShootT;
     if (age > 280) bvFxSmoke(mx, my - 2, age < 450 ? 0 : age < 650 ? 1 : 2);
-    bvFxShell(X + rx * 11, Y + ry * 11 - 10, dir, age < 160 ? 0 : age < 320 ? 2 : age < 520 ? 4 : 6);
-    if (age > 700) bvFxSparkle(X + rx * 9, Y + ry * 9 - 13);
+    bvFxShell(X + rx * 8, Y + ry * 8 - 7, dir, age < 160 ? 0 : age < 320 ? 2 : age < 520 ? 4 : 6);
+    if (age > 700) bvFxSparkle(X + rx * 6, Y + ry * 6 - 9);
     return;
   }
   // 待機：スコープの目／腹の窓がキラッ
   const idleI = Math.floor(NOW / 150) % 12;
-  if (idleI === 2 || idleI === 3) bvFxSparkle(X + rx * 9, Y + ry * 9 - 13);
-  else if (idleI === 9 || idleI === 10) bvFxSparkle(X + rx * 14, Y + ry * 14 + 3);
+  if (idleI === 2 || idleI === 3) bvFxSparkle(X + rx * 6, Y + ry * 6 - 9);
+  else if (idleI === 9 || idleI === 10) bvFxSparkle(X + rx * 9, Y + ry * 9 + 2);
 };
 window.__bellyVisuals = {
   organArt, bvItemArt, bvHeroSprite, bvAnimState, BV_SWALLOW, bvRenderMotif, bvSpeciesStyle,
@@ -14300,14 +14317,14 @@ v19Shortcuts = function (T) {
 // ヘルプは腹ビルドの説明に差し替える（旧銃・旧パーツ・満腹の説明は出さない）
 exGuide = function () {
   const rows = [
-    ['銃は1丁だけ', '生き物ライフル1丁。口＝割れる顎、目＝スコープのレンズ、腹＝ドラムマガジン。ビルドは腹の中身で決まる'],
+    ['あなたは銃そのもの', '主人公は生き物ライフル1丁。口＝割れる顎、目＝スコープのレンズ（サングラスはその上）、腹＝ドラムマガジン。ビルドは腹の中身で決まる。自分の位置は足元のシアンの輪と向き矢印'],
     ['腹に詰める', 'Cキー／腹ボタンで腹画面。内臓・肉片の弾・回復薬をドラッグで詰め替え、Rキーで回転。右が銃口側。置く時に到達マスが光る'],
     ['捕食はボタン一回', '敵を倒したら隣でE一回（スマホは捕食ボタン）。丸呑み→咀嚼→反芻して自動回収→全部回収でゲップ、入りきらない分はペッ。咀嚼中も敵と弾は進む'],
     ['内臓', '種類＝担当パラメータ、種族＝性質、美味しさ9段階＝グレード（背景色だけ）。同じ内臓でも個体差があり、特殊能力が付くことがある'],
     ['腐った内臓', '耐久が尽きると腐ってマイナスになる。里の鍛冶屋（有料・確実）か戻し薬（稀）で戻せる'],
     ['合成・レシピ', '腹画面の下に合成ボタンが出る。同種2個で美味しさ+1、心臓＋肺＝循環器などの器官系レシピもある'],
     ['階層', '5層×ステージ2〜3種がランダム。上の層ほど美味しさの帯が上がり、同じモンスターでも高グレードの内臓を落とす'],
-    ['成長', '繰り返し潜るとレベルと腹の容量が育ち、死んでも残る。初期はスライムの内臓で最弱'],
+    ['成長', '繰り返し潜るとレベルと腹の容量が育ち、死んでも残る。初期の腹には弱いスライムの内臓が入っていて最弱'],
     ['満腹ゲージはない', '腹の中がメイン。HUDのバーは腹の詰め具合。詰め具合で発動する特殊能力もある'],
     ['里', '依頼・鍛冶屋（修理・戻し・売却）・商店・保管庫・内臓図鑑。階段の上で帰還すると報酬が確定する'],
   ];
