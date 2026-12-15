@@ -4144,7 +4144,7 @@ function exGuide() {
     [exIc('skull'), '危険マス3段階：濃い赤ベタ＋点滅枠=次ターン当たる／薄い赤=2ターン先／赤の点線=射線'],
     [exIc('shield'), '安全マス：Shift（またはZ）長押し、スマホは盤面長押しで、次に動ける範囲の安全なマスが緑になる。考えるための表示で、自動では動かない'],
     [exIc('actDash'), '便利ダッシュ：見えている床をクリック／タップするとそこまで自動で歩く。敵が見えたら・敵の1マス手前・危険マスや射線の手前で止まる。何か押すと止まる。敵や射程内の直線クリックは従来どおり撃つ（Shift+クリックは常にダッシュ）'],
-    [exIc('eye'), '見渡す：Oキー／見渡すボタンでカメラだけずらして部屋を確認できる（移動キー・方向パッド・ドラッグ。ターンは進まない）。もう一度押すと戻る'],
+    [exIc('eye'), '見渡す：Oキー／見渡すボタンでカメラだけずらして部屋を確認できる（移動キー・盤面ドラッグ／タップ。ターンは進まない）。もう一度押すと戻る'],
     [exIc('eye'), '斜めに移動できる角には小さな印が出る（角を切れない所には出ない）。表示密度は右上の「簡易／標準」で切替。簡易はHP・残弾・ログだけ'],
   ])}</section>`;
   h += `<section><h3>操作と手番</h3>${exList([[exIc('hand'), 'あさる：体の上か隣で1手番。中で物を移すのは手番を使わない'], [exIc('swap'), '付け替え：カスタム画面で。手番を使わない。外れたパーツはリュックへ'], [exIc('down'), '外す：サイト・属性コア・ストックだけ。リュックへ戻る'], [exIc('strip'), '剥ぐ：銃をばらしてパーツと弾にする（銃には戻せない）'], [exIc('down'), '地面に置く：枠の外へドラッグして離す（スマホは選んで↓ボタンでも）。同じ場所に重ならず隣の空いたマスへ散らばり、拾い直せる。捨てる操作はない']])}</section>`;
@@ -7683,7 +7683,7 @@ function townRenderPanel() {
   } else if (kind === 'sign') {
     html = townPanelHead('里の案内', 'スライムとモンスターの里。歩いて近づき、話しかけて使う') +
       `<div>北：マンション入口（出発）／北西：骨鍛冶／北東：ゲル商店<br>西：依頼の骨板／東：つながりの木<br>南西：武器図鑑／南東：ねぐら保管庫</div>` +
-      `<div class="sub">PC：WASD・矢印で歩く、E・Enterで話す／使う、クリックした場所へ歩く。スマホ：方向パッドで歩く、右下ボタンで話す／使う、タップした場所へ歩く。</div>` +
+      `<div class="sub">PC：WASD・矢印で歩く、E・Enterで話す／使う、クリックした場所へ歩く。スマホ：タップした場所へ歩く、右下ボタンで話す／使う。</div>` +
       `<div class="sub">いま受けているもの：${townSelectedText()}</div>` + townCloseBtn();
   }
   el.innerHTML = html;
@@ -8533,7 +8533,7 @@ enterFloor = function (f) {
     G.suppressBanner = sup;
     if (typeof V17_BANNER !== 'undefined') V17_BANNER.until = NOW + 2000;
     logAdd(`${f}F　${mission}`, 20);
-    if (f === 1 && G.turn === 0) logAdd(TOUCH ? '方向パッドで歩く／赤いボタンで撃つ／床タップでダッシュ' : 'WASDで歩く／クリックで撃つ／床クリックでダッシュ', 7);
+    if (f === 1 && G.turn === 0) logAdd(TOUCH ? '床タップで移動／敵ダブルタップで発射／自分タップで待機' : 'WASDで歩く／クリックで撃つ／床クリックでダッシュ', 7);
   }
   return r;
 };
@@ -14996,6 +14996,158 @@ window.__bellyComplete = {
   stageArt: BC_STAGE_ART, bossSkills: BC_BOSS_SKILLS, recipes: BC_RECIPES,
   specialMech, monsterSprite: bcMonsterSprite, corpseSprite: bcCorpseSprite,
   synthOptions: bellySynthOptions, synthDo: bellySynthDo,
+};
+
+// ---- src/88_belly_touch.js ----
+// ===== スマホ操作：タップ中心（方向パッド・撃つ・待機・構えボタンを廃止） =====
+// 敵のないところをタップ＝そこへ歩く（便利ダッシュ。敵が見えたら・敵の1マス手前・
+// 危険マス／射線の手前で止まる安全停止はそのまま）。
+// 敵をタップ＝そちらを向いて情報（手番は使わない）。同じ敵をもう一度タップ＝その方向へ発射。
+// 自分をタップ＝1手番待機。
+// リロードだけはボタンで残す：タップ先のマスに意味がなく、空きマスタップ（移動）や
+// 自分タップ（待機）と取り違えると事故になるため。残弾が空なら敵ダブルタップでも
+// 自動でリロードに入る（既存仕様）ので、ボタンは「撃つ前に込め直す」ためのもの。
+// 捕食・階段・仕掛けのボタン、回復／腹／見渡すのショートカットはタップ代替できないので残す。
+// PC操作は不変。数値（ダブルタップ間隔など）は体感待ちの初期値。
+
+const BTAP = { lastEnemy: null, hintT: 0 };
+const BTAP_DOUBLE_MS = 450; // ダブルタップ判定間隔（体感待ち）
+
+// ---- 方向パッドは描かない（里でもタップで歩く。話す／使うボタンだけ残る） ----
+drawPad = function () {};
+
+// ---- 下のボタン：リロード＋（捕食／階段／仕掛けが出るときだけ）だけ ----
+drawTouchControls = function (T) {
+  if (G.phase !== 'play') return;
+  G.stance = false; G.stanceLatch = false; // 構えボタン廃止に伴い、タッチでは構え状態を持たない
+  const p = G.player, g = gun(p), st = gunStats(g);
+  const rel = p.reload > 0, empty = g.ammo <= 0;
+  const need = empty && !rel && (reserve() > 0 || S.infAmmo);
+  // リロード（右下。旧・撃つボタンの位置）
+  const W = 56, H = 42, bx = VW - W - 4, by = VH - H - 4;
+  tbtn(bx, by, W, H, (X, Y) => {
+    const k = rel ? ((NOW / 100) | 0) % 2 : 0;
+    ctx.drawImage(icon('reload', rel ? (k ? 31 : 32) : need && ((NOW / 300) | 0) % 2 ? 21 : 31), X + ((W - 16) >> 1), Y + 3, 16, 16);
+    if (typeof townText === 'function') townText(rel ? '込め中' : 'リロード', X + W / 2, Y + 22, 8, 10, 'center');
+    if (rel) segBar(X + 8, Y + 35, st.rel - p.reload, st.rel, 31, 3, 1, 2);
+  }, () => playerAct({ t: 'reload' }), { hl: need ? 20 : rel ? 31 : 0, name: 'reload' });
+  // 捕食／階段／仕掛け（出るときだけ、リロードの左）
+  const onStairs = (G.M.stairsList || [G.M.stairs]).some(s2 => p.x === s2.x && p.y === s2.y);
+  const inter = !onStairs && typeof v17InteractTarget === 'function' ? v17InteractTarget() : null;
+  const lt = !onStairs && !inter && !G.bellyAuto && lootTarget(); // 捕食の自動進行中はボタンを出さない
+  if (onStairs || inter || lt) {
+    const blink = ((NOW / 400) | 0) % 2;
+    const isCorpse = lt && !lt.isChest && !lt.isRelic && !lt.isPile && !lt.propKind;
+    const cx = bx - W - 6;
+    if (isCorpse) {
+      // 捕食は大きなボタン一回で、丸呑み→咀嚼→自動回収まで完結する（既定ルール維持）
+      tbtn(cx, by, W, H, (X, Y) => {
+        ctx.drawImage(icon('hand', 8), X + ((W - 24) >> 1), Y + 2, 24, 24);
+        if (typeof townText === 'function') townText('捕食', X + W / 2, Y + 27, 8, 11, 'center');
+      }, () => playerAct({ t: 'loot' }), { hl: blink ? 20 : 0, name: 'eat' });
+    } else {
+      const label = onStairs ? '階段' : inter ? (inter.label || '使う') : 'あさる';
+      tbtn(cx, by, W, H, (X, Y) => {
+        const ic = onStairs ? 'stairsUp' : inter ? inter.icon : 'hand';
+        ctx.drawImage(icon(ic, onStairs ? undefined : inter ? inter.col : 8), X + ((W - 20) >> 1), Y + 2, 20, 20);
+        if (typeof townText === 'function') townText(label, X + W / 2, Y + 25, 8, 10, 'center');
+      }, () => playerAct({ t: onStairs ? 'stairs' : 'loot' }), { hl: blink ? 20 : 0, name: 'ctx' });
+    }
+  }
+};
+
+// ---- タッチ入口：盤面タップだけを受ける（方向パッド・撃つボタンの当たり判定を消す） ----
+// 里の「話す／使う」円ボタンだけは従来どおり（TCH.fire 経由で townInteract になる）。
+const btTStart0 = tStart;
+tStart = function (id, m) {
+  if (G.phase === 'play' && !hitButton(m)) {
+    const T = G.lay || touchLayout();
+    const townTalk = G.inHome && Math.hypot(m.x - T.fx, m.y - T.fy) <= T.r + 8;
+    if (!townTalk) {
+      if (!hitButton(m) && exTouchEat()) { TCH.eat = id; return; }
+      TCH.tap = { id, x: m.x, y: m.y, sx: m.x, sy: m.y };
+      // 長押しで安全マス／見渡しドラッグ（v0.19.1）は維持
+      if (!G.inHome && typeof V191 !== 'undefined') {
+        V191.safeTouch = { id, t: NOW, sx: m.x, sy: m.y, consumed: false, lookDx: V191.look.dx, lookDy: V191.look.dy };
+      }
+      return;
+    }
+  }
+  return btTStart0(id, m);
+};
+
+// ---- 盤面タップの意味付け ----
+const btMapTap0 = mapTap; // 里＝そこへ歩く／相手なら話しかける、ダンジョン＝便利ダッシュ＋向く・情報
+mapTap = function (m) {
+  if (G.inHome || G.phase !== 'play') return btMapTap0(m);
+  if (typeof V191 !== 'undefined' && V191.look.on) return btMapTap0(m); // 見渡し中はカメラ移動
+  const p = G.player;
+  const md = screenToDraw(m);
+  const tx = Math.floor((md.x + camX) / TS), ty = Math.floor((md.y + camY + 6) / TS);
+  // 自分をタップ＝待機（1手番）
+  if (tx === p.x && ty === p.y) {
+    BTAP.lastEnemy = null;
+    playerAct({ t: 'wait' });
+    return;
+  }
+  const foe = G.ents.find(o => o.team === 'e' && alive(o) && o.x === tx && o.y === ty && visible(tx, ty));
+  if (foe) {
+    const now = performance.now();
+    const last = BTAP.lastEnemy;
+    if (last && last.id === foe.id && now - last.t <= BTAP_DOUBLE_MS) {
+      // ダブルタップ＝その敵の方向へ発射
+      BTAP.lastEnemy = null;
+      const d = sector(foe.x - p.x, foe.y - p.y);
+      if (G.queue.length || cur) G.buffer = { t: 'shoot', d };
+      else playerAct({ t: 'shoot', d });
+      return;
+    }
+    // 1回目＝向いて情報だけ（手番は使わない）。誤タップで撃たないための切り分け
+    BTAP.lastEnemy = { id: foe.id, t: now };
+    btMapTap0(m);
+    if (now - BTAP.hintT > 4000) { BTAP.hintT = now; logAdd('もう一度タップで発射', 31); }
+    return;
+  }
+  // 敵のないところ＝そこへ歩く（便利ダッシュ。安全停止は既存のまま）
+  BTAP.lastEnemy = null;
+  return btMapTap0(m);
+};
+
+// ---- ヘルプ（タッチ版）をタップ操作の説明に差し替える ----
+drawHelpTouch = function () {
+  dimScreen();
+  const rows = [
+    '敵のないところをタップ：そこへ歩く',
+    '　（敵・危険マスの手前で止まる）',
+    '敵をタップ：向いて情報',
+    '敵をダブルタップ：その方向へ発射',
+    '自分をタップ：1手番待機',
+    'リロードボタン：弾を込め直す',
+    '　（残弾0で撃とうとしても自動で込める）',
+    '捕食ボタン：丸呑みから回収まで一回',
+    '回復／腹ボタン：回復薬・腹画面',
+    '長押し：安全マス（緑）を見る',
+    '2本指ピンチ：ズーム',
+  ];
+  const W = Math.min(VW - 8, 250), rowH = 16, H = rows.length * rowH + 52;
+  const x0 = ((VW - W) / 2) | 0, y0 = Math.max(4, ((VH - H) / 2) | 0);
+  plate(x0, y0, W, H);
+  townText('スマホの操作', x0 + W / 2, y0 + 6, 20, 11, 'center');
+  rows.forEach((r, i) => townText(r, x0 + 12, y0 + 24 + i * rowH, 8, 10));
+  const by = y0 + H - 30;
+  tbtn(x0 + 6, by, 26, 26, 'gear', toggleDev, { z: 2 });
+  tbtn(x0 + W - 32, by, 26, 26, 'cross', closeScreen, { z: 2 });
+  const gx = x0 + ((W - 36) >> 1);
+  tbtn(gx, by, 36, 26, X => { drawIcon(ctx, 'gunI', X + 6, by + 11); drawIcon(ctx, 'quest', X + 20, by + 10); }, () => { G.helpPage = 2; }, { name: 'guide', hl: 20 });
+  G.rGuideBtn = { x: gx, y: by, w: 36, h: 26 };
+};
+
+// ---- ガイドにスマホ操作の行を足す ----
+const btExGuide0 = exGuide;
+exGuide = function () {
+  const html = btExGuide0();
+  const row = `<div class="ln"><b>スマホ操作</b>：敵のないところをタップで移動（敵・危険の手前で止まる）、敵をダブルタップで発射、自分をタップで待機。リロードはボタン（残弾0なら自動でも込める）</div>`;
+  return html.replace('</section>', row + '</section>');
 };
 
 // ---- src/90_main.js ----
