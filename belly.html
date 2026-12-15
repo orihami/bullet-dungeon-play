@@ -13230,7 +13230,8 @@ window.__belly = {
 // 美味しさは背景色だけ（腐った・高位の追加演出なし）。マスクからはみ出さない。
 // 銃：make_gun_visuals_v5.py の add_gun()（ライフル形、口＝割れる顎、目＝スコープの
 // レンズ、腹＝ドラムマガジン）をボクセルで移植し、既存スプライトスタッキングに乗せる。
-// 主人公はスライムなしで生き物ライフルそのもの。サングラスはスコープの上に乗せる。演出は make_gun_visuals_v6.py のドット絵の粒のみ。
+// 主人公はスライムなしで生き物ライフルそのもの。敵・住民はモンスターの姿で、敵の弾は口から吐く。
+// サングラスはスコープの上に乗せる。演出は make_gun_visuals_v6.py のドット絵の粒のみ。
 // 壁の描画には触らない。数値は体感待ち。
 
 // ---------- 色ユーティリティ（Python版 C/shade/mix と同じ） ----------
@@ -13849,14 +13850,14 @@ function bvHeroSprite(p, gunOnly) {
   const key = (gunOnly ? 'gun|' : 'hero|') + [p.jaw || 0, p.dy || 0, p.dz || 0, p.belly ?? 1, p.lump ?? -1, p.blink || 0, p.pupil || 0, p.bob || 0].join(',');
   if (bvSpriteCache.has(key)) return bvSpriteCache.get(key);
   const m = new Model(32, 40, 20);
-  bvAddGun(m, p); // 主人公も敵の手持ちも銃だけ（スライムは持たせない）
+  bvAddGun(m, p); // 銃なのは主人公だけ（スライムは持たせない）
   const sp = bakeModel(m);
   // アンカーはモデル中心＝マスの中心のまま（ずらさない）
   bvSpriteCache.set(key, sp);
   if (bvSpriteCache.size > 220) bvSpriteCache.clear();
   return sp;
 }
-// 旧銃を体に焼き込まない（主人公は銃そのもの、敵は生き物ライフルを重ねる）
+// 旧銃を体に焼き込まない（主人公は銃そのもの、敵・住民はモンスターの姿だけ）
 const bvCharSprite0 = charSprite;
 charSprite = function (type, gun) { return bvCharSprite0(type, null); };
 
@@ -13980,7 +13981,7 @@ drawEnt = function (e, pos, ghost) {
       if (sc !== 1) ctx.drawImage(flashOf(fr, col), Math.round(X - sp.ax * sc), Math.round(Y - sp.ay * sc - Math.round(pos.hop)), Math.round(fr.width * sc), Math.round(fr.height * sc));
       else ctx.drawImage(flashOf(fr, col), X - sp.ax, Y - sp.ay - Math.round(pos.hop));
       ctx.globalAlpha = 1;
-      if (e.guns.length) drawHandGun(e, gun(e), X, Y - Math.round(pos.hop), sc); // 銃は色を重ね直す
+      // 敵はモンスターの姿だけ。銃は主人公だけ（敵の弾は口から吐く）
       if (e.bellyVariant === 'arc' && ((NOW / 240 + e.id) | 0) % 2 === 0) bvFxSparkle(X + 9, Y - 14, 21, 20);
     }
     return r;
@@ -13998,31 +13999,42 @@ drawEnt = function (e, pos, ghost) {
     Math.round(fr.width * PSC), Math.round(fr.height * PSC));
   ctx.globalAlpha = 1;
 };
-// 敵：体の横に生き物ライフル（ボクセル）。照準・リロード・射撃で顎が開く
-drawHandGun = function (e, g, X, Y, sc = 1) {
-  if (e === G.player) return;
+// 敵・住民に銃は持たせない。銃なのは主人公だけ。
+// 敵の弾は口から吐く：照準中は口が開いて肉片が覗き、撃った直後は吐き出しの粒が出る
+function bvEnemyMouth(e, X, Y, sc = 1) {
+  if (!e || e === G.player || e.team !== 'e' || !alive(e)) return;
   const D = e.disp;
-  let p;
-  if (e.bellyShootT && NOW - e.bellyShootT < 700) {
-    const s = bvShootParams(NOW - e.bellyShootT);
-    p = s ? s.p : { jaw: 0, belly: 2 };
-  } else {
-    const aiming = D.aim >= 0, reloading = D.reload > 0;
-    const idle = bvIdleParams(NOW, (e.id || 0) * 3);
-    p = { belly: 2, jaw: aiming ? 2 : reloading ? 1 : idle.jaw, blink: idle.blink, pupil: aiming ? 1 : idle.pupil, bob: idle.bob };
+  const aiming = D.aim >= 0;
+  const shotAge = e.bellyShootT ? NOW - e.bellyShootT : 1e9;
+  if (!aiming && shotAge >= 420) return;
+  const [dx, dy] = DIRS[D.dir], rx = -dy, ry = dx;
+  const mx = Math.round(X + dx * 7 * sc), my = Math.round(Y - 6 * sc + dy * 5 * sc);
+  const open = aiming ? ((NOW / 180 + (e.id || 0)) | 0) % 2 : 1;
+  // 口（暗い楕円＋牙）。体の前面に小さく置くだけで、銃の形にはしない
+  px(ctx, mx - 2, my - 1, INK, 5, 3);
+  px(ctx, mx - 1, my, 16, 3, 1);
+  if (open) px(ctx, mx, my, 17);
+  px(ctx, mx - 2, my - 1, 14); px(ctx, mx + 2, my - 1, 14); // 牙
+  if (aiming) { // 吐く前の肉片（脈打つ）
+    if (((NOW / 240) | 0) % 2 === 0) px(ctx, mx + dx * 3 - 1, my + dy * 3 - 1, 19, 2, 2);
+  } else { // 吐き出しの粒
+    const k = 3 + Math.floor(shotAge / 90);
+    for (const [along, side, col] of [[k, 0, 17], [k + 2, 1, 19], [k + 1, -2, 14], [k + 4, 0, 16]])
+      px(ctx, Math.round(mx + dx * along + rx * side), Math.round(my + dy * along + ry * side), col);
   }
-  const sp = bvHeroSprite(p, true), fr = sp.frames[D.dir];
-  if (sc !== 1) ctx.drawImage(fr, Math.round(X - sp.ax * sc), Math.round(Y - sp.ay * sc), Math.round(fr.width * sc), Math.round(fr.height * sc));
-  else ctx.drawImage(fr, X - sp.ax, Y - sp.ay);
+}
+drawHandGun = function (e, g, X, Y, sc = 1) {
+  // 旧経路（既存モデルの手持ち銃）も含めて、主人公以外に銃を描かない
+  if (e && e.team === 'e') bvEnemyMouth(e, X, Y, sc);
 };
-// 外枠を一体型スプライトに合わせる（壁越しの重なり判定用）
+// 外枠を主人公の銃スプライトに合わせる（壁越しの重なり判定用。敵はモンスターの姿のまま）
 const bvEntItem0 = entItem;
 entItem = function (e, ghost) {
   const it = bvEntItem0(e, ghost);
-  if (!ghost && (e === G.player || e.guns.length)) {
+  if (!ghost && e === G.player) {
     const pos = entPos(e), X = Math.round(pos.x - camX), Y = Math.round(pos.y - camY);
-    const sc = e === G.player ? 0.72 : e.boss ? 1.55 : e.midboss ? 1.3 : 1;
-    const sp = bvHeroSprite({ belly: 2 }, e !== G.player), fr = sp.frames[e.disp.dir];
+    const sc = 0.72;
+    const sp = bvHeroSprite({ belly: 2 }, false), fr = sp.frames[e.disp.dir];
     const bx0 = Math.min(it.b[0], X - sp.ax * sc), by0 = Math.min(it.b[1], Y - sp.ay * sc);
     const bx1 = Math.max(it.b[0] + it.b[2], X - sp.ax * sc + fr.width * sc);
     const by1 = Math.max(it.b[1] + it.b[3], Y - sp.ay * sc + fr.height * sc);
@@ -14179,7 +14191,7 @@ drawHUD = function () {
   else if (idleI === 9 || idleI === 10) bvFxSparkle(X + rx * 9, Y + ry * 9 + 2);
 };
 window.__bellyVisuals = {
-  organArt, bvItemArt, bvHeroSprite, bvAnimState, BV_SWALLOW, bvRenderMotif, bvSpeciesStyle,
+  organArt, bvItemArt, bvHeroSprite, bvAnimState, BV_SWALLOW, bvRenderMotif, bvSpeciesStyle, bvEnemyMouth,
   motifs: Object.keys(BV_ORGAN_ART).length,
 };
 
@@ -14317,7 +14329,7 @@ v19Shortcuts = function (T) {
 // ヘルプは腹ビルドの説明に差し替える（旧銃・旧パーツ・満腹の説明は出さない）
 exGuide = function () {
   const rows = [
-    ['あなたは銃そのもの', '主人公は生き物ライフル1丁。口＝割れる顎、目＝スコープのレンズ（サングラスはその上）、腹＝ドラムマガジン。ビルドは腹の中身で決まる。自分の位置は足元のシアンの輪と向き矢印'],
+    ['あなたは銃そのもの', '銃なのは主人公の生き物ライフル1丁だけ。敵も住民もモンスターの姿で、敵の弾は口から吐いてくる（照準中は口が開いて肉片が覗く）。口＝割れる顎、目＝スコープのレンズ（サングラスはその上）、腹＝ドラムマガジン。ビルドは腹の中身で決まる。自分の位置は足元のシアンの輪と向き矢印'],
     ['腹に詰める', 'Cキー／腹ボタンで腹画面。内臓・肉片の弾・回復薬をドラッグで詰め替え、Rキーで回転。右が銃口側。置く時に到達マスが光る'],
     ['捕食はボタン一回', '敵を倒したら隣でE一回（スマホは捕食ボタン）。丸呑み→咀嚼→反芻して自動回収→全部回収でゲップ、入りきらない分はペッ。咀嚼中も敵と弾は進む'],
     ['内臓', '種類＝担当パラメータ、種族＝性質、美味しさ9段階＝グレード（背景色だけ）。同じ内臓でも個体差があり、特殊能力が付くことがある'],
@@ -14551,7 +14563,8 @@ drawEnt = function (e, pos, ghost) {
     ctx.globalAlpha = 1;
     if (e.bellyVariant === 'arc' && ((NOW / 240 + e.id) | 0) % 2 === 0 && typeof bvFxSparkle === 'function') bvFxSparkle(X + 9, Y - 14, 21, 20);
   }
-  if (e.guns.length) drawHandGun(e, gun(e), X, Y - Math.round(pos.hop) + bob, sc);
+  // 敵はモンスターの姿だけ。銃は主人公だけ（敵の弾は口から吐く合図だけ出す）
+  if (e.guns.length && typeof bvEnemyMouth === 'function') bvEnemyMouth(e, X, Y - Math.round(pos.hop) + bob, sc);
 };
 // 死体も種族の姿で倒れる
 const bcSpriteItem0 = spriteItem;
