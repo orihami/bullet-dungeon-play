@@ -10971,7 +10971,7 @@ function drawLineup() { if (G.lineMode === 'guns') return drawGunLineup();
 
 // ---- src/85_belly.js ----
 // ===== v0.22 銃の腹ビルド（本実装）=====
-// 固定の生き物ライフル1丁の腹（ドラムマガジン）に内臓・弾・回復・食料を詰めてビルドする。
+// 固定の生き物ライフル1丁の腹（ドラムマガジン）に内臓・弾・回復を詰めてビルドする。
 // 捕食＝丸呑みして咀嚼、撃つ＝肉片の弾を吐き出す。旧銃・旧パーツ・旧特殊弾の入手経路は全部こちらへ置き換える。
 // 数値はすべて体感待ちの初期値。壁の描画には触らない。
 
@@ -11303,7 +11303,6 @@ function seedBelly() {
     mk('skin', rect(2, 2), 0, 2),
     { uid: bellyUid++, kind: 'ammo', n: 16, w: 1, h: 1, x: 2, y: 2, rot: false, hidden: false },
     { uid: bellyUid++, kind: 'heal', n: 1, w: 1, h: 1, x: 3, y: 2, rot: false, hidden: false },
-    { uid: bellyUid++, kind: 'food', n: 1, w: 1, h: 1, x: 4, y: 2, rot: false, hidden: false },
   ];
 }
 function bellyLoad() {
@@ -11443,7 +11442,7 @@ function bellyBuild(items, contW, contH) {
     if (o.organ === 'shell' && nOrgans.length >= 3) { add('def', 0.8 * Math.max(0, mul)); add('reflect', 0.08); }
     if (o.organ === 'skin') add('def', 0.08 * Math.min(4, nOrgans.length) * Math.max(0, mul));
     if (o.organ === 'cheek' && ns.some(n => n.kind === 'ammo')) add('mag', 0.5 * Math.max(0, mul));
-    if (o.organ === 'jaw' && ns.some(n => n.kind === 'food' || n.kind === 'ammo')) add('chew', -0.4);
+    if (o.organ === 'jaw' && ns.some(n => n.kind === 'ammo')) add('chew', -0.4);
     if (o.organ === 'muscle') for (const n of nOrgans) if (['fang', 'claw', 'jaw'].includes(n.organ)) add('melee', 0.5 * Math.max(0, mul));
     if (o.organ === 'elecSac' && nOrgans.some(n => n.organ === 'bone' || n.organ === 'shell')) add('chain', 0.5 * Math.max(0, mul));
     if (o.organ === 'brain') add('crit', 1.5 * Math.min(4, nOrgans.length) * Math.max(0, mul));
@@ -11809,7 +11808,7 @@ drawItem = function (it, x, y, opt = {}) {
 };
 function itemDisplayName(it) {
   if (it.kind === 'organ') return organName(it);
-  return { heal: '回復薬', food: '食料', ammo: `肉片の弾 ${it.n}発`, coins: `コイン ${it.n}枚`, restore: '戻し薬（腐った内臓を戻す）' }[it.kind] || it.kind;
+  return { heal: '回復薬', ammo: `肉片の弾 ${it.n}発`, coins: `コイン ${it.n}枚`, restore: '戻し薬（腐った内臓を戻す）' }[it.kind] || it.kind;
 }
 function organDescHTML(it) {
   const def = ORGANS[it.organ];
@@ -11899,7 +11898,7 @@ function itemImgHTML(it, cellPx) {
     const art = organArt(it, 18);
     return `<img src="${art.toDataURL()}" width="${it.w * cellPx}" height="${it.h * cellPx}" alt="">`;
   }
-  const ic = { heal: 'heal', food: 'food', ammo: 'ammoBox', coins: 'sparkle', restore: 'sparkle' }[it.kind] || 'quest';
+  const ic = { heal: 'heal', ammo: 'ammoBox', coins: 'sparkle', restore: 'sparkle' }[it.kind] || 'quest';
   return exImg(icon(ic), Math.max(2, Math.round(cellPx / 14)));
 }
 function renderBellyUI(force) {
@@ -11915,7 +11914,7 @@ function renderBellyUI(force) {
   const title = bellyMode === 'loot' ? '反芻（はんすう）' : '銃の腹';
   const sub = bellyMode === 'loot'
     ? '口の中で噛み直している。腹へ移す物を選ぼう。全部回収でゲップ、残すとペッ'
-    : '内臓・弾・回復・食料を詰め替える。右が銃口側。置く時に到達マスが光る';
+    : '内臓・弾・回復を詰め替える。右が銃口側。置く時に到達マスが光る';
   // 左リスト：全アイテム
   const allItems = [];
   for (const { cont, tag } of conts) for (const it of cont.items) allItems.push({ it, cont, tag });
@@ -11938,14 +11937,14 @@ function renderBellyUI(force) {
   let desc = '';
   if (bellySel && !bellySel.hidden) {
     desc = `<b>${itemDisplayName(bellySel)}</b>` + (bellySel.kind === 'organ' ? organDescHTML(bellySel)
-      : `<div class="one">${{ heal: '体力を回復し、状態異常も消える（回復効率で増える）', food: '任意タイミングで食べて少し回復＋内臓の耐久も少し戻る', ammo: '腹に置けばリロードで自動使用', coins: '里で修理・買い物に使う', restore: '腐った内臓を1つ、元の美味しさに戻す（稀）' }[bellySel.kind] || ''}</div>`);
+      : `<div class="one">${{ heal: '体力を回復し、状態異常も消える（回復効率で増える）', ammo: '腹に置けばリロードで自動使用', coins: '里で修理・買い物に使う', restore: '腐った内臓を1つ、元の美味しさに戻す（稀）' }[bellySel.kind] || ''}</div>`);
   } else desc = '<div class="sub">物を選択すると説明が出る。ドラッグで移動、Rキー／回転ボタンで回す</div>';
   const inLoot = bellySelFrom && G.lootC && bellySelFrom === G.lootC;
   bellyEl.innerHTML = `<div class="panel">
     <div class="hd"><div><b>${title}</b><div class="sub">${sub}</div></div>
     <div class="sub">Lv${B.level} 腹 ${st.usedCells}/${st.totalCells}（${Math.round(st.fill * 100)}%）<br>${buildSummaryLines(st).join('<br>')}</div></div>
     <div class="main"><div class="list">${list}</div><div class="grids">${grids}</div></div>
-    <div class="desc">${desc}</div>
+    <div class="desc">${desc}${typeof bellySynthHTML === 'function' ? bellySynthHTML() : ''}</div>
     <div class="btns">
       ${bellyMode === 'loot' ? '<button data-bellybtn="takeall">全部取る（Q）</button>' : ''}
       <button data-bellybtn="move" ${bellySel && !bellySel.hidden ? '' : 'disabled'}>${bellyMode === 'loot' ? (inLoot ? '腹へ移す' : '口へ戻す') : '使う'}</button>
@@ -11988,6 +11987,8 @@ function bellyTakeAll() {
   renderBellyUI(true);
 }
 function bellyClick(e) {
+  const synBtn = e.target.closest('[data-bellysynth]');
+  if (synBtn && !synBtn.disabled && typeof bellySynthDo === 'function') { bellySynthDo(+synBtn.dataset.bellysynth); return; }
   const btn = e.target.closest('[data-bellybtn]');
   if (btn && !btn.disabled) {
     const a = btn.dataset.bellybtn;
@@ -12154,7 +12155,7 @@ gridKey = function (c, shift) {
   }
   if (bellyGridKey0) bellyGridKey0(c, shift);
 };
-// アイテム使用（回復・食料・戻し薬は任意タイミング）
+// アイテム使用（回復・戻し薬は任意タイミング）
 const bellyUseItem0 = useItem;
 useItem = function (it) {
   const p = G.player, st = currentBuild();
@@ -12166,16 +12167,6 @@ useItem = function (it) {
     p.st = { burn: 0, freeze: 0, poison: 0 };
     if (window.SFX) SFX.play('heal');
     logAdd(`回復薬で体力が${amt}戻った`, 25);
-    buildCacheKey = ''; bellySave();
-    return true;
-  }
-  if (it.kind === 'food') {
-    contRemove(G.inv, it);
-    const amt = Math.round(4 * st.healEff);
-    p.hp = Math.min(p.maxhp, p.hp + amt); p.disp.hp = p.hp;
-    for (const o of bellyLoad().belly.filter(i => i.kind === 'organ' && i.taste > 1)) o.dur = Math.min(o.durMax, o.dur + 4);
-    if (window.SFX) SFX.play('heal');
-    logAdd(`食料を食べて体力が${amt}戻り、内臓も少し元気になった`, 25);
     buildCacheKey = ''; bellySave();
     return true;
   }
@@ -12410,7 +12401,7 @@ saveRelic = function () {
   const B = bellyLoad();
   const items = [];
   for (const it of B.belly.slice()) {
-    if (['coins', 'ammo', 'heal', 'food', 'restore'].includes(it.kind)) {
+    if (['coins', 'ammo', 'heal', 'restore'].includes(it.kind)) {
       contRemove(G.inv, it); it.hidden = false; items.push(it);
     }
   }
@@ -12498,7 +12489,7 @@ function autoCollectPredation(target) {
   for (const it of items) it.hidden = false;
   const prio = it => it.kind === 'organ' ? 100 + (it.taste || 0) * 10 + (it.special ? 5 : 0)
     : it.kind === 'restore' ? 80 : it.kind === 'heal' ? 70 : it.kind === 'coins' ? 60
-    : it.kind === 'ammo' ? 50 : it.kind === 'food' ? 40 : 10;
+    : it.kind === 'ammo' ? 50 : 10;
   items.sort((a, b) => prio(b) - prio(a));
   const taken = [];
   for (const it of items) {
@@ -12561,7 +12552,7 @@ playerAct = function (a) {
       return false;
     }
   }
-  if (a.t === 'heal' || a.t === 'food') {
+  if (a.t === 'heal') {
     if (G.phase !== 'play' || G.queue.length || !alive(p)) return bellyPlayerAct0(a);
     const it = G.inv.items.find(i => i.kind === a.t);
     if (!it) { ev({ t: 'deny', id: p.id, why: 'heal' }); return false; }
@@ -12606,8 +12597,8 @@ endPlayerTurn = function (a) {
 };
 // 休憩所：食事→消化、武器強化→内臓の手入れ
 if (typeof V17_REST !== 'undefined') {
-  const food = V17_REST.find(c => c.key === 'food');
-  if (food) { food.name = '消化'; food.line = () => '体力を少し回復し、内臓の耐久も戻る'; }
+  const digestRest = V17_REST.find(c => c.key === 'food');
+  if (digestRest) { digestRest.key = 'digest'; digestRest.name = '消化'; digestRest.line = () => '体力を少し回復し、内臓の耐久も戻る'; }
   const up = V17_REST.find(c => c.key === 'upgrade');
   if (up) { up.name = '内臓の手入れ'; up.line = () => '腐った内臓を1つ戻す。なければ耐久を大きく回復'; }
   const ammo = V17_REST.find(c => c.key === 'ammo');
@@ -12615,11 +12606,11 @@ if (typeof V17_REST !== 'undefined') {
 }
 const bellyChooseRest0 = typeof chooseRest === 'function' ? chooseRest : null;
 chooseRest = function (key) {
-  if (key === 'food' || key === 'upgrade' || key === 'ammo') {
+  if (key === 'digest' || key === 'upgrade' || key === 'ammo') {
     if (G.phase !== 'rest') return false;
     const p = G.player;
     let msg = '';
-    if (key === 'food') {
+    if (key === 'digest') {
       p.hp = Math.min(p.maxhp, p.hp + 5); p.disp.hp = p.hp;
       for (const o of bellyLoad().belly.filter(i => i.kind === 'organ' && i.taste > 1)) o.dur = Math.min(o.durMax, o.dur + 15);
       msg = '消化して、体と内臓が少し戻った';
@@ -12736,7 +12727,6 @@ function townRowsBelly(kind) {
   if (kind === 'shop') {
     const items = [
       { kind: 'heal', name: '回復薬', price: 30, desc: '体力を回復し、状態異常も消える' },
-      { kind: 'food', name: '食料', price: 20, desc: '任意タイミングで少し回復＋内臓の耐久も少し戻る' },
       { kind: 'ammo', name: '肉片の弾16発', price: 15, n: 16, desc: '腹に置けばリロードで自動使用' },
       { kind: 'restore', name: '戻し薬', price: 90, desc: '腐った内臓を1つ元の美味しさに戻す（稀）' },
     ];
@@ -12820,7 +12810,7 @@ document.getElementById('homeboard')?.addEventListener('click', e => {
     if (window.SFX) SFX.play('equip');
   } else if (act === 'buyitem') {
     const items = [
-      { kind: 'heal', price: 30 }, { kind: 'food', price: 20 },
+      { kind: 'heal', price: 30 },
       { kind: 'ammo', price: 15, n: 16 }, { kind: 'restore', price: 90 },
     ];
     const s = items[+b.dataset.i];
@@ -12866,7 +12856,7 @@ newRun = function () {
   const h = v18Home();
   if (Array.isArray(h.storage) && h.storage.length) {
     for (const s of h.storage) {
-      if (['heal', 'food', 'ammo', 'restore'].includes(s.kind)) {
+      if (['heal', 'ammo', 'restore'].includes(s.kind)) {
         B.storage.push({ uid: bellyUid++, kind: s.kind, n: s.n || 1, w: 1, h: 1, x: 0, y: 0, rot: false, hidden: false });
       }
     }
@@ -12886,7 +12876,7 @@ newRun = function () {
     syncBellyInv();
     for (const it of B.storage.slice()) {
       if (it.kind === 'ammo') { const left = contAddAmmo(G.inv, it.n); it.n = left; if (!left) B.storage.splice(B.storage.indexOf(it), 1); }
-      else if (['heal', 'food', 'restore'].includes(it.kind) && contPlace(G.inv, it)) B.storage.splice(B.storage.indexOf(it), 1);
+      else if (['heal', 'restore'].includes(it.kind) && contPlace(G.inv, it)) B.storage.splice(B.storage.indexOf(it), 1);
     }
   } else {
     syncBellyInv();
@@ -12911,8 +12901,8 @@ v18ReturnHome = function () {
   v18MissionCheck();
   const B = bellyLoad();
   // 持ち帰り依頼の品だけ渡す（内臓は渡さない）
-  if (G.mission && G.mission.done && G.mission.type === 'bring' && (G.mission.bring === 'heal2' || G.mission.bring === 'food2')) {
-    const kind = G.mission.bring === 'heal2' ? 'heal' : 'food';
+  if (G.mission && G.mission.done && G.mission.type === 'bring' && G.mission.bring === 'heal2') {
+    const kind = 'heal';
     let removed = 0;
     for (const it of B.belly.slice()) {
       if (removed >= 2) break;
@@ -13112,7 +13102,6 @@ const bellyExItemTip0 = exItemTip;
 exItemTip = function (it, from) {
   if (it.kind === 'organ') return `<div class="hd"><b>${organName(it)}</b></div>${organDescHTML(it)}`;
   if (it.kind === 'restore') return `<div class="hd"><b>戻し薬</b></div><div class="ln">腐った内臓を1つ、元の美味しさに戻す（稀）。里の施設でも有料で確実に戻せる</div>`;
-  if (it.kind === 'food') return `<div class="hd"><b>食料</b></div><div class="ln">任意タイミングで食べて少し回復し、内臓の耐久も少し戻る。満腹ゲージはない</div>`;
   if (it.kind === 'ammo') return `<div class="hd"><b>肉片の弾 ${it.n}発</b></div><div class="ln">腹に置けばリロードで自動使用。撃つ＝吐き出す</div>`;
   if (['gun', 'part', 'sbullet'].includes(it.kind)) return `<div class="hd"><b>旧装備</b></div><div class="ln">いまは使わない。銃は1丁だけ、ビルドは腹の中身で決まる</div>`;
   return bellyExItemTip0(it, from);
@@ -13558,11 +13547,6 @@ function bvMotif(d, motif, base, dark, light, accent) {
       d.poly([[42, 12], [58, 12], [58, 26], [42, 26]], dark);
       d.blob(50, 62, 30, 32, 0.08, 0.7, 0, base); d.blob(40, 52, 15, 13, 0.1, 1.4, -0.3, light);
       d.poly([[45, 46], [55, 46], [55, 56], [65, 56], [65, 66], [55, 66], [55, 76], [45, 76], [45, 66], [35, 66], [35, 56], [45, 56]], W); break;
-    case 'food': // おにぎり
-      d.poly([[50, 10], [88, 78], [72, 90], [28, 90], [12, 78]], base);
-      d.poly([[50, 22], [76, 72], [30, 72]], light);
-      d.poly([[38, 58], [62, 58], [64, 90], [36, 90]], '#2e4d3a');
-      d.ellipse(34, 40, 44, 48, W); break;
     case 'ammo': // 肉片の弾（ポップな肉片＋骨の端）
       d.blob(48, 54, 36, 30, 0.12, 0.9, -0.2, base); d.blob(38, 44, 17, 13, 0.1, 2.0, -0.3, light);
       d.curve([[70, 70], [84, 84]], 11, '#f7efdc');
@@ -13716,8 +13700,8 @@ organArt = function (it, cellPx = 24) {
   if (bvOrganCache.size > 500) bvOrganCache.clear();
   return c;
 };
-// 非内臓アイテムの絵（回復・食料・肉片の弾・コイン・戻し薬）
-const BV_ITEM_ART = { heal: ['#e5484d', 'heal'], food: ['#fdf6ec', 'food'], ammo: ['#d95f66', 'ammo'], coins: ['#f7d154', 'coins'], restore: ['#3fae5a', 'restore'] };
+// 非内臓アイテムの絵（回復・肉片の弾・コイン・戻し薬）
+const BV_ITEM_ART = { heal: ['#e5484d', 'heal'], ammo: ['#d95f66', 'ammo'], coins: ['#f7d154', 'coins'], restore: ['#3fae5a', 'restore'] };
 const bvItemCache = new Map();
 function bvItemArt(kind, cellPx = 24) {
   const key = kind + '|' + cellPx;
@@ -13736,7 +13720,7 @@ itemImgHTML = function (it, cellPx) {
     const art = bvItemArt(it.kind, Math.max(cellPx, 24));
     return `<img src="${art.toDataURL()}" width="${cellPx}" height="${cellPx}" alt="">`;
   }
-  const ic = { heal: 'heal', food: 'food', ammo: 'ammoBox', coins: 'sparkle', restore: 'sparkle' }[it.kind] || 'quest';
+  const ic = { heal: 'heal', ammo: 'ammoBox', coins: 'sparkle', restore: 'sparkle' }[it.kind] || 'quest';
   return exImg(icon(ic), Math.max(2, Math.round(cellPx / 14)));
 };
 const bvDrawItem0 = drawItem;
@@ -14180,6 +14164,838 @@ drawHUD = function () {
 window.__bellyVisuals = {
   organArt, bvItemArt, bvHeroSprite, bvAnimState, BV_SWALLOW, bvRenderMotif, bvSpeciesStyle,
   motifs: Object.keys(BV_ORGAN_ART).length,
+};
+
+// ---- src/87_belly_complete.js ----
+// ===== 銃の腹ビルド 完全実装層 =====
+// おにぎり／食料の完全除去、敵180種＋ボス20種の専用モデル、ボス20体の専用AI、
+// ステージ15種の見た目、特殊能力の固有メカニクス、属性の本当の混ざり、合成・レシピ。
+// 数値はすべて体感待ちの初期値。壁の描画には触らない。
+
+// ---------- 1. おにぎり／食料の完全除去 ----------
+// 満腹ゲージなし。食料アイテムは存在しない。旧経路が作ろうとした分は肉片の弾に置き換える。
+function bellyPurgeFoodItem(it) {
+  if (it && it.kind === 'food') { it.kind = 'ammo'; it.n = 8; it.w = 1; it.h = 1; }
+  return it;
+}
+function bellyPurgeContainer(cont) {
+  if (cont && cont.items) for (const it of cont.items) bellyPurgeFoodItem(it);
+}
+const bcItemOf0 = itemOf;
+itemOf = function (kind, o) {
+  if (kind === 'food') { const it = bcItemOf0('ammo', 8); return it; }
+  return bcItemOf0(kind, o);
+};
+// 保存済みの腹・保管庫に残っていた食料は回復薬に変える（消して損させない）
+{
+  const B = bellyLoad();
+  for (const it of [...B.belly, ...B.storage]) {
+    if (it.kind === 'food') { it.kind = 'heal'; it.n = 1; it.w = 1; it.h = 1; }
+  }
+  bellySave();
+}
+const bcSanitize0 = sanitizeContainer;
+sanitizeContainer = function (cont, ent) {
+  bellyPurgeContainer(cont);
+  const r = bcSanitize0(cont, ent);
+  bellyPurgeContainer(cont);
+  return r;
+};
+const bcKill0 = kill;
+kill = function (t, o = {}) {
+  const r = bcKill0(t, o);
+  if (t && t.cont) bellyPurgeContainer(t.cont);
+  return r;
+};
+const bcEnterFloor0 = enterFloor;
+enterFloor = function (f) {
+  // ステージの見た目を床生成より前に確定させる
+  try { const sp = stageForFloor(f); G.bellyStage = sp.stage[0]; G.bellyLayer = sp.layer; } catch (e) { /* 里など */ }
+  const r = bcEnterFloor0(f);
+  for (const e of G.ents) if (e.cont) bellyPurgeContainer(e.cont);
+  if (G.inv) bellyPurgeContainer(G.inv);
+  const B = bellyLoad();
+  for (const it of [...B.belly, ...B.storage]) if (it.kind === 'food') { it.kind = 'heal'; it.n = 1; }
+  return r;
+};
+const bcNewRun0 = newRun;
+newRun = function () {
+  const r = bcNewRun0();
+  if (G.inv) bellyPurgeContainer(G.inv);
+  const B = bellyLoad();
+  for (const it of [...B.belly, ...B.storage]) if (it.kind === 'food') { it.kind = 'heal'; it.n = 1; }
+  bellySave();
+  return r;
+};
+// ショップ・部屋・変則階・冷蔵庫バッジ・依頼から食料を消す
+if (typeof V18_SHOP !== 'undefined') {
+  for (const s of V18_SHOP) if (s.kind === 'food') { s.kind = 'ammo'; s.name = '肉片の弾'; s.price = 15; }
+}
+if (typeof V17_MODS !== 'undefined' && V17_MODS.hunger) V17_MODS.hunger.icon = 'pack';
+if (typeof V17_ROOMS !== 'undefined' && V17_ROOMS.heal) V17_ROOMS.heal.line = '回復薬の補給所。敵は少ない';
+if (typeof PROP_BADGE !== 'undefined' && PROP_BADGE.fridge) PROP_BADGE.fridge = ['ammoBox', 31];
+const bcMakeOffers0 = v18MakeOffers;
+v18MakeOffers = function () {
+  bcMakeOffers0();
+  const h = v18Home();
+  for (const m of h.offers || []) {
+    if (m.bring === 'food2') { m.bring = 'heal2'; m.title = '回復薬を2つ持ち帰る'; m.detail = '帰還したときに持っていれば達成'; }
+    if (m.rewardItem === 'food') m.rewardItem = 'heal';
+  }
+};
+const bcBringCount0 = v18BringCount;
+v18BringCount = function (m) {
+  if (m && m.bring === 'food2') return bellyLoad().belly.filter(i => i.kind === 'heal').length;
+  return bcBringCount0(m);
+};
+// Bキー（旧・食料）は腹画面を開く
+const bcPlayerAct0 = playerAct;
+playerAct = function (a) {
+  if (a && a.t === 'food') { if (G.phase === 'play' && !G.inHome) openScreen('custom'); return false; }
+  return bcPlayerAct0(a);
+};
+// HUDショートカット：回復／腹／捕食（食料ボタンと銃替ボタンは廃止。銃は1丁だけ）
+v19Shortcuts = function (T) {
+  const p = G.player;
+  const heals = G.inv.items.filter(i => i.kind === 'heal').length;
+  const btn = (x, y, w, h, ic, label, n, click, hot2) => {
+    plate(x, y, w, h, 2);
+    drawIcon(ctx, ic, x + 3, y + ((h - 7) >> 1));
+    townText(n === null ? label : `${label}${n}`, x + 12, y + ((h - 9) >> 1), 8, 8);
+    if (hot2 && ((NOW / 300) | 0) % 2 === 0) rect(ctx, x, y, w, h, 25);
+    hot(x, y, w, h, { click, ic: 'sc_' + label, tb: 1 });
+  };
+  const lookBtn = (x, y, w, h, label) => {
+    const on = typeof V191 !== 'undefined' && V191.look.on;
+    plate(x, y, w, h, on ? 16 : 2);
+    drawIcon(ctx, 'eye', x + 3, y + ((h - 6) >> 1));
+    townText(label, x + 12, y + ((h - 9) >> 1), on ? 21 : 8, 8);
+    if (on) rect(ctx, x, y, w, h, 31);
+    hot(x, y, w, h, { click: () => v191LookToggle(), ic: 'look', tb: 1 });
+  };
+  const pushD = v18PushDir(), onStairs = (G.M.stairsList || [G.M.stairs]).some(st => p.x === st.x && p.y === st.y);
+  const canEat = typeof lootTarget === 'function' && !!lootTarget();
+  if (!T) {
+    const x = VW - 131 - 56, y = VH - 51;
+    btn(x, y, 52, 15, 'heal', '回復', heals, () => playerAct({ t: 'heal' }), lowHp() && heals > 0);
+    btn(x, y + 17, 52, 15, 'pack', '腹 C', null, () => openScreen('custom'), false);
+    btn(x, y + 34, 52, 15, 'hand', '捕食 E', null, () => playerAct({ t: 'loot' }), canEat);
+    if (onStairs) { plate(x, y - 17, 52, 15, 16); townText('帰還 L', x + 26, y - 13, 21, 8, 'center'); hot(x, y - 17, 52, 15, { click: () => v18ReturnHome(), ic: 'return', tb: 1 }); }
+    else if (pushD >= 0) { plate(x, y - 17, 52, 15, 2); townText('押す N', x + 26, y - 13, 8, 8, 'center'); hot(x, y - 17, 52, 15, { click: () => playerAct({ t: 'push', d: v18PushDir() }), ic: 'push', tb: 1 }); }
+    lookBtn(VW - 131, y - 17, 52, 15, '見渡す');
+  } else {
+    const x = T.gunX, y = T.gunY - 24;
+    btn(x, y, 44, 20, 'heal', '回復', heals, () => playerAct({ t: 'heal' }), lowHp() && heals > 0);
+    btn(x + 46, y, 44, 20, 'pack', '腹', null, () => openScreen('custom'), false);
+    btn(x + 92, y, 44, 20, 'hand', '捕食', null, () => playerAct({ t: 'loot' }), canEat);
+    const rx = T.gunX + 94 + 26;
+    lookBtn(rx, T.gunY, 44, 20, '見渡す');
+    if (onStairs || pushD >= 0) {
+      plate(rx, T.gunY + 22, 44, 20, onStairs ? 16 : 2);
+      townText(onStairs ? '帰還' : '押す', rx + 22, T.gunY + 27, onStairs ? 21 : 8, 9, 'center');
+      hot(rx, T.gunY + 22, 44, 20, { click: () => onStairs ? v18ReturnHome() : playerAct({ t: 'push', d: v18PushDir() }), ic: onStairs ? 'return' : 'push', tb: 1 });
+    }
+  }
+};
+// ヘルプは腹ビルドの説明に差し替える（旧銃・旧パーツ・満腹の説明は出さない）
+exGuide = function () {
+  const rows = [
+    ['銃は1丁だけ', '生き物ライフル1丁。口＝割れる顎、目＝スコープのレンズ、腹＝ドラムマガジン。ビルドは腹の中身で決まる'],
+    ['腹に詰める', 'Cキー／腹ボタンで腹画面。内臓・肉片の弾・回復薬をドラッグで詰め替え、Rキーで回転。右が銃口側。置く時に到達マスが光る'],
+    ['捕食はボタン一回', '敵を倒したら隣でE一回（スマホは捕食ボタン）。丸呑み→咀嚼→反芻して自動回収→全部回収でゲップ、入りきらない分はペッ。咀嚼中も敵と弾は進む'],
+    ['内臓', '種類＝担当パラメータ、種族＝性質、美味しさ9段階＝グレード（背景色だけ）。同じ内臓でも個体差があり、特殊能力が付くことがある'],
+    ['腐った内臓', '耐久が尽きると腐ってマイナスになる。里の鍛冶屋（有料・確実）か戻し薬（稀）で戻せる'],
+    ['合成・レシピ', '腹画面の下に合成ボタンが出る。同種2個で美味しさ+1、心臓＋肺＝循環器などの器官系レシピもある'],
+    ['階層', '5層×ステージ2〜3種がランダム。上の層ほど美味しさの帯が上がり、同じモンスターでも高グレードの内臓を落とす'],
+    ['成長', '繰り返し潜るとレベルと腹の容量が育ち、死んでも残る。初期はスライムの内臓で最弱'],
+    ['満腹ゲージはない', '腹の中がメイン。HUDのバーは腹の詰め具合。詰め具合で発動する特殊能力もある'],
+    ['里', '依頼・鍛冶屋（修理・戻し・売却）・商店・保管庫・内臓図鑑。階段の上で帰還すると報酬が確定する'],
+  ];
+  return `<div class="bar"><b>銃の腹ビルド</b><span><button data-g="1">操作の説明</button> <button data-g="x">閉じる</button></span></div><div class="cols"><section><h3>しくみ</h3>${exList(rows.map(r => [exIc('sparkle', 20), `<b>${r[0]}</b>：${r[1]}`]))}</section></div>`;
+};
+
+// ---------- 2. ステージ15種の見た目（5層×3種。床の装飾と色味をステージごとに変える）----------
+const BC_STAGE_ART = {
+  '住居':        { tint: 14, col: 39, motif: 'rug' },
+  '里の近く':    { tint: 25, col: 25, motif: 'grass' },
+  '公園':        { tint: 25, col: 24, motif: 'leaf' },
+  'オフィス':    { tint: 7,  col: 8,  motif: 'paper' },
+  '学校':        { tint: 14, col: 8,  motif: 'chalk' },
+  '図書室':      { tint: 11, col: 20, motif: 'book' },
+  '病院':        { tint: 32, col: 17, motif: 'cross' },
+  '駐車場':      { tint: 5,  col: 20, motif: 'line' },
+  '工場':        { tint: 19, col: 20, motif: 'hazard' },
+  'ヤンキー':    { tint: 36, col: 36, motif: 'graffiti' },
+  'ゲーセン':    { tint: 34, col: 21, motif: 'star' },
+  '繁華街':      { tint: 38, col: 38, motif: 'neon' },
+  '銭湯':        { tint: 31, col: 32, motif: 'bubble' },
+  '最深部':      { tint: 16, col: 17, motif: 'vein' },
+  '消化器官深部':{ tint: 38, col: 39, motif: 'pulse' },
+};
+function bcHash(a, b, c) {
+  let h = (a * 374761393 + b * 668265263 + (c || 0) * 2246822519) >>> 0;
+  h = (h ^ (h >> 13)) >>> 0; h = Math.imul(h, 1274126177) >>> 0;
+  return ((h ^ (h >> 16)) >>> 0) / 4294967296;
+}
+const bcDrawFloorTile0 = drawFloorTile;
+drawFloorTile = function (ctx2, zone, x0, y0, hall, rng, gx, gy) {
+  bcDrawFloorTile0(ctx2, zone, x0, y0, hall, rng, gx, gy);
+  if (G.inHome || !G.bellyStage) return;
+  const art = BC_STAGE_ART[G.bellyStage];
+  if (!art) return;
+  const P = (x, y, c, w = 1, h = 1) => px(ctx2, x0 + x, y0 + y, c, w, h);
+  // 色味（薄く重ねる。壁には触らない）
+  ctx2.save(); ctx2.globalAlpha = hall ? 0.05 : 0.09;
+  P(0, 0, art.tint, 16, 16); ctx2.restore();
+  const r = bcHash(gx, gy, G.floor || 1), r2 = bcHash(gy, gx, 7);
+  const cx = 3 + Math.floor(r2 * 10), cy = 3 + Math.floor(r * 10);
+  switch (art.motif) {
+    case 'rug': if (r < 0.4) { P(2, 2, art.col, 12, 1); P(2, 13, art.col, 12, 1); P(cx, cy, 17, 2, 2); } break;
+    case 'grass': if (r < 0.65) { P(cx, cy, 24, 1, 3); P(cx + 2, cy + 1, 25, 1, 2); if (r2 < 0.3) P(cx + 4, cy, 38, 2, 2); } break;
+    case 'leaf': if (r < 0.55) { P(cx, cy, 24, 3, 2); P(cx + 1, cy - 1, 25, 1, 1); } break;
+    case 'paper': if (r < 0.45) { P(cx, cy, 8, 4, 3); P(cx + 1, cy + 1, 5, 2, 1); } break;
+    case 'chalk': if (r < 0.4) { P(2, cy, 8, 12, 1); P(cx, cy + 2, 7, 3, 1); } break;
+    case 'book': if (r < 0.5) { P(1, 2, 17, 2, 12); P(4, 2, 29, 2, 12); P(7, 2, 24, 2, 12); P(1, 4, 20, 8, 1); } break;
+    case 'cross': if (r < 0.3) { P(cx + 1, cy, 17, 2, 6); P(cx - 1, cy + 2, 17, 6, 2); } else if (r < 0.5) P(0, 7, 25, 16, 1); break;
+    case 'line': if (r < 0.6) { P(7, 0, 8, 2, 16); if (r2 < 0.4) P(2, 2, 20, 3, 2); } break;
+    case 'hazard': if (r < 0.45) { for (let i = 0; i < 4; i++) P(i * 4, 13, i % 2 ? 1 : 20, 4, 2); } if (r2 < 0.3) P(cx, cy, 5, 3, 3); break;
+    case 'graffiti': if (r < 0.5) { P(cx, cy, art.col, 5, 1); P(cx + 1, cy + 1, 31, 3, 1); P(cx, cy + 2, 20, 4, 1); } break;
+    case 'star': if (r < 0.55) { P(cx + 1, cy, 21); P(cx, cy + 1, 20, 3, 1); P(cx + 1, cy + 2, 21); } break;
+    case 'neon': if (r < 0.55) { P(cx, cy, 38, 4, 1); P(cx, cy + 2, 31, 4, 1); } break;
+    case 'bubble': if (r < 0.6) { P(cx, cy, 32, 3, 1); P(cx, cy + 1, 32, 1, 2); P(cx + 2, cy + 1, 32, 1, 2); P(cx, cy + 3, 32, 3, 1); P(cx + 5, cy + 4, 8, 2, 2); } break;
+    case 'vein': if (r < 0.6) { P(cx, cy, 17, 6, 1); P(cx + 3, cy + 1, 16, 1, 4); P(cx + 5, cy - 2, 17, 1, 2); } break;
+    case 'pulse': if (r < 0.6) { P(cx, cy, 39, 4, 3); P(cx + 1, cy + 1, 38, 2, 1); if (r2 < 0.4) P(cx + 6, cy + 5, 17, 2, 2); } break;
+  }
+};
+
+// ---------- 3. 敵180種＋ボス20種の専用モデル ----------
+// 種族名・持つ内臓・撃ち方・ステージから、体形・付属物・模様・色を決めてボクセルで組む。
+// 全員ミームのサングラス着用（主人公と同じ作法）。同じ種族は同じ姿、種族が違えば姿も違う。
+function bcSpeciesHash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function bcMonsterModel(species, organs, nature, role) {
+  const h = bcSpeciesHash(species);
+  const rng = RNG(h || 1);
+  const m = new Model(16, 16, 15);
+  const ramp = speciesRamp(species);
+  const body = m.mat(ramp, 2), bodyL = m.mat(ramp, 3), bodyD = m.mat(ramp, 1);
+  const accent = m.flat([17, 20, 25, 31, 36, 38, 21, 32][h % 8]);
+  const bone = m.mat('bone', 4), dark = m.flat(1), white = m.flat(8);
+  const name = species, nat = nature || '', org = organs || [];
+  const has = re => re.test(name) || re.test(nat);
+  const big = /大|王|ゴーレム|亀|象|ドラゴン|主|長老|母体|車|冷蔵庫|金庫|石像|老人樹|ヒドラ|キメラ|総長|番長|女王|校長|司書長|店長|番頭|リッチ|メデューサ|ミミック王|寄生虫王|毒霧の母/.test(name);
+  const small = /小僧|ネズミ|蜂|蟻|鳥|猫|リス|妖精|コウモリ|鳩|カニ|蛇|蛙|小鬼|わらし|クラゲ|魚|猿|幼体|子/.test(name);
+  const boxBody = has(/ミミック|ロボ|機|筐体|金庫|冷蔵庫|自販機|ATM|信号|看板|本|机|椅子|コピー|電話|時計|ドラム|桶|牛乳瓶|薬瓶|点滴|車椅子|タクシー|バイク|車/);
+  const longBody = has(/蛇|腸|触手|クラーケン|イカ|ベルトコンベア|チェーン/);
+  const ghost = has(/幽霊|おばけ|亡霊|影|精|わらし|バンシー|花子|タオル|洗濯物/);
+  const R = big ? 5.6 : small ? 3.6 : 4.6;
+  const topZ = big ? 12 : small ? 8 : 10;
+  // 体
+  if (boxBody) {
+    m.box(8 - R, 8 - R * 0.8, 0, 8 + R, 8 + R * 0.8, topZ - 2, body);
+    m.box(8 - R, 8 - R * 0.8, topZ - 2, 8 + R, 8 + R * 0.8, topZ - 1, bodyL);
+    // 扉・画面・本の背などの正面の顔
+    m.front(6, topZ - 4, dark); m.front(7, topZ - 4, accent); m.front(8, topZ - 4, accent); m.front(9, topZ - 4, dark);
+    for (let x = 5; x <= 10; x++) m.front(x, 3, bodyD);
+  } else if (longBody) {
+    for (let i = 0; i < 5; i++) m.ell(8 + Math.sin(i * 1.4 + (h % 3)) * 2.4, 5 + i * 1.9, 2 + i * 0.7, R * 0.72, 2.2, 2.6, i % 2 ? body : bodyL);
+    m.ell(8, 12, topZ - 3, R * 0.8, R * 0.7, 3, body);
+  } else if (ghost) {
+    m.ell(8, 8, topZ - 4, R, R * 0.9, 4.5, body, 3);
+    for (let i = 0; i < 5; i++) m.box(4 + i * 2, 6, 0, 5 + i * 2, 10, 2 + (i % 2), bodyD); // 裾のギザギザ
+  } else {
+    m.ell(8, 8, topZ * 0.42, R, R * 0.92, topZ * 0.46, body);
+    m.ell(8, 8.6, topZ - 3.4, R * 0.78, R * 0.72, 3.4, bodyL); // 頭
+    m.ell(8, 11.4, topZ * 0.4, R * 0.55, 1.8, topZ * 0.3, m.mat('bone', 3)); // 腹
+  }
+  // 模様（種族ごとに固定）
+  const pat = h % 4;
+  for (let i = 0; i < 14; i++) {
+    const x = 3 + rng.int(0, 9), y = 3 + rng.int(0, 9);
+    if (pat === 0) m.topPaint(x, y, accent);
+    else if (pat === 1 && i % 3 === 0) m.topPaint(x, 4 + (i % 4) * 2, bodyD);
+    else if (pat === 2 && (x + y) % 3 === 0) m.topPaint(x, y, bodyL);
+    else if (pat === 3 && i % 4 === 0) m.topPaint(x, y, white);
+  }
+  // 種族の印（同じ体形でも種族ごとに違う絵になるよう、位置が種族で決まる模様を置く）
+  for (let i = 0; i < 4; i++) {
+    const mx = 3 + ((h >> (i * 5)) % 10), my = 3 + ((h >> (i * 5 + 2)) % 10);
+    m.topPaint(mx, my, i % 2 ? accent : white);
+  }
+  m.front(4 + (h % 8), 2 + (h % 3), accent);
+  // 付属物（名前・内臓・撃ち方から）
+  const wing = has(/翼|鳥|鳩|カラス|コウモリ|ハーピー|蜂|蛾|ドラゴン|キメラ|妖精/) || org.includes('翼') || org.includes('羽毛');
+  if (wing) for (const s of [-1, 1]) {
+    m.box(8 + s * (R + 1) - (s < 0 ? 3 : 0), 5, topZ - 5, 8 + s * (R + 1) + (s < 0 ? 0 : 3), 8, topZ - 4, bodyD);
+    m.box(8 + s * (R + 2) - (s < 0 ? 2 : 0), 4, topZ - 7, 8 + s * (R + 2) + (s < 0 ? 0 : 2), 6, topZ - 6, bodyL);
+  }
+  if (has(/角|鬼|コーン|子猪|ケンタウロス|総長|番長/) || org.includes('角')) for (const s of [-1, 1]) {
+    m.cyl(8 + s * R * 0.55, 8, 1.1, topZ - 1, topZ + 1, bone);
+    m.set(8 + s * R * 0.55, 8, topZ + 2, bone);
+  }
+  if (has(/耳|猫|犬|狼|狐|猿|リス|コウモリ|ネズミ/) || h % 5 === 0) for (const s of [-1, 1]) {
+    m.box(8 + s * R * 0.7 - 1, 7, topZ - 1, 8 + s * R * 0.7, 8, topZ + 1, body);
+    m.set(8 + s * R * 0.7 - (s < 0 ? 0 : 1), 8, topZ + 1, accent);
+  }
+  if (has(/触角|蟻|蛾|信号/) || org.includes('触角')) for (const s of [-1, 1]) {
+    m.box(8 + s * 2, 9, topZ, 8 + s * 2, 10, topZ + 2, dark);
+    m.set(8 + s * 3, 10, topZ + 3, accent);
+  }
+  if (has(/触手|クラーケン|イカ|クラゲ|タオル|クレーン/) || org.includes('触手')) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+    m.cyl(8 + s * (R + 0.5), 5 + i * 3, 1, 0, 4 + i, bodyD);
+  }
+  if (has(/亀|カニ|蝸牛|殻|金庫|ドラム|筐体/) || org.includes('殻')) {
+    m.ell(8, 7.4, topZ - 2, R + 0.6, R * 0.9, 2.6, bodyD);
+    for (let x = 5; x <= 11; x += 3) m.topPaint(x, 7, accent);
+  }
+  if (has(/蛇|尻尾|猫又|狐|犬|狼|猿|リス|ドラゴン/) || org.includes('尻尾')) {
+    for (let i = 0; i < 4; i++) m.set(8 + Math.sin(i + h) * 2, 3 - i * 0.4, 1 + i, bodyD);
+    m.set(8, 2, 5, accent);
+  }
+  if (has(/王|女王|校長|司書長|店長|番頭|総長|長老|主|母|賢者|勇者/)) { // 王冠・帽子
+    for (let x = 5; x <= 11; x += 2) m.box(x, 7, topZ + 1, x, 9, topZ + 2, m.mat('brass', 4));
+    m.box(5, 7, topZ, 11, 9, topZ, m.mat('brass', 3));
+  }
+  if (has(/メデューサ|蛇髪|侍女/) || org.includes('蛇髪')) for (let i = 0; i < 5; i++) {
+    const x = 4 + i * 2;
+    m.cyl(x, 7, 0.9, topZ - 2, topZ + 2, m.mat('green', 2));
+    m.set(x, 8, topZ + 3, m.mat('green', 3)); m.set(x, 9, topZ + 3, m.flat(17));
+  }
+  if (has(/一つ目|イビルアイ|目玉|眼球|鏡/) || org.includes('目玉') && h % 3 === 0) {
+    m.ell(8, 11.6, topZ - 2, 2.6, 1.6, 2.6, white);
+    m.set(8, 13, topZ - 2, accent); m.set(8, 13, topZ - 1, dark);
+  }
+  if (has(/牙|鮫|吸血|狼|犬|鬼|猪/) || org.includes('牙')) for (const s of [-1, 1]) {
+    m.front(8 + s * 2, topZ - 6, bone); m.front(8 + s * 2, topZ - 7, bone);
+  }
+  if (has(/爪|カニ|猫|カラス/) || org.includes('爪')) for (const s of [-1, 1]) for (let i = 0; i < 3; i++)
+    m.set(8 + s * (R - 1) + (i - 1), 13, 0, bone);
+  if (has(/車|バイク|タクシー|暴走|ケンタウロス|椅子|車椅子/)) for (const s of [-1, 1]) for (const yy of [5, 11])
+    m.cyl(8 + s * (R + 0.4), yy, 1.6, 0, 2, dark);
+  if (has(/煙突|溶鉱炉|サウナ|熱|釜|ラーメン|屋台/)) { m.cyl(11, 6, 1.4, topZ - 2, topZ + 2, m.mat('steel', 3)); m.set(11, 6, topZ + 3, white); }
+  if (has(/花|きのこ|胞子|マンドレイク|樹|根|苔|植物/) || org.includes('胞子') || org.includes('根')) {
+    m.cyl(8, 8, 0.8, topZ - 1, topZ + 1, m.mat('green', 2));
+    m.ell(8, 8, topZ + 2, 2.2, 2.2, 1.4, accent);
+  }
+  if (has(/骨|骸|リッチ|死霊|骨髄/)) for (let i = 0; i < 3; i++) for (let x = 5; x <= 11; x++) m.front(x, 3 + i * 2, bone);
+  if (has(/スライム|ぷるぷる|油|湯船|深淵|ピクセル|特攻|実験|蒸気|長老/)) {
+    m.ell(8, 8, topZ - 1, 1.6, 1.6, 2.2, bodyL); // しずくのてっぺん
+    m.set(6, 11, topZ - 4, white); m.set(10, 11, topZ - 5, white);
+  }
+  if (has(/コーン/)) { m.cyl(8, 8, R * 0.7, 0, 2, m.mat('wood', 2)); m.ell(8, 8, topZ, 1.4, 1.4, 3, m.mat('red', 3)); }
+  if (has(/桶|湯|銭湯|番頭/)) { m.cyl(8, 8, R + 0.4, 0, 3, m.mat('wood', 3)); m.cyl(8, 8, R - 0.4, 3, 3, m.mat('blue', 4)); }
+  if (has(/太鼓|カラオケ|ピアノ|音|悲鳴|バンシー/)) { m.cyl(8, 12.4, 2.4, 2, 6, m.mat('wood', 3)); m.set(8, 14, 6, white); }
+  if (role === 'エリート') { m.box(4, 10, topZ - 8, 11, 11, topZ - 7, m.mat('brass', 3)); } // エリートの帯
+  // サングラス（全員着用。一つ目は一枚レンズ）
+  const mono = /一つ目|イビルアイ/.test(name);
+  m.glasses(8, Math.min(13, topZ - 2), mono ? 7 : 3, 1, { mono, rows: 3 });
+  return m;
+}
+const bcMonsterCache = new Map();
+function bcMonsterSprite(species, organs, nature, role) {
+  const key = species + '|' + (role || '');
+  if (bcMonsterCache.has(key)) return bcMonsterCache.get(key);
+  const sp = bakeModel(bcMonsterModel(species, organs, nature, role));
+  bcMonsterCache.set(key, sp);
+  if (bcMonsterCache.size > 260) bcMonsterCache.clear();
+  return sp;
+}
+function bcCorpseSprite(species, organs, nature, role) {
+  const key = 'corpse|' + species;
+  if (bcMonsterCache.has(key)) return bcMonsterCache.get(key);
+  const sp = bakeModel(lyingModel(bcMonsterModel(species, organs, nature, role)), { dirs: 1, fixedAngle: Math.PI / 2 });
+  bcMonsterCache.set(key, sp);
+  return sp;
+}
+const bcDrawEnt0 = drawEnt;
+drawEnt = function (e, pos, ghost) {
+  if (e === G.player || !e.bellyName || e.team !== 'e') return bcDrawEnt0(e, pos, ghost);
+  const D = e.disp;
+  const sp = bcMonsterSprite(e.bellySpecies, e.bellyOrgans, e.bellyNature, e.bellyRole);
+  let fr = sp.frames[D.dir];
+  const X = Math.round(pos.x - camX), Y = Math.round(pos.y - camY);
+  if (ghost) { ctx.drawImage(flashOf(fr, 16), X - sp.ax, Y - sp.ay - Math.round(pos.hop)); return; }
+  if (D.flash && NOW < D.flash) fr = flashOf(fr, 8);
+  else if (e.st && e.st.freeze > 0 && ((NOW / 200) | 0) % 2) fr = flashOf(fr, 32);
+  else if (e.fuse && NOW % 520 < 170) fr = flashOf(fr, 17);
+  else if (e.anger && ((NOW / 200) | 0) % 2 === 0) fr = flashOf(fr, 17);
+  else if (e.bossAiCharge) fr = flashOf(fr, 20); // ボス技の予兆
+  const bob = /コウモリ|鳥|鳩|カラス|蜂|蛾|妖精|翼/.test(e.bellySpecies) ? Math.round(Math.sin(NOW / 180 + e.id) * 1.5) + 5 : 0;
+  const sc = e.boss ? 1.55 : e.midboss ? 1.3 : 1;
+  if (e.stealthHidden) ctx.globalAlpha = 0.3;
+  if (sc !== 1) ctx.drawImage(fr, Math.round(X - sp.ax * sc), Math.round(Y - sp.ay * sc - Math.round(pos.hop) + bob), Math.round(fr.width * sc), Math.round(fr.height * sc));
+  else ctx.drawImage(fr, X - sp.ax, Y - sp.ay - Math.round(pos.hop) + bob);
+  ctx.globalAlpha = 1;
+  // レッド／アークの色分け（専用モデルの上に薄く）
+  if (e.bellyVariant) {
+    ctx.globalAlpha = 0.28;
+    const col = e.bellyVariant === 'red' ? 17 : 20;
+    if (sc !== 1) ctx.drawImage(flashOf(fr, col), Math.round(X - sp.ax * sc), Math.round(Y - sp.ay * sc - Math.round(pos.hop) + bob), Math.round(fr.width * sc), Math.round(fr.height * sc));
+    else ctx.drawImage(flashOf(fr, col), X - sp.ax, Y - sp.ay - Math.round(pos.hop) + bob);
+    ctx.globalAlpha = 1;
+    if (e.bellyVariant === 'arc' && ((NOW / 240 + e.id) | 0) % 2 === 0 && typeof bvFxSparkle === 'function') bvFxSparkle(X + 9, Y - 14, 21, 20);
+  }
+  if (e.guns.length) drawHandGun(e, gun(e), X, Y - Math.round(pos.hop) + bob, sc);
+};
+// 死体も種族の姿で倒れる
+const bcSpriteItem0 = spriteItem;
+spriteItem = function (sp, x, y, k) {
+  const e = G.ents.find(o => o.dead && o.x === x && o.y === y && o.bellySpecies && !o.isChest && !o.isRelic && !o.isPile && !o.propKind);
+  if (e) sp = bcCorpseSprite(e.bellySpecies, e.bellyOrgans, e.bellyNature, e.bellyRole);
+  return bcSpriteItem0(sp, x, y, k);
+};
+
+// ---------- 4. ボス20体の専用AI ----------
+// 予兆（光って技名をログに出す手番）→次の手番に専用技、の読み合いを全ボスに持たせる。
+function bcBossBullet(e, dir, elem, opt = {}) {
+  const g = gun(e), st = gunStats(g);
+  const b = {
+    id: BID++, x: e.x, y: e.y, dir, spd: opt.spd || 2, left: opt.left || 8,
+    dmg: opt.dmg || Math.max(1, st.dmg - 1), crit: false, elem: elem || 'none',
+    team: 'e', owner: e.id, gun: g, trait: null, syn: [], special: false,
+    pierce: opt.pierce || 0, knock: opt.knock || 0, bounce: opt.bounce || 0,
+    homing: opt.homing || 0, blast: opt.blast || 0, lob: !!opt.lob,
+    chain: 0, gas: opt.gas || 0, pull: opt.pull || 0, boom: 0, drill: 0,
+    timer: opt.timer || 0, freezeP: opt.freezeP || 0, age: 0,
+    kind: g.parts.barrel.kind, off: opt.off || 0, alive: true, tier: 2,
+  };
+  G.bullets.push(b);
+  return b;
+}
+function bcRadial(e, dirs, elem, opt) {
+  const out = dirs.map(d => bcBossBullet(e, d, elem, opt));
+  ev({ t: 'shoot', id: e.id, dir: e.dir, bullets: out.map(b => ({ ...b })), elem: elem || 'none', ammo: gun(e).ammo, kind: gun(e).parts.barrel.kind });
+}
+function bcBossHeal(e, n) {
+  e.hp = Math.min(e.maxhp, e.hp + n); e.disp.hp = e.hp;
+  ev({ t: 'heal', id: e.id, hp: e.hp });
+}
+function bcBossTeleport(e, minDist) {
+  const M = G.M, p = G.player;
+  for (let i = 0; i < 60; i++) {
+    const x = M.rng.int(1, M.w - 2), y = M.rng.int(1, M.h - 2);
+    if (!passable(M, x, y) || entAt(x, y)) continue;
+    if (Math.max(Math.abs(x - p.x), Math.abs(y - p.y)) < (minDist || 4)) continue;
+    if (M.room[y * M.w + x] !== M.room[p.y * M.w + p.x]) continue;
+    e.x = x; e.y = y; e.disp.x = x; e.disp.y = y;
+    e.dir = dirOf(p.x - x, p.y - y); e.disp.dir = e.dir;
+    ev({ t: 'notice', id: e.id, lvl: 2 });
+    return true;
+  }
+  return false;
+}
+const BC_BOSS_SKILLS = {
+  'メデューサ': (e, p, dist) => { // 石化の視線＋蛇髪の放射
+    if (dist <= 6 && los(G.M, e.x, e.y, p.x, p.y)) { p.st.freeze = Math.max(p.st.freeze, 2); logAdd('メデューサの視線で固まった！', 17); }
+    bcRadial(e, [0, 2, 4, 6], 'toxic', { spd: 1 });
+  },
+  '鳩王': (e) => { summonMinions(e, 3); bcRadial(e, [1, 3, 5, 7], 'none', { lob: true, spd: 1 }); },
+  '冷蔵庫の主': (e, p, dist) => {
+    if (dist <= 4) { p.st.freeze = Math.max(p.st.freeze, 1); logAdd('冷気が足を凍らせた！', 31); }
+    bcRadial(e, [0, 1, 2, 3, 4, 5, 6, 7], 'ice', { spd: 1, freezeP: 0.5 });
+  },
+  '長老スライム': (e) => { summonMinions(e, 2); bcBossHeal(e, 6); },
+  'イビルアイ': (e, p) => { // 視線レーザー（追尾弾幕）
+    for (const d of [0, 2, 4, 6]) bcBossBullet(e, d, 'shock', { homing: 1, spd: 1, left: 9 });
+    ev({ t: 'shoot', id: e.id, dir: e.dir, bullets: [], elem: 'shock', ammo: gun(e).ammo, kind: gun(e).parts.barrel.kind });
+  },
+  '校長': (e) => { summonMinions(e, 2); bcRadial(e, [1, 3, 5, 7], 'none', { lob: true, spd: 1 }); },
+  '司書長': (e, p) => { bcBossTeleport(e, 5); e.aim = dirOf(p.x - e.x, p.y - e.y); e.dir = e.aim; e.aimT = 0; e.sniperBoss = true; ev({ t: 'aim', id: e.id, dir: e.aim }); },
+  '金庫の守護者': (e) => { e.armor = Math.min(e.armorMax || 20, (e.armor || 0) + 8); bcRadial(e, [0, 2, 4, 6], 'shock', { bounce: 1 }); logAdd('金庫の守護者の装甲が戻った', 20); },
+  'ヒドラ': (e) => { bcRadial(e, [0, 1, 2, 3, 4, 5, 6, 7], 'toxic', { spd: 1 }); bcBossHeal(e, 4); },
+  '暴走車': (e, p) => { // ドリフト突進
+    const d = dirOf(p.x - e.x, p.y - e.y); if (d < 0) return;
+    e.dir = d;
+    for (let k = 0; k < 4; k++) {
+      const nx = e.x + DIRS[d][0], ny = e.y + DIRS[d][1], o = entAt(nx, ny);
+      if (o && o.team !== 'e') { ev({ t: 'bash', id: e.id, dir: d }); damage(o, 5, 'none', { dir: d, knock: 1, src: e.id }); break; }
+      if (!canStep(e, e.x, e.y, d) || o) break;
+      moveEnt(e, d);
+    }
+    if (G.gas) G.gas.push({ x: e.x, y: e.y, team: 'e', left: 2 });
+  },
+  'キメラ': (e) => { // 三つの頭の三種弾幕
+    bcBossBullet(e, 0, 'fire', { blast: 1 }); bcBossBullet(e, 2, 'ice', { freezeP: 0.5 });
+    bcBossBullet(e, 4, 'shock', {}); bcBossBullet(e, 6, 'toxic', { gas: 1, lob: true });
+    ev({ t: 'shoot', id: e.id, dir: e.dir, bullets: [], elem: 'fire', ammo: gun(e).ammo, kind: gun(e).parts.barrel.kind });
+  },
+  'ウイルス母体': (e) => {
+    summonMinions(e, 1);
+    if (G.gas) for (const [dx, dy] of DIRS) G.gas.push({ x: e.x + dx, y: e.y + dy, team: 'e', left: 3 });
+    bcRadial(e, [1, 3, 5, 7], 'toxic', { gas: 1, lob: true, spd: 1 });
+  },
+  '総長': (e, p) => {
+    const d = dirOf(p.x - e.x, p.y - e.y); if (d >= 0) { e.dir = d; bcBossBullet(e, d, 'fire', { timer: 1, blast: 1, spd: 2, left: 4 }); }
+    e.armor = Math.min(e.armorMax || 20, (e.armor || 0) + 5);
+  },
+  '店長': (e) => { bcBossHeal(e, 8); bcRadial(e, [0, 2, 4, 6], 'shock', { spd: 2 }); },
+  'バンシーの女王': (e, p, dist) => {
+    if (dist <= 5) { p.st.freeze = Math.max(p.st.freeze, 1); logAdd('悲鳴で怯んだ！', 36); }
+    bcRadial(e, [0, 1, 2, 3, 4, 5, 6, 7], 'none', { knock: 1, spd: 1, dmg: 1 });
+  },
+  '鬼の番長・極': (e, p, dist) => {
+    if (dist <= 3) damage(p, 4, 'fire', { src: e.id, cause: 'heat' });
+    bcRadial(e, [1, 3, 5, 7], 'fire', { blast: 1, spd: 1 });
+  },
+  '番頭・極': (e) => {
+    for (const o of G.ents) if (o.team === 'e' && alive(o)) bcBossHeal(o, 4);
+    bcRadial(e, [0, 2, 4, 6], 'fire', { lob: true, spd: 1 });
+  },
+  'ドラゴン': (e, p) => {
+    bcRadial(e, [0, 1, 2, 3, 4, 5, 6, 7], 'fire', { blast: 1, spd: 1 });
+    const d = dirOf(p.x - e.x, p.y - e.y);
+    if (d >= 0 && canStep(p, p.x, p.y, d) && !entAt(p.x + DIRS[d][0], p.y + DIRS[d][1])) moveEnt(p, d, { keepDir: true });
+  },
+  'リッチ': (e, p, dist) => {
+    summonMinions(e, 2);
+    if (dist <= 6) { p.st.poison = Math.max(p.st.poison, 2); logAdd('リッチの呪いで毒を受けた！', 36); }
+  },
+  '腹の主': (e, p, dist) => { // 咀嚼：引き寄せて消化液
+    const d = dirOf(e.x - p.x, e.y - p.y);
+    if (d >= 0 && dist > 1 && canStep(p, p.x, p.y, d) && !entAt(p.x + DIRS[d][0], p.y + DIRS[d][1])) moveEnt(p, d, { keepDir: true });
+    if (Math.max(Math.abs(p.x - e.x), Math.abs(p.y - e.y)) <= 2) damage(p, 3, 'toxic', { src: e.id, cause: 'digest' });
+    if (typeof wearOrgans === 'function') wearOrgans(1.5);
+    bcRadial(e, [1, 3, 5, 7], 'toxic', { lob: true, gas: 1, spd: 1 });
+  },
+};
+const bcEnemyTurn0 = enemyTurn;
+enemyTurn = function (e) {
+  if (e && e.boss && e.bellyBoss && alive(e) && !G.inHome) {
+    const p = G.player;
+    const dist = Math.max(Math.abs(p.x - e.x), Math.abs(p.y - e.y));
+    if (e.bossAiCharge) {
+      e.bossAiCharge = 0;
+      const fn = BC_BOSS_SKILLS[e.bellySpecies];
+      logAdd(`${e.bellyName}の「${e.bellyBoss[2]}」！`, 17);
+      if (fn) fn(e, p, dist);
+      e.bossAiCd = e.anger ? 3 : 4;
+      return;
+    }
+    if (e.aware === 2 && dist <= 9 && e.st.freeze <= 0) {
+      e.bossAiCd = (e.bossAiCd === undefined ? 2 : e.bossAiCd - 1);
+      if (e.bossAiCd <= 0) {
+        e.bossAiCharge = 1;
+        e.dir = dirOf(p.x - e.x, p.y - e.y); e.disp.dir = e.dir;
+        ev({ t: 'notice', id: e.id, lvl: 2 });
+        logAdd(`${e.bellyName}が「${e.bellyBoss[2]}」の構え！ 次の手番に来る`, 20);
+        if (window.SFX) SFX.play('warning');
+        return;
+      }
+    }
+  }
+  return bcEnemyTurn0(e);
+};
+
+// ---------- 5. 特殊能力の固有メカニクス＋属性の本当の混ざり ----------
+// 特殊文は全部、固有の発動メカニクスに結び付ける（ステータス上乗せだけにしない）。
+function specialMech(text, organKey) {
+  const t = text || '';
+  const rules = [
+    [/石化/, 'petrify'], [/群れ|群れて/, 'flock'], [/床が凍|滑る/, 'freezeFloor'],
+    [/分裂|割れて増|途中で割/, 'split'], [/強く曲がる|ホーミング|相手を追う/, 'homingStrong'],
+    [/弱点が見える|弱点.*範囲/, 'weakSight'], [/静寂|気づかれにくい|音が消/, 'silence'],
+    [/正面.*はね返|正面反射/, 'reflectFront'], [/首の数だけ|同時発射/, 'multiHead'],
+    [/ドリフト|移動しながら撃つ/, 'drift'], [/三種の属性|ランダムに混ざ/, 'elemRandom'],
+    [/毒霧/, 'gasSplit'], [/コンティニュー|起き上がる寄り/, 'revive'],
+    [/悲鳴|音波で周囲|怯ませる|怯む/, 'stunWave'], [/熱波|周囲に熱/, 'heatWave'],
+    [/解毒して回復|熱.*回復に変/, 'detoxHeal'], [/炎＋爆発/, 'blastFire'],
+    [/腐らせて起き上がる/, 'reviveRot'], [/腹の容量.*増|咀嚼が速い/, 'bellyGrow'],
+    [/壁で.*跳ね|跳ねる/, 'bounceWall'], [/割れて散|小さく散|放射/, 'scatter'],
+    [/少しだけ相手へ曲|曲がる/, 'curve'], [/初弾.*会心|狙った相手への初弾/, 'critFirst'],
+    [/撃ち続けると.*速/, 'speedStack'], [/リロード直後/, 'reloadFirst'],
+    [/軽く速い|軽さ/, 'lightFast'], [/装甲を溶か|酸/, 'armorMelt'],
+    [/コインが出やすい|捕食でコイン/, 'coinLuck'], [/捕食で.*回復/, 'healPredation'],
+    [/当てると.*回復|吸血/, 'lifesteal'], [/毒の持続/, 'poisonLong'],
+    [/燃焼が.*長引/, 'burnLong'], [/凍結寄り|凍らせる/, 'freezeShot'],
+    [/近くの敵へ.*跳|連鎖/, 'chainJump'], [/引き寄せ|吸い/, 'pullIn'],
+    [/移動を縛|拘束|詰まら/, 'bindMove'], [/照準が.*ずれる|幻/, 'aimShift'],
+    [/モンスターに近づく|同じ種族の内臓を3つ/, 'speciesForm'],
+    [/止まってから弾ける|時限/, 'timerBlast'], [/遮蔽の裏|曲射|落とせる/, 'lobOver'],
+    [/意図が読みやすく|粉で敵/, 'senseIntent'], [/噛みつきで押し出/, 'knockBite'],
+    [/噛みつきが強い|近接/, 'meleeStrong'], [/爆発が大きい|着弾で.*弾ける|爆発/, 'blastBig'],
+    [/貫通|抜けて進む|真っ直ぐ抜ける/, 'pierceShot'], [/押し出/, 'knockShot'],
+    [/反射/, 'reflectShot'], [/会心/, 'critShot'], [/回復/, 'healShot'],
+    [/空きが多いほど|空きマス/, 'emptyBonus'], [/全部詰ま|ぎっしり/, 'fullBonus'],
+    [/3つ揃|揃えると/, 'setBonus'], [/追加で効く/, 'condBonus'],
+  ];
+  for (const [re, id] of rules) if (re.test(t)) return id;
+  // 文に手がかりがない物は、担当内臓ごとの固有メカニクスに落とす
+  const byOrgan = {
+    stomach: 'magSurge', lung: 'breathPush', esophagus: 'reloadFirst', heart: 'pulseHeal',
+    liver: 'detoxHeal', kidney: 'healPredation', intestine: 'pierceShot', brain: 'critFirst',
+    eye: 'weakSight', fang: 'knockBite', claw: 'critShot', fireSac: 'burnLong',
+    poisonSac: 'poisonLong', elecSac: 'chainJump', iceCore: 'freezeShot', wing: 'lightFast',
+    bone: 'reflectShot', skin: 'armorMelt', scale: 'reflectShot', shell: 'bounceWall',
+    tentacle: 'pullIn', horn: 'pierceShot', core: 'awakenSurge', feather: 'emptyBonus',
+    muscle: 'meleeStrong', cheek: 'coinLuck', spore: 'gasSplit', antenna: 'senseIntent',
+    tail: 'knockShot', root: 'bindMove', needle: 'poisonLong', jaw: 'healPredation',
+    silk: 'bindMove', snakeHair: 'petrify', neck: 'multiHead', vessel: 'pulseHeal',
+    bladder: 'blastBig',
+  };
+  return byOrgan[organKey] || 'condBonus';
+}
+// ビルドに、発動中の特殊メカニクスと属性の重みを持たせる
+const bcBellyBuild0 = bellyBuild;
+bellyBuild = function (items, contW, contH) {
+  const st = bcBellyBuild0(items, contW, contH);
+  const organs = items.filter(i => i.kind === 'organ');
+  const byOrgan = {}, bySpecies = {};
+  for (const o of organs) { byOrgan[o.organ] = (byOrgan[o.organ] || 0) + 1; bySpecies[o.species] = (bySpecies[o.species] || 0) + 1; }
+  const mechs = {};
+  for (const o of organs) {
+    if (!o.special || o.taste <= 1) continue;
+    const cond = o.special.cond;
+    const active = cond === 'always' || (cond === 'empty' && st.fill <= 0.6) || (cond === 'full' && st.fill >= 0.95)
+      || (cond === 'set3' && byOrgan[o.organ] >= 3) || (cond === 'species3' && bySpecies[o.species] >= 3);
+    if (!active) continue;
+    const id = specialMech(o.special.text, o.organ);
+    mechs[id] = (mechs[id] || 0) + 1;
+    if (id === 'speciesForm') mechs.speciesFormName = o.species;
+  }
+  st.mechs = mechs;
+  // 属性の混ざり：主属性だけでなく、入っている属性全部が重みで効く
+  const raw = [['fire', st.elemFire], ['ice', st.elemIce], ['shock', st.elemShock], ['toxic', st.elemToxic]]
+    .filter(([, v]) => v > 0.3);
+  const sum = raw.reduce((a, [, v]) => a + v, 0);
+  st.elemWeights = sum > 0 ? raw.map(([e, v]) => [e, v / sum]) : [];
+  st.elemMix = st.elemWeights.map(([e]) => e);
+  if (st.elemWeights.length) st.elem = st.elemWeights.slice().sort((a, b) => b[1] - a[1])[0][0];
+  return st;
+};
+buildCacheKey = '';
+// 発射：メカニクスを弾に乗せる
+const bcFire0 = fire;
+fire = function (e) {
+  const isPlayer = e === G.player;
+  const g = gun(e);
+  const ammoBefore = g ? g.ammo : 0;
+  const r = bcFire0(e);
+  if (!r || !isPlayer) return r;
+  const st = currentBuild(), mechs = st.mechs || {};
+  const fresh = G.bullets.filter(b => b.owner === e.id && b.alive && b.age === 0 && !b.bcTagged);
+  for (const b of fresh) {
+    b.bcTagged = true;
+    b.elemMix = st.elemWeights && st.elemWeights.length > 1 ? st.elemWeights : null;
+    b.mechs = mechs;
+    if (mechs.elemRandom) b.elem = ['fire', 'ice', 'shock', 'toxic'][Math.floor(Math.random() * 4)];
+    if (mechs.homingStrong) b.homing = 1;
+    if (mechs.curve && Math.random() < 0.5) b.homing = 1;
+    if (mechs.timerBlast) { b.timer = 1; b.blast = 1; }
+    if (mechs.lobOver) b.lob = true;
+    if (mechs.bounceWall) b.bounce = Math.max(b.bounce || 0, 1);
+    if (mechs.pierceShot) b.pierce = Math.max(b.pierce || 0, 1);
+    if (mechs.knockShot || mechs.knockBite) b.knock = 1;
+    if (mechs.blastBig || mechs.blastFire) b.blast = 1;
+    if (mechs.gasSplit) { b.gas = 1; b.lob = true; }
+    if (mechs.pullIn) b.pull = 1;
+    if (mechs.chainJump) b.chain = Math.max(b.chain || 0, 1);
+    if (mechs.lightFast) { b.spd = Math.min(5, b.spd + 1); }
+    if (mechs.critFirst && ammoBefore >= st.mag) { b.crit = true; b.dmg = Math.ceil(b.dmg * 1.8); }
+    if (mechs.reloadFirst && ammoBefore >= st.mag) { b.spd = Math.min(5, b.spd + 1); b.dmg += 1; }
+    if (mechs.drift && G.bellyMovedTurn === G.turn) b.dmg += 2;
+    if (mechs.speedStack) { G.bellyShotStreak = (G.bellyShotStreak || 0) + 1; if (G.bellyShotStreak >= 3) b.dmg += 1; }
+    if (mechs.emptyBonus) b.dmg += Math.round((1 - st.fill) * 2);
+    if (mechs.fullBonus && st.fill >= 0.95) b.dmg += 2;
+    if (mechs.condBonus) b.dmg += 1;
+    if (mechs.setBonus) b.dmg += 1;
+    if (mechs.speciesForm) b.dmg += 1;
+  }
+  // 群れ・多頭・分裂・散る：追加の肉片が群れて飛ぶ
+  const extra = (mechs.flock ? 2 : 0) + (mechs.multiHead ? 1 : 0) + (mechs.split ? 1 : 0) + (mechs.scatter ? 1 : 0);
+  if (extra && fresh.length) {
+    const base = fresh[0];
+    for (let i = 0; i < extra; i++) {
+      const nb = { ...base, id: BID++, dir: (base.dir + (i % 2 ? 1 : 7)) % 8, off: i % 2 ? 3 : -3, dmg: Math.max(1, Math.ceil(base.dmg * 0.6)), bcTagged: true };
+      G.bullets.push(nb);
+    }
+  }
+  if (mechs.silence) for (const o of G.ents) if (o.team === 'e' && o.aware === 1) o.aware = 0;
+  if (mechs.awakenSurge && typeof v18AwakenGaugeAdd === 'function') v18AwakenGaugeAdd(4);
+  return r;
+};
+// 移動した手番を覚える（ドリフト用）
+const bcPlayerActMove0 = playerAct;
+playerAct = function (a) {
+  if (a && a.t === 'move') G.bellyMovedTurn = G.turn;
+  if (a && a.t !== 'shoot') G.bellyShotStreak = 0;
+  return bcPlayerActMove0(a);
+};
+// 着弾：混ざった属性全部と、メカニクスの効果を当てる
+const bcDamage0 = damage;
+damage = function (t, dmg, elem, o = {}) {
+  let bullet = null;
+  if (o.bid !== undefined) bullet = G.bullets.find(b => b.id === o.bid) || null;
+  if (bullet && bullet.elemMix && t && t.team === 'e' && dmg > 0 && !o.dot) {
+    const weighted = bullet.elemMix.reduce((a, [e2, w]) => a + w * elemMul(t, e2), 0);
+    const primary = elemMul(t, elem) || 1;
+    dmg = Math.max(1, Math.round(dmg * weighted / primary));
+  }
+  const r = bcDamage0(t, dmg, elem, o);
+  if (!t || t.team !== 'e' || o.src !== G.player.id || dmg <= 0 || o.dot) return r;
+  const mechs = (bullet && bullet.mechs) || (currentBuild().mechs || {});
+  const p = G.player;
+  if (alive(t)) {
+    // 混ざった属性の状態異常は全部乗る
+    if (bullet && bullet.elemMix) for (const [e2] of bullet.elemMix) {
+      if (e2 === 'fire') t.st.burn = Math.max(t.st.burn, 2);
+      if (e2 === 'toxic') t.st.poison = Math.max(t.st.poison, 2);
+      if (e2 === 'ice' && Math.random() < 0.3) t.st.freeze = Math.max(t.st.freeze, 1);
+      if (e2 === 'shock' && Math.random() < 0.4) {
+        const n = G.ents.find(o2 => o2 !== t && alive(o2) && o2.team === 'e' && Math.max(Math.abs(o2.x - t.x), Math.abs(o2.y - t.y)) === 1);
+        if (n) bcDamage0(n, Math.max(1, Math.ceil(dmg / 3)), 'shock', { chain: true, src: p.id });
+      }
+    }
+    if (mechs.petrify && Math.random() < 0.22) { t.st.freeze = Math.max(t.st.freeze, 2); logAdd(`${v19Name(t)}は石化した！`, 20); }
+    if (mechs.freezeFloor || mechs.freezeShot) { if (Math.random() < 0.35) t.st.freeze = Math.max(t.st.freeze, 1); }
+    if (mechs.stunWave && Math.random() < 0.3) { t.st.freeze = Math.max(t.st.freeze, 1); t.aim = -1; }
+    if (mechs.bindMove && Math.random() < 0.35) t.st.freeze = Math.max(t.st.freeze, 1);
+    if (mechs.aimShift) t.aim = -1;
+    if (mechs.senseIntent) t.bellyIntentShown = true;
+    if (mechs.poisonLong) t.st.poison = Math.max(t.st.poison, 4);
+    if (mechs.burnLong) t.st.burn = Math.max(t.st.burn, 4);
+    if (mechs.armorMelt && t.armor > 0) { t.armor = Math.max(0, t.armor - 3); logAdd('装甲が溶けた', 25); }
+    if (mechs.pullIn) {
+      const d = dirOf(p.x - t.x, p.y - t.y);
+      if (d >= 0 && canStep(t, t.x, t.y, d) && !entAt(t.x + DIRS[d][0], t.y + DIRS[d][1])) moveEnt(t, d, { keepDir: true });
+    }
+    if (mechs.heatWave) for (const n of G.ents) if (n !== t && alive(n) && n.team === 'e' && Math.max(Math.abs(n.x - t.x), Math.abs(n.y - t.y)) === 1)
+      bcDamage0(n, 1, 'fire', { src: p.id, cause: 'heat' });
+    if (mechs.reflectFront || mechs.reflectShot) { /* 被弾側で効く（下） */ }
+  }
+  if (mechs.lifesteal && p.hp < p.maxhp && Math.random() < 0.4) { p.hp++; p.disp.hp = p.hp; }
+  if (mechs.coinLuck && Math.random() < 0.25) { v18Home().coins += 3; logAdd('コインが転がり出た（+3）', 20); }
+  return r;
+};
+// 被弾側のメカニクス（反射・解毒回復・弱点表示）
+const bcDamagePlayer0 = damage;
+damage = function (t, dmg, elem, o = {}) {
+  if (t === G.player && dmg > 0 && !o.dot) {
+    const mechs = currentBuild().mechs || {};
+    if ((mechs.reflectFront || mechs.reflectShot) && o.src !== undefined && Math.random() < 0.3) {
+      const src = G.ents.find(e => e.id === o.src);
+      if (src && alive(src) && src.team === 'e') { logAdd('正面の弾をはね返した！', 20); bcDamagePlayer0(src, Math.max(1, Math.round(dmg / 2)), 'none', { src: t.id }); return; }
+    }
+    if (mechs.detoxHeal && (elem === 'toxic' || elem === 'fire')) {
+      logAdd('熱と毒を回復に変えた', 25);
+      t.hp = Math.min(t.maxhp, t.hp + 1); t.disp.hp = t.hp;
+      return;
+    }
+  }
+  return bcDamagePlayer0(t, dmg, elem, o);
+};
+// 捕食で回復・コイン（メカニクス）
+const bcFinishPredation0 = finishPredation;
+finishPredation = function (e) {
+  const r = bcFinishPredation0(e);
+  const mechs = currentBuild().mechs || {};
+  const p = G.player;
+  if (G.bellyFx && G.bellyFx.kind === 'burp') {
+    if (mechs.healPredation && p.hp < p.maxhp) { p.hp = Math.min(p.maxhp, p.hp + 2); p.disp.hp = p.hp; logAdd('捕食して回復した', 25); }
+    if (mechs.coinLuck) { v18Home().coins += 5; logAdd('腹からコインが出てきた（+5）', 20); }
+    if (mechs.pulseHeal && p.hp < p.maxhp && Math.random() < 0.5) { p.hp++; p.disp.hp = p.hp; }
+  }
+  return r;
+};
+// 手番ごとのメカニクス（鼓動回復・内臓の手入れ・夢見て配置が動く）
+const bcEndTurn0 = endPlayerTurn;
+endPlayerTurn = function (a) {
+  const r = bcEndTurn0(a);
+  if (!G.inHome && alive(G.player)) {
+    const mechs = currentBuild().mechs || {};
+    const p = G.player;
+    if (mechs.pulseHeal && G.turn % 6 === 0 && p.hp < p.maxhp) { p.hp++; p.disp.hp = p.hp; }
+    if (mechs.magSurge && G.turn % 8 === 0) contAddAmmo(G.inv, 2);
+    if (mechs.weakSight) for (const e of G.ents) if (e.team === 'e' && alive(e)) e.bellyIntentShown = true;
+  }
+  return r;
+};
+
+// ---------- 6. 合成・レシピ ----------
+// 同種2個で美味しさ+1。器官系レシピは2つの内臓を1つの器官系にまとめる。
+const BC_RECIPES = [
+  { a: 'heart', b: 'lung', name: '循環器', text: '循環器：鼓動で少しずつ回復し、威力が伸びる', effect: { dmg: 1.2, digest: 1 } },
+  { a: 'stomach', b: 'intestine', name: '消化器', text: '消化器：捕食で回復し、装填が増える', effect: { mag: 1, digest: 1.5 } },
+  { a: 'brain', b: 'eye', name: '神経系', text: '神経系：初弾が会心寄りで、弱点がよく見える', effect: { crit: 12, thermal: 2 } },
+  { a: 'bone', b: 'muscle', name: '運動器', text: '運動器：噛みつきと押し出しが強い', effect: { melee: 2, knock: 0.8 } },
+  { a: 'liver', b: 'kidney', name: '解毒器', text: '解毒器：熱と毒を回復に変える', effect: { poisonRes: 0.6, healEff: 0.4 } },
+  { a: 'fang', b: 'jaw', name: '捕食器', text: '捕食器：捕食で回復し、咀嚼が速い', effect: { melee: 1.5, chew: -1 } },
+  { a: 'wing', b: 'feather', name: '飛行器', text: '飛行器：肉片が軽く速く、回避が上がる', effect: { spd: 0.8, evade: 0.08 } },
+  { a: 'shell', b: 'skin', name: '装甲器', text: '装甲器：正面の弾をはね返すことがある', effect: { def: 1.2, reflect: 0.25 } },
+  { a: 'fireSac', b: 'iceCore', name: '相殺器', text: '相殺器：炎と氷が混ざって出る', effect: { elemFire: 0.8, elemIce: 0.8 } },
+  { a: 'elecSac', b: 'vessel', name: '発電器', text: '発電器：近くの敵へ雷が跳ぶ', effect: { elemShock: 0.8, chain: 1 } },
+  { a: 'poisonSac', b: 'spore', name: '毒霧器', text: '毒霧器：分裂する毒霧を残す', effect: { gas: 1, elemToxic: 0.8 } },
+  { a: 'tentacle', b: 'silk', name: '拘束器', text: '拘束器：敵の移動を縛り、引き寄せる', effect: { pull: 1, stun: 0.15 } },
+  { a: 'neck', b: 'esophagus', name: '連射器', text: '連射器：首の数だけ同時発射寄り', effect: { twin: 0.8, relB: 0.5 } },
+  { a: 'core', b: 'antenna', name: '感知器', text: '感知器：敵の意図が読みやすく、覚醒が溜まる', effect: { sense: 2, awaken: 0.6 } },
+  { a: 'cheek', b: 'stomach', name: '貯蔵器', text: '貯蔵器：装填と弾保管が増える', effect: { mag: 2, ammoStore: 30 } },
+];
+function bellySynthOptions() {
+  const B = bellyLoad();
+  const organs = B.belly.filter(i => i.kind === 'organ');
+  const out = [];
+  // 同種合成
+  const byOrgan = {};
+  for (const o of organs) (byOrgan[o.organ] = byOrgan[o.organ] || []).push(o);
+  for (const k in byOrgan) {
+    const list = byOrgan[k].filter(o => o.taste < 9).sort((a, b) => b.taste - a.taste);
+    if (list.length >= 2) {
+      out.push({
+        kind: 'same', a: list[0], b: list[1],
+        label: `合成：${ORGANS[k].name}×2 → 美味しさ${Math.min(9, list[0].taste + 1)}（${TASTE_NAME[Math.min(9, list[0].taste + 1)]}）`,
+      });
+    }
+  }
+  // 器官系レシピ
+  for (const r of BC_RECIPES) {
+    const a = organs.find(o => o.organ === r.a);
+    const b = organs.find(o => o.organ === r.b && o !== a);
+    if (a && b) out.push({ kind: 'recipe', a, b, recipe: r, label: `レシピ：${ORGANS[r.a].name}＋${ORGANS[r.b].name} → ${r.name}` });
+  }
+  return out;
+}
+function bellySynthHTML() {
+  if (bellyMode !== 'custom') return '';
+  const opts = bellySynthOptions();
+  if (!opts.length) return '<div class="sub">合成：同種の内臓2個、または器官系の組み合わせ（心臓＋肺など）が腹にあると、ここに合成ボタンが出る</div>';
+  return '<div class="sub">合成・レシピ（数値は体感待ち）</div><div class="btns">'
+    + opts.map((o, i) => `<button data-bellysynth="${i}">${o.label}</button>`).join('') + '</div>';
+}
+function bellySynthDo(idx) {
+  const opts = bellySynthOptions();
+  const o = opts[idx];
+  if (!o) return false;
+  const B = bellyLoad();
+  const keep = o.a.taste >= o.b.taste ? o.a : o.b;
+  const gone = keep === o.a ? o.b : o.a;
+  contRemove(G.inv, gone);
+  const si = B.storage.indexOf(gone); if (si >= 0) B.storage.splice(si, 1);
+  if (o.kind === 'same') {
+    keep.taste = Math.min(9, keep.taste + 1);
+    keep.origTaste = keep.taste;
+    keep.power = Math.round(Math.min(1.6, Math.max(keep.power, gone.power) * 1.08) * 100) / 100;
+    keep.dur = keep.durMax;
+    if (!keep.special && gone.special) keep.special = gone.special;
+    logAdd(`合成した：${organName(keep)}になった`, 25);
+    stageBanner('合成した', `${organName(keep)}（美味しさ${keep.taste}）`, '#ffd05a');
+  } else {
+    const r = o.recipe;
+    keep.taste = Math.min(9, Math.max(keep.taste, gone.taste) + (keep.taste < 9 ? 1 : 0));
+    keep.origTaste = keep.taste;
+    keep.dur = keep.durMax;
+    keep.special = { text: r.text, cond: 'always', effect: { ...r.effect } };
+    logAdd(`レシピ完成：${r.name}（${organName(keep)}）`, 25);
+    stageBanner('レシピ完成', `${r.name}：${r.text}`, '#ffd05a');
+  }
+  if (window.SFX) SFX.play('powerup');
+  bellySel = keep; bellySelFrom = G.inv;
+  buildCacheKey = ''; bellySave(); renderBellyUI(true);
+  return true;
+}
+
+// ---------- 検証用に公開 ----------
+window.__bellyComplete = {
+  stageArt: BC_STAGE_ART, bossSkills: BC_BOSS_SKILLS, recipes: BC_RECIPES,
+  specialMech, monsterSprite: bcMonsterSprite, corpseSprite: bcCorpseSprite,
+  synthOptions: bellySynthOptions, synthDo: bellySynthDo,
 };
 
 // ---- src/90_main.js ----
