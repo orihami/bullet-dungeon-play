@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>ダンジョン・バレット 一人称／背後視点スライス</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#241b31">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#17121f;color:#fff7e8;font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI",system-ui,sans-serif;touch-action:none;user-select:none}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column;background:#17121f}
+#hud{height:42px;flex:0 0 42px;display:flex;align-items:center;gap:8px;padding:5px 10px;background:linear-gradient(#342747,#241b31);border-bottom:3px solid #120d1a;z-index:5;font-weight:800}
+.pill{background:#fff3d6;color:#3a2430;border:2px solid #17121f;border-radius:999px;padding:3px 10px;box-shadow:0 2px 0 #17121f;font-size:14px;white-space:nowrap}
+.pill b{color:#c43d5e}.pill.ammo b{color:#247a9c}.pill.fill b{color:#7a4fb0}
+#stageName{margin-left:auto;color:#ffd9a0;font-size:13px;white-space:nowrap;overflow:hidden}
+#view{position:relative;flex:1;min-height:0;overflow:hidden;background:#000}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;cursor:crosshair}
+#markers{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.marker{position:absolute;transform:translate(-50%,-100%);text-align:center;filter:drop-shadow(0 2px 0 rgba(0,0,0,.55));font-weight:900}
+.marker .intent{display:inline-block;min-width:24px;height:24px;line-height:22px;border:2px solid #201426;border-radius:50%;background:#fff3d6;color:#8c2f4b;font-size:16px}
+.marker.shoot .intent{background:#ffdf5d;color:#7a1600;animation:pulse .45s infinite alternate}
+.marker .hp{width:46px;height:7px;margin:3px auto 0;background:#2a1622;border:2px solid #fff3d6;border-radius:99px;overflow:hidden}
+.marker .hp i{display:block;height:100%;background:#ff5d73}
+.marker .dmg{color:#ffe66d;font-size:19px;text-shadow:2px 2px 0 #201426}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.16)}}
+.edge{position:absolute;z-index:4;pointer-events:none;font-size:26px;font-weight:900;color:#ffdf5d;text-shadow:2px 2px 0 #201426}
+#dangerEdge{position:absolute;left:0;right:0;bottom:0;height:16px;background:repeating-linear-gradient(45deg,#e8324a 0 18px,#8f1026 18px 36px);opacity:0;pointer-events:none;z-index:4;transition:opacity .12s}
+#cross{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none;opacity:.85;z-index:3}
+#cross:before,#cross:after{content:"";position:absolute;background:#fff3d6;box-shadow:0 0 0 1px #201426}
+#cross:before{left:8px;top:0;width:2px;height:18px}#cross:after{left:0;top:8px;width:18px;height:2px}
+#log{flex:0 0 34px;display:flex;align-items:center;padding:4px 12px;background:#fff3d6;color:#3a2430;border-top:3px solid #17121f;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:5}
+#bar{flex:0 0 118px;display:flex;gap:10px;align-items:center;padding:8px 10px;background:linear-gradient(#2b203c,#1c1529);border-top:2px solid #0f0a18;z-index:5}
+#radar{width:104px;height:104px;flex:0 0 104px;background:#120d1a;border:3px solid #fff3d6;border-radius:14px;image-rendering:pixelated;cursor:pointer}
+#mouth{width:92px;height:104px;flex:0 0 92px;border:3px solid #fff3d6;border-radius:14px;background:#4a2438;padding:5px;cursor:pointer;overflow:hidden}
+#mouth h3,#belly h3{margin:0 0 4px;font-size:12px;color:#ffd9a0}
+.mouthItem{border:2px solid #201426;border-radius:9px;padding:4px 5px;margin:3px 0;font-size:12px;font-weight:900;color:#fff;text-shadow:1px 1px 0 #000}
+#btns{margin-left:auto;display:grid;grid-template-columns:repeat(3,86px);gap:7px}button{white-space:nowrap}
+button{font:inherit;font-weight:900;color:#33202d;background:#ffd9a0;border:3px solid #17121f;border-radius:14px;box-shadow:0 3px 0 #17121f;padding:9px 4px;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #17121f}
+button.on{background:#8fe3ff}button:disabled{opacity:.45}
+#btnEat{background:#ffb3c2}#btnReload{background:#b8f1cc}
+#dev{position:fixed;right:8px;top:50px;width:292px;max-height:calc(100% - 190px);overflow:auto;z-index:20;background:rgba(36,27,49,.96);border:3px solid #fff3d6;border-radius:16px;padding:12px;display:none;font-size:13px}
+#dev.on{display:block}#dev h2{font-size:16px;margin:0 0 8px;color:#ffd9a0}
+#dev label{display:grid;grid-template-columns:112px 1fr 42px;gap:6px;align-items:center;margin:7px 0}
+#dev input[type=range]{width:100%;accent-color:#ff8fab}
+#dev .row{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}#dev button{padding:6px 8px;border-radius:10px;font-size:12px}
+#belly{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(23,13,25,.72);padding:14px}
+#belly.on{display:flex}.bellyCard{width:min(620px,96vw);max-height:94vh;overflow:auto;background:#5a2b3d;border:4px solid #fff3d6;border-radius:24px;padding:16px;box-shadow:0 12px 0 rgba(0,0,0,.35)}
+#sample{width:100%;height:64px;background:#2b1830;border:3px solid #201426;border-radius:14px;image-rendering:pixelated}
+#bellyGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:12px 0}
+.cell{aspect-ratio:1;background:#8a4a58;border:2px solid rgba(255,243,214,.35);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:clamp(18px,5vw,34px);cursor:pointer;position:relative}
+.cell small{position:absolute;bottom:1px;right:4px;font-size:10px;font-weight:900;color:#fff;text-shadow:1px 1px #000}
+.cell.sel{outline:4px solid #8fe3ff}.cell.muzzle{background:#a85d62}
+#help{position:fixed;left:8px;top:50px;z-index:15;background:rgba(36,27,49,.88);border:2px solid rgba(255,243,214,.7);border-radius:14px;padding:8px 10px;font-size:12px;line-height:1.55;pointer-events:none}
+@media(max-width:640px){#help{display:none}#btns{grid-template-columns:repeat(2,70px);gap:5px}button{padding:6px 2px;font-size:13px}#mouth{width:70px;flex-basis:70px;height:92px}#radar{width:88px;height:88px;flex-basis:88px}#bar{flex-basis:148px;gap:6px;padding:6px;align-items:flex-start}.pill{font-size:12px;padding:3px 7px}#stageName{display:none}}
+</style></head><body>
+<div id="wrap">
+ <div id="hud"><span class="pill">HP <b id="hp">12/12</b></span><span class="pill ammo">肉片 <b id="ammo">3/3</b></span><span class="pill fill">腹 <b id="fill">5/35</b></span><span class="pill" id="viewPill">背後視点</span><span id="stageName">住居・里の近く</span></div>
+ <div id="view"><canvas id="gl"></canvas><div id="markers"></div><div id="cross"></div><div id="dangerEdge"></div>
+  <div id="help">WASD/矢印：画面基準で歩く<br>Q・E：45°回る（手番なし）<br>敵クリック：狙う→もう一度で撃つ<br>床クリック：歩く　Space：待機<br>R：リロード　F：捕食　B：腹<br>`：開発者コンソール</div>
+ </div>
+ <div id="log">銃の腹の中。敵を狙って、もう一度で撃とう。</div>
+ <div id="bar"><canvas id="radar" width="130" height="130" title="レーダー／隣マス移動・中央待機"></canvas>
+  <div id="mouth"><h3>口の中</h3><div id="mouthItems"></div></div>
+  <div id="btns">
+   <button id="btnView">視点</button><button id="btnBlur">ぼけ</button><button id="btnStage">ステージ</button>
+   <button id="btnHeal">回復</button><button id="btnBelly">腹</button><button id="btnEat">捕食</button>
+   <button id="btnReload">リロード</button><button id="btnWait">待機</button><button id="btnDev">開発</button>
+  </div>
+ </div>
+</div>
+<div id="dev"><h2>開発者コンソール</h2><div id="devRows"></div>
+ <div class="row"><button id="devTop">見下ろし切替</button><button id="devUnfair">今のは理不尽</button><button id="devReset">最初から</button><button id="devSave">値を保存</button></div>
+ <p>数値は全部、体感待ちの初期値です。</p><div id="unfairLog"></div>
+</div>
+<div id="belly"><div class="bellyCard"><h3>銃の腹の中（右＝銃口側）</h3>
+<canvas id="sample" width="700" height="86"></canvas><div id="bellyStats"></div><div id="bellyGrid"></div>
+<p>口の中の内臓を押してから、空きマスを押すと詰められます。閉じている間も手番は進みません。</p>
+<button id="bellyClose">閉じる</button> <button id="bellyAuto">全部腹へ</button></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
+const DIRS=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
+const DIRNAME=['北','北東','東','南東','南','南西','西','北西'];
+function hex(c){return [parseInt(c.slice(1,3),16)/255,parseInt(c.slice(3,5),16)/255,parseInt(c.slice(5,7),16)/255]}
+function shade(c,f){return c.map(v=>clamp(v*f,0,1))}
+/* ---------- WebGL ---------- */
+const canvas=$('gl'), gl=canvas.getContext('webgl',{antialias:false,alpha:false});
+if(!gl){document.body.innerHTML='<p style="padding:30px">WebGLが使えないため一人称モードを開けません。見下ろし版 belly.html を遊んでください。</p>';throw new Error('no webgl')}
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
+function program(vs,fs){const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vs));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p}
+const prog=program(`
+attribute vec3 aPos;attribute vec3 aNor;attribute vec3 aCol;
+uniform mat4 uMVP;uniform mat4 uModel;varying vec3 vCol;varying vec3 vNor;varying float vDepth;
+void main(){vec4 wp=uModel*vec4(aPos,1.0);vec4 clip=uMVP*vec4(aPos,1.0);gl_Position=clip;vCol=aCol;vNor=mat3(uModel)*aNor;vDepth=clip.w;}`,
+`
+precision mediump float;varying vec3 vCol;varying vec3 vNor;varying float vDepth;
+uniform vec3 uFog;uniform float uFogNear;uniform float uFogFar;uniform float uFlash;
+void main(){vec3 n=normalize(vNor);vec3 sun=normalize(vec3(-0.45,0.85,0.35));
+float dif=max(dot(n,sun),0.0);float hemi=0.55+0.45*n.y;
+vec3 col=vCol*(0.48+0.38*hemi+0.42*dif);
+col=mix(col,vec3(1.0),uFlash);
+float f=smoothstep(uFogNear,uFogFar,vDepth);col=mix(col,uFog,f*0.72);
+/* 色の段へ落として、滑らかなグラデーションにしない */
+col=floor(col*14.0+0.5)/14.0;
+gl_FragColor=vec4(col,1.0);}`);
+const postProg=program(`attribute vec2 aP;varying vec2 vUv;void main(){vUv=aP*0.5+0.5;gl_Position=vec4(aP,0.0,1.0);}`,
+`precision mediump float;varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uRes;uniform float uBlur;uniform float uTime;
+float bayer(vec2 p){float x=mod(p.x,4.0),y=mod(p.y,4.0);float m=0.0;
+if(y<1.0)m=(x<1.0?0.0:x<2.0?8.0:x<3.0?2.0:10.0);else if(y<2.0)m=(x<1.0?12.0:x<2.0?4.0:x<3.0?14.0:6.0);
+else if(y<3.0)m=(x<1.0?3.0:x<2.0?11.0:x<3.0?1.0:9.0);else m=(x<1.0?15.0:x<2.0?7.0:x<3.0?13.0:5.0);return m/16.0;}
+void main(){vec3 c=texture2D(uTex,vUv).rgb;
+if(uBlur>0.01){vec2 d=vec2(1.6)/uRes;float edge=distance(vUv,vec2(0.5,0.46));
+float amt=uBlur*smoothstep(0.18,0.72,edge);
+vec3 s=vec3(0.0);float w=0.0;
+for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){float ww=1.0/(1.0+float(i*i+j*j));s+=texture2D(uTex,vUv+vec2(float(i),float(j))*d*(1.0+amt*2.2)).rgb*ww;w+=ww;}
+s/=w;vec3 bloom=max(s-0.62,0.0)*0.55;c=mix(c,s,amt*0.82)+bloom*uBlur;}
+float vig=1.0-0.28*smoothstep(0.45,0.95,distance(vUv,vec2(0.5,0.48)));c*=vig;
+c+=(bayer(gl_FragCoord.xy)-0.5)/18.0;c=floor(c*16.0+0.5)/16.0;gl_FragColor=vec4(c,1.0);}`);
+const quadBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+let fbo=null,fboTex=null,fboDepth=null,fboW=0,fboH=0;
+function ensureFBO(w,h){if(fbo&&fboW===w&&fboH===h)return;fboW=w;fboH=h;
+ if(fboTex)gl.deleteTexture(fboTex);if(fboDepth)gl.deleteRenderbuffer(fboDepth);if(fbo)gl.deleteFramebuffer(fbo);
+ fboTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,fboTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ fboDepth=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,fboDepth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);
+ fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,fboTex,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,fboDepth);gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
+/* mat4 */
+function ident(){return [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}
+function mul(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o}
+function persp(fov,asp,n,f){const t=1/Math.tan(fov/2),o=new Array(16).fill(0);o[0]=t/asp;o[5]=t;o[10]=(f+n)/(n-f);o[11]=-1;o[14]=2*f*n/(n-f);return o}
+function look(e,c,up){let z=[e[0]-c[0],e[1]-c[1],e[2]-c[2]];let l=Math.hypot(...z);z=z.map(v=>v/l);
+ let x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]];l=Math.hypot(...x)||1;x=x.map(v=>v/l);
+ let y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
+ return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-(x[0]*e[0]+x[1]*e[1]+x[2]*e[2]),-(y[0]*e[0]+y[1]*e[1]+y[2]*e[2]),-(z[0]*e[0]+z[1]*e[1]+z[2]*e[2]),1]}
+function modelMat(x,y,z,ry=0,sx=1,sy=sx,sz=sx,rx=0,rz=0){const cy=Math.cos(ry),sy2=Math.sin(ry),cx=Math.cos(rx),sx2=Math.sin(rx),cz=Math.cos(rz),sz2=Math.sin(rz);
+ let m=[cy*sx,0,-sy2*sx,0,0,sy,0,0,sy2*sz,0,cy*sz,0,x,y,z,1];
+ if(rx){m=mul(m,[1,0,0,0,0,cx,sx2,0,0,-sx2,cx,0,0,0,0,1])}
+ if(rz){m=mul(m,[cz,sz2,0,0,-sz2,cz,0,0,0,0,1,0,0,0,0,1])}
+ return m}
+/* geometry builder */
+class Geo{constructor(){this.v=[]}
+ quad(a,b,c,d,n,col){const idx=[a,b,c,a,c,d];for(const p of idx)this.v.push(p[0],p[1],p[2],n[0],n[1],n[2],col[0],col[1],col[2])}
+ box(x,y,z,w,h,d,col){const x0=x-w/2,x1=x+w/2,y0=y,y1=y+h,z0=z-d/2,z1=z+d/2;
+  this.quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0],shade(col,1.08));
+  this.quad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0],shade(col,.55));
+  this.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1],col);
+  this.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1],shade(col,.82));
+  this.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0],shade(col,.92));
+  this.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0],shade(col,.74));}
+ mesh(){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.v),gl.STATIC_DRAW);return{buf:b,count:this.v.length/9}}
+}
+function drawMesh(mesh,mvp,model,flash=0){gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buf);
+ const stride=36;for(const [name,off] of [['aPos',0],['aNor',12],['aCol',24]]){const loc=gl.getAttribLocation(prog,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,stride,off)}
+ gl.uniformMatrix4fv(gl.getUniformLocation(prog,'uMVP'),false,mvp);gl.uniformMatrix4fv(gl.getUniformLocation(prog,'uModel'),false,model);
+ gl.uniform3fv(gl.getUniformLocation(prog,'uFog'),hex(THEMES[state.theme].fog));gl.uniform1f(gl.getUniformLocation(prog,'uFogNear'),5);gl.uniform1f(gl.getUniformLocation(prog,'uFogFar'),17);
+ gl.uniform1f(gl.getUniformLocation(prog,'uFlash'),flash);gl.drawArrays(gl.TRIANGLES,0,mesh.count);}
+/* ---------- voxel models: 1マス=32ボクセル級の解像度で、丸い有機形を刻む ---------- */
+function voxelMesh(res,fn){/* fn(x,y,z)->color|null, coords in -0.5..0.5 x/z, 0..1 y */
+ const grid=new Map(),key=(x,y,z)=>x+','+y+','+z;
+ for(let iy=0;iy<res;iy++)for(let iz=0;iz<res;iz++)for(let ix=0;ix<res;ix++){
+  const x=(ix+.5)/res-.5,y=(iy+.5)/res,z=(iz+.5)/res-.5;const c=fn(x,y,z);if(c)grid.set(key(ix,iy,iz),c);}
+ const g=new Geo(),s=1/res,dirs=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+ for(const [k,c] of grid){const [ix,iy,iz]=k.split(',').map(Number);const x=ix/res-.5,y=iy/res,z=iz/res-.5;
+  for(const d of dirs){if(grid.has(key(ix+d[0],iy+d[1],iz+d[2])))continue;
+   const f=d[1]===1?1.1:d[1]===-1?.55:d[2]===1?1:d[2]===-1?.8:d[0]===1?.93:.76,col=shade(c,f);
+   if(d[0]===1)g.quad([x+s,y,z+s],[x+s,y,z],[x+s,y+s,z],[x+s,y+s,z+s],d,col);
+   else if(d[0]===-1)g.quad([x,y,z],[x,y,z+s],[x,y+s,z+s],[x,y+s,z],d,col);
+   else if(d[1]===1)g.quad([x,y+s,z+s],[x+s,y+s,z+s],[x+s,y+s,z],[x,y+s,z],d,col);
+   else if(d[1]===-1)g.quad([x,y,z],[x+s,y,z],[x+s,y,z+s],[x,y,z+s],d,col);
+   else if(d[2]===1)g.quad([x,y,z+s],[x+s,y,z+s],[x+s,y+s,z+s],[x,y+s,z+s],d,col);
+   else g.quad([x+s,y,z],[x,y,z],[x,y+s,z],[x+s,y+s,z],d,col);}}
+ return g.mesh();}
+const ell=(x,y,z,cx,cy,cz,rx,ry,rz)=>{const a=(x-cx)/rx,b=(y-cy)/ry,d=(z-cz)/rz;return a*a+b*b+d*d<=1};
+const rbox=(x,y,z,cx,cy,cz,hx,hy,hz,r)=>{const qx=Math.abs(x-cx)-hx+r,qy=Math.abs(y-cy)-hy+r,qz=Math.abs(z-cz)-hz+r;
+ return Math.hypot(Math.max(qx,0),Math.max(qy,0),Math.max(qz,0))+Math.min(Math.max(qx,Math.max(qy,qz)),0)<=r};
+function glasses(x,y,z,cy=.72,w=.24){/* ミームのサングラス: 黒いバー+階段レンズ+白い市松 */
+ if(z<.15||z>.28||y<cy-.11||y>cy+.075||Math.abs(x)>w)return null;
+ const ax=Math.abs(x);if(ax<.035&&y<cy-.015)return null;
+ const step=y>cy+.015?.24:y>cy-.045?.215:.18;if(ax>step)return null;
+ const check=((Math.floor((x+w)*28)+Math.floor(y*28))%2===0)&&y>cy-.01&&ax>.10&&ax<.22;
+ return check?hex('#ffffff'):hex('#151018');}
+function pattern(x,y,z,base,accent,kind){if(kind==='spots'&&Math.sin(x*31)*Math.sin(y*27+2)*Math.sin(z*29)>.72)return accent;
+ if(kind==='stripes'&&Math.sin(y*34)>.55)return accent;if(kind==='scales'&&((Math.floor((x+.5)*14)+Math.floor(y*14))%2===0)&&z>.12)return accent;
+ return base}
+function makeGoblin(open){return voxelMesh(32,(x,y,z)=>{
+ let c=null;const skin=hex('#69c24f'),dark=hex('#3f8f3a'),cloth=hex('#7a4fb0'),cream=hex('#ffe8bd');
+ if(ell(x,y,z,0,.30,0,.25,.27,.21))c=pattern(x,y,z,cloth,hex('#9b6fe0'),'stripes');
+ if(ell(x,y,z,0,.31,.13,.17,.19,.12))c=cream;
+ if(ell(x,y,z,-.27,.34,0,.09,.20,.09)||ell(x,y,z,.27,.34,0,.09,.20,.09))c=skin;
+ if(ell(x,y,z,-.15,.07,.03,.11,.08,.15)||ell(x,y,z,.15,.07,.03,.11,.08,.15))c=hex('#5b3a29');
+ if(ell(x,y,z,0,.68,0,.27,.25,.24))c=pattern(x,y,z,skin,dark,'spots');
+ /* 大きな横耳 */
+ if(ell(x,y,z,-.38,.72,-.02,.17,.075,.07)||ell(x,y,z,.38,.72,-.02,.17,.075,.07))c=skin;
+ if(ell(x,y,z,-.40,.72,.035,.12,.04,.025)||ell(x,y,z,.40,.72,.035,.12,.04,.025))c=hex('#ffb3c2');
+ if(ell(x,y,z,0,.62,.25,.075,.09,.09))c=hex('#8fd96a'); /* 鼻 */
+ const mouthY=open?.48:.52;if(ell(x,y,z,0,mouthY,.205,.13,open?.085:.035,.075))c=hex('#571c2b');
+ if(open&&y>.50&&y<.565&&z>.24&&Math.abs(Math.abs(x)-.07)<.022)c=hex('#fff7e8');
+ if(y>.90&&ell(x,y,z,0,.94,-.02,.18,.08,.17))c=hex('#2e7d4f'); /* 髪 */
+ const g=glasses(x,y,z,.76,.29);if(g)c=g;return c;})}
+function makeCyclops(open){return voxelMesh(32,(x,y,z)=>{
+ let c=null;const skin=hex('#f2a65a'),dark=hex('#c96f3b'),cloth=hex('#3d7ea6');
+ if(ell(x,y,z,0,.28,0,.29,.27,.23))c=pattern(x,y,z,cloth,hex('#67b7d6'),'stripes');
+ if(ell(x,y,z,-.31,.32,0,.10,.22,.10)||ell(x,y,z,.31,.32,0,.10,.22,.10))c=skin;
+ if(ell(x,y,z,-.16,.06,.04,.12,.07,.16)||ell(x,y,z,.16,.06,.04,.12,.07,.16))c=hex('#4a2f3a');
+ if(ell(x,y,z,0,.69,0,.30,.27,.26))c=pattern(x,y,z,skin,dark,'spots');
+ if(ell(x,y,z,0,.98,-.02,.07,.10,.07))c=hex('#fff3d6'); /* 一本角 */
+ if(ell(x,y,z,0,.76,.22,.16,.16,.10))c=hex('#ffffff');
+ if(ell(x,y,z,0,.76,.30,.075,.075,.045))c=hex('#d63d5e');
+ if(ell(x,y,z,0,.76,.335,.035,.035,.025))c=hex('#201426');
+ const my=open?.47:.52;if(ell(x,y,z,0,my,.22,.16,open?.09:.04,.08))c=hex('#571c2b');
+ if(open&&y>.49&&y<.565&&z>.27&&Math.abs(Math.abs(x)-.09)<.025)c=hex('#fff7e8');
+ /* 一枚レンズのサングラスを目の上へ */
+ if(z>.27&&z<.38&&y>.86&&y<.94&&Math.abs(x)<.24){const check=(Math.floor((x+.24)*30)+Math.floor(y*30))%2===0&&x>0;c=check?hex('#fff'):hex('#151018')}
+ return c;})}
+function makeBat(open){return voxelMesh(32,(x,y,z)=>{
+ let c=null;const fur=hex('#8a6fd6'),dark=hex('#5d439e'),pink=hex('#ffb3c2');
+ /* ギザギザの翼 */
+ const ax=Math.abs(x);if(ax>.16&&ax<.50&&y>.34&&y<.78&&Math.abs(z)<.055){
+  const top=.78-(ax-.16)*.75,bot=.34+Math.abs(Math.sin(ax*22))*.10;if(y<top&&y>bot)c=pattern(x,y,z,dark,fur,'scales');}
+ if(ell(x,y,z,0,.48,0,.21,.27,.19))c=pattern(x,y,z,fur,dark,'spots');
+ if(ell(x,y,z,0,.43,.12,.13,.18,.09))c=hex('#e6dcff');
+ if(ell(x,y,z,-.12,.82,0,.075,.17,.06)||ell(x,y,z,.12,.82,0,.075,.17,.06))c=fur;
+ if(ell(x,y,z,-.12,.82,.045,.04,.11,.025)||ell(x,y,z,.12,.82,.045,.04,.11,.025))c=pink;
+ if(ell(x,y,z,0,.65,.17,.07,.06,.07))c=pink;
+ const my=open?.53:.57;if(ell(x,y,z,0,my,.16,.09,open?.07:.03,.06))c=hex('#571c2b');
+ if(open&&y>.54&&y<.60&&z>.20&&Math.abs(Math.abs(x)-.045)<.018)c=hex('#fff');
+ const g=glasses(x,y,z,.70,.22);if(g)c=g;
+ if(ell(x,y,z,-.08,.16,.02,.05,.09,.05)||ell(x,y,z,.08,.16,.02,.05,.09,.05))c=dark;
+ return c;})}
+function makeGun(open=0){/* 生き物ライフル: 木の銃床・鋼の機関部・スコープの目・ドラムの腹・割れる顎。前方=+Z */
+ return voxelMesh(36,(x,y,z)=>{let c=null;const wood=hex('#9a5a34'),wood2=hex('#c07a45'),steel=hex('#5d6b7a'),dark=hex('#333d4a'),brass=hex('#d9a441'),cream=hex('#f2d8a7');
+  /* 銃床(後ろ) */
+  if(rbox(x,y,z,0,.48,-.34,.075,.20,.16,.05))c=pattern(x,y,z,wood,wood2,'stripes');
+  if(rbox(x,y,z,0,.30,-.40,.085,.12,.07,.03))c=dark;
+  /* 機関部とハンドガード */
+  if(rbox(x,y,z,0,.58,-.08,.11,.13,.22,.045))c=steel;
+  if(rbox(x,y,z,0,.55,.18,.095,.10,.16,.04))c=pattern(x,y,z,wood,wood2,'stripes');
+  /* 長い銃身 */
+  if(Math.hypot(x,y-.62)<.045&&z>.05&&z<.46)c=dark;
+  if(Math.hypot(x,y-.62)<.058&&z>.36&&z<.43)c=brass;
+  /* 顎: マズルが上下に割れる */
+  const jaw=open*.13;
+  if(rbox(x,y,z,0,.68+jaw,.43,.085,.055,.10,.025))c=brass;
+  if(rbox(x,y,z,0,.56-jaw,.43,.085,.055,.10,.025))c=brass;
+  if(open>.15&&rbox(x,y,z,0,.62,.44,.065,.075,.07,.02))c=hex('#571c2b');
+  if(z>.46&&z<.52&&Math.abs(Math.abs(x)-.045)<.018&&((y>.66+jaw&&y<.72+jaw)||(y>.52-jaw&&y<.58-jaw)))c=hex('#fff7e8');
+  /* スコープの目 */
+  if(Math.hypot(x,y-.82)<.075&&z>-.16&&z<.08)c=dark;
+  if(ell(x,y,z,0,.82,.085,.062,.062,.035))c=hex('#ffffff');
+  if(ell(x,y,z,0,.82,.115,.032,.032,.02))c=hex('#d63d5e');
+  /* サングラスはスコープの上 */
+  if(z>.02&&z<.13&&y>.90&&y<.97&&Math.abs(x)<.13){const check=(Math.floor((x+.13)*34)+Math.floor(y*34))%2===0&&x>0;c=check?hex('#fff'):hex('#151018')}
+  /* ドラムマガジンの腹 */
+  if(ell(x,y,z,0,.34,-.02,.16,.17,.16))c=cream;
+  if(ell(x,y,z,0,.34,.10,.10,.11,.07))c=hex('#ffb3c2');
+  if(ell(x,y,z,-.05,.38,.15,.035,.045,.03)||ell(x,y,z,.06,.30,.15,.03,.04,.03))c=hex('#c43d5e');
+  /* グリップとトリガー */
+  if(rbox(x,y,z,0,.34,-.22,.055,.14,.07,.03))c=wood;
+  if(Math.hypot(x,y-.43)<.025&&z>-.17&&z<-.10)c=brass;
+  return c;})}
+function makeMeat(hostile){return voxelMesh(20,(x,y,z)=>{let c=null;
+ if(ell(x,y,z,0,.5,0,.34,.30,.42))c=hostile?hex('#e84a5f'):hex('#ff8fab');
+ if(ell(x,y,z,.10,.62,.18,.16,.13,.18))c=hex('#ffd6de');
+ if(ell(x,y,z,-.12,.40,-.10,.13,.11,.15))c=hex('#a61e3c');
+ return c;})}
+function makeHeart(){return voxelMesh(24,(x,y,z)=>{let c=null;
+ if(ell(x,y,z,-.13,.62,0,.17,.18,.16)||ell(x,y,z,.13,.62,0,.17,.18,.16)||ell(x,y,z,0,.38,0,.20,.24,.17))c=hex('#e84a5f');
+ if(ell(x,y,z,-.10,.68,.13,.07,.08,.05))c=hex('#ffd6de');return c;})}
+function propMesh(kind){return voxelMesh(28,(x,y,z)=>{let c=null;
+ if(kind==='pillar'){if(rbox(x,y,z,0,.5,0,.30,.5,.30,.06))c=hex('#e8dcc8');if(y>.08&&y<.16||y>.84&&y<.92)c=hex('#c9a86a');}
+ else if(kind==='sofa'){if(rbox(x,y,z,0,.28,0,.44,.22,.30,.10))c=hex('#5aa9a0');if(rbox(x,y,z,0,.55,-.24,.44,.34,.12,.08))c=hex('#478f88');if(rbox(x,y,z,-.42,.42,0,.09,.25,.30,.06)||rbox(x,y,z,.42,.42,0,.09,.25,.30,.06))c=hex('#478f88');if(rbox(x,y,z,-.20,.42,.08,.18,.10,.20,.06)||rbox(x,y,z,.20,.42,.08,.18,.10,.20,.06))c=hex('#ffd9a0');}
+ else if(kind==='plant'){if(ell(x,y,z,0,.18,0,.20,.18,.20))c=hex('#c96f4a');for(const a of[-.25,0,.25])if(ell(x,y,z,a,.62,0,.10,.34,.10))c=hex('#4fae62');if(ell(x,y,z,0,.78,.12,.16,.20,.12))c=hex('#69c24f');}
+ else if(kind==='fridge'){if(rbox(x,y,z,0,.5,0,.34,.5,.30,.05))c=hex('#dfe9ec');if(y>.64&&y<.67&&z>.28)c=hex('#8aa3ad');if(x>.22&&x<.27&&y>.35&&y<.62&&z>.29)c=hex('#5d6b7a');if(ell(x,y,z,-.15,.82,.30,.06,.06,.03))c=hex('#ff8fab');}
+ else if(kind==='desk'){if(rbox(x,y,z,0,.62,0,.46,.06,.30,.03))c=hex('#c99a63');if(rbox(x,y,z,-.38,.30,-.20,.05,.30,.05,.02)||rbox(x,y,z,.38,.30,-.20,.05,.30,.05,.02)||rbox(x,y,z,-.38,.30,.20,.05,.30,.05,.02)||rbox(x,y,z,.38,.30,.20,.05,.30,.05,.02))c=hex('#8a623d');if(rbox(x,y,z,-.12,.70,.02,.20,.035,.14,.015))c=hex('#ffffff');if(rbox(x,y,z,.24,.72,-.05,.10,.06,.10,.02))c=hex('#5aa9e6');}
+ else if(kind==='tub'){if(rbox(x,y,z,0,.30,0,.46,.30,.34,.12))c=hex('#f4ead8');if(rbox(x,y,z,0,.55,0,.40,.08,.28,.08))c=hex('#8fd8e8');if(ell(x,y,z,-.18,.64,.05,.10,.06,.10)||ell(x,y,z,.15,.65,-.08,.12,.07,.11))c=hex('#ffffff');}
+ else if(kind==='arcade'){if(rbox(x,y,z,0,.5,0,.34,.5,.28,.05))c=hex('#3d3450');if(rbox(x,y,z,0,.68,.27,.25,.22,.035,.03))c=hex('#54e0c7');if(rbox(x,y,z,0,.34,.29,.28,.10,.03,.02))c=hex('#ff5d8f');if(ell(x,y,z,-.12,.36,.32,.045,.045,.025))c=hex('#ffe66d');}
+ else if(kind==='stairs'){for(let i=0;i<5;i++)if(rbox(x,y,z,0,.10+i*.16,-.34+i*.17,.42,.08,.10,.02))c=i%2?hex('#c9a86a'):hex('#e8dcc8');}
+ return c;})}
+let MODELS=null;
+function buildModels(){if(MODELS)return MODELS;MODELS={
+ goblin:makeGoblin(false),goblinOpen:makeGoblin(true),cyclops:makeCyclops(false),cyclopsOpen:makeCyclops(true),
+ bat:makeBat(false),batOpen:makeBat(true),gun:makeGun(0),gunOpen:makeGun(1),gunChew:makeGun(.45),
+ meatFoe:makeMeat(true),meatMine:makeMeat(false),heart:makeHeart(),
+ pillar:propMesh('pillar'),sofa:propMesh('sofa'),plant:propMesh('plant'),fridge:propMesh('fridge'),
+ desk:propMesh('desk'),tub:propMesh('tub'),arcade:propMesh('arcade'),stairs:propMesh('stairs')};return MODELS}
+/* ---------- stages: 壁と天井はステージごとに作る ---------- */
+const THEMES=[
+ {name:'住居・里の近く',fog:'#3a2b3d',wall:'#f6e3c2',wall2:'#eed3ac',trim:'#9a5a34',ceil:'#fff3d6',beam:'#b07a4a',floorA:'#d9a06b',floorB:'#cb9058',rug:'#c94f6d',prop:['sofa','plant','fridge'],lamp:'#ffd98a'},
+ {name:'学校・オフィス',fog:'#26364a',wall:'#e2eee4',wall2:'#cfe0d2',trim:'#4a7a68',ceil:'#f4f7ef',beam:'#7a9a8c',floorA:'#e0d0aa',floorB:'#d2bf96',rug:'#4a7ab5',prop:['desk','plant','desk'],lamp:'#fff2b8'},
+ {name:'銭湯・消化器官深部',fog:'#173a44',wall:'#d8f0ec',wall2:'#b5ddd8',trim:'#2e7d8c',ceil:'#e8f6f2',beam:'#3d8c9c',floorA:'#eef6f2',floorB:'#c4e2e4',rug:'#e88ca0',prop:['tub','plant','tub'],lamp:'#ffe8b8'}];
+const MAP=[
+'####################',
+'#......#...........#',
+'#......#..P....P...#',
+'#......D...........#',
+'#..P...#.....##....#',
+'###D####.....##....#',
+'#..........P.......#',
+'#....##............#',
+'#....##....P....S..#',
+'#..................#',
+'####################'];
+const MW=MAP[0].length,MH=MAP.length;
+const solid=(x,y)=>x<0||y<0||x>=MW||y>=MH||MAP[y][x]==='#'||MAP[y][x]==='P';
+const isWall=(x,y)=>x<0||y<0||x>=MW||y>=MH||MAP[y][x]==='#';
+function los(x0,y0,x1,y1){const steps=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))*2;for(let i=1;i<steps;i++){const t=i/steps;if(solid(Math.round(lerp(x0,x1,t)),Math.round(lerp(y0,y1,t))))return false}return true}
+const settings=Object.assign({back:1.9,fov:96,height:1.12,pitch:11,blur:0,res:1,anim:150,bulletH:.62,radar:1,edge:1},
+ JSON.parse(localStorage.getItem('fpSettings2')||'{}'));
+let state;
+function reset(){state={theme:0,view:'back',top:false,turn:0,log:'',aim:null,chewing:0,potions:2,unfair:[],
+ player:{x:2,y:2,dir:2,hp:12,maxhp:12,ammo:3,maxammo:3,vx:2,vy:2,vdir:2,flash:0},
+ enemies:[
+  {id:1,kind:'goblin',name:'ゴブリン住人',x:5,y:2,hp:6,maxhp:6,dir:6,mode:'single',cool:1,intent:'move',vx:5,vy:2,flash:0,organ:'心臓',taste:4},
+  {id:2,kind:'bat',name:'排水口クラゲ',x:13,y:2,hp:5,maxhp:5,dir:4,mode:'spread',cool:2,intent:'move',vx:13,vy:2,flash:0,organ:'肺',taste:5},
+  {id:3,kind:'cyclops',name:'一つ目',x:15,y:7,hp:9,maxhp:9,dir:6,mode:'double',cool:2,intent:'move',vx:15,vy:7,flash:0,organ:'目玉',taste:6}],
+ corpses:[],bullets:[],particles:[],mouth:[],belly:[],animUntil:0,shake:0,hitDir:null,hitT:0,clear:false};
+ state.belly=[{name:'心臓',icon:'🫀',taste:2,x:3,y:2},{name:'肺',icon:'🫁',taste:2,x:2,y:2},{name:'胃',icon:'🍖',taste:2,x:3,y:3},{name:'食道',icon:'🍜',taste:2,x:4,y:2},{name:'皮',icon:'🧥',taste:2,x:3,y:1}];
+ log('銃の腹の中。敵を狙って、もう一度で撃とう。');syncHUD();}
+function log(s){state.log=s;$('log').textContent=s}
+function stats(){let power=2,range=5,ammo=3;for(const o of state.belly){const t=o.taste;
+ if(o.name==='心臓')power+=.4*t+(o.x>=5?.8:o.x>=4?.4:0);if(o.name==='肺')range+=Math.round(t/2)+(o.x===6?1:0);
+ if(o.name==='胃')ammo+=Math.floor(t/2);if(o.name==='目玉')power+=.25*t;if(o.name==='牙')power+=.3*t;}
+ return{power:Math.round(power*10)/10,range,ammo}}
+function syncHUD(){const p=state.player,s=stats();p.maxammo=s.ammo;p.ammo=Math.min(p.ammo,p.maxammo);
+ $('hp').textContent=p.hp+'/'+p.maxhp;$('ammo').textContent=p.ammo+'/'+p.maxammo;
+ $('fill').textContent=state.belly.length+'/35';$('viewPill').textContent=state.top?'見下ろし':state.view==='fp'?'一人称':'背後視点';
+ $('stageName').textContent=THEMES[state.theme].name;
+ $('btnBlur').classList.toggle('on',settings.blur>0);$('btnView').textContent=state.view==='fp'?'背後へ':'一人称へ';
+ const mi=$('mouthItems');mi.innerHTML=state.mouth.length?'':'<div style="font-size:12px;color:#ffd9a0">からっぽ</div>';
+ const tasteCol=['','#7a8c6a','#9a9a9a','#f2ead8','#69c24f','#4a90d9','#9b6fe0','#f28c3d','#ffd23d','#e83d5e'];
+ state.mouth.forEach((o,i)=>{const d=document.createElement('div');d.className='mouthItem';d.style.background=tasteCol[o.taste];d.textContent=o.icon+' '+o.name;d.onclick=()=>openBelly(i);mi.appendChild(d)});
+ drawRadar();}
+function enemyAt(x,y){return state.enemies.find(e=>e.x===x&&e.y===y)}
+function corpseNear(){return state.corpses.find(c=>Math.max(Math.abs(c.x-state.player.x),Math.abs(c.y-state.player.y))<=1)}
+function snapDir(dx,dy){let best=0,bv=-9;DIRS.forEach((d,i)=>{const v=(d[0]*dx+d[1]*dy)/(Math.hypot(d[0],d[1])*Math.hypot(dx,dy)||1);if(v>bv){bv=v;best=i}});return best}
+function aimPath(){if(!state.aim)return[];const e=state.enemies.find(v=>v.id===state.aim);if(!e)return[];
+ const p=state.player,d=DIRS[p.dir],out=[];let x=p.x,y=p.y;
+ for(let i=0;i<stats().range;i++){x+=d[0];y+=d[1];if(solid(x,y))break;out.push({x,y,hit:enemyAt(x,y)?.id===e.id});if(enemyAt(x,y))break}return out}
+function dangerSets(){const next=new Set(),second=new Set(),lines=new Set();
+ for(const b of state.bullets.filter(b=>b.hostile)){let x=b.x,y=b.y;
+  for(let s=0;s<b.spd;s++){x+=b.dx;y+=b.dy;if(solid(x,y))break;next.add(x+','+y)}
+  for(let s=0;s<b.spd;s++){x+=b.dx;y+=b.dy;if(solid(x,y))break;second.add(x+','+y)}}
+ for(const e of state.enemies.filter(e=>e.intent==='shoot')){const d=DIRS[e.dir];let x=e.x,y=e.y;
+  for(let i=0;i<7;i++){x+=d[0];y+=d[1];if(solid(x,y))break;lines.add(x+','+y)}}
+ return{next,second,lines}}
+function spawnParticles(x,y,z,col,n=14,spread=.5,up=1.4){for(let i=0;i<n;i++)state.particles.push({x,y,z,vx:(Math.random()-.5)*spread,vy:Math.random()*up,vz:(Math.random()-.5)*spread,life:.55+Math.random()*.4,col,size:2+Math.random()*3})}
+function addBullet(x,y,dir,hostile,owner){const d=DIRS[dir];state.bullets.push({x,y,dx:d[0],dy:d[1],dir,hostile,owner,spd:2,life:hostile?7:stats().range,vx:x,vy:y,fresh:true})}
+function damageEnemy(e,dmg){e.hp-=dmg;e.flash=1;spawnParticles(e.x,.65,e.y,'#ff8fab',16);
+ if(e.hp<=0){state.enemies=state.enemies.filter(v=>v!==e);state.corpses.push({x:e.x,y:e.y,kind:e.kind,name:e.name,organ:e.organ,taste:e.taste});
+  log(e.name+'を倒した。隣で捕食ボタン一回。');if(state.aim===e.id)state.aim=null;spawnParticles(e.x,.4,e.y,'#ffe66d',24);}
+ else log(e.name+'に'+dmg+'ダメージ。');}
+function damagePlayer(dmg,fromDir){const p=state.player;p.hp-=dmg;p.flash=1;state.shake=1;state.hitDir=fromDir;state.hitT=performance.now();
+ log('肉片が当たった！ '+dmg+'ダメージ。残りHP '+Math.max(p.hp,0));
+ if(p.hp<=0){p.hp=p.maxhp;p.x=2;p.y=2;p.vx=2;p.vy=2;state.bullets=[];log('倒れたので入口へ戻った。腹の中身はそのまま。')}}
+function moveBullets(){const keep=[];
+ for(const b of state.bullets){if(b.fresh&&b.hostile){b.fresh=false;keep.push(b);continue}
+  let alive=true;for(let s=0;s<b.spd&&alive;s++){b.x+=b.dx;b.y+=b.dy;b.life--;
+   if(solid(b.x,b.y)){spawnParticles(b.x,.6,b.y,'#ffd9a0',8);alive=false;break}
+   if(b.hostile&&b.x===state.player.x&&b.y===state.player.y){damagePlayer(2,(b.dir+4)%8);alive=false;break}
+   if(!b.hostile){const e=enemyAt(b.x,b.y);if(e){damageEnemy(e,Math.round(stats().power));alive=false;break}}
+   if(b.hostile){const e=enemyAt(b.x,b.y);if(e&&e.id!==b.owner){damageEnemy(e,2);alive=false;break}}
+   if(b.life<=0)alive=false;}
+  if(alive)keep.push(b);}
+ state.bullets=keep;}
+function enemyTurn(){for(const e of[...state.enemies]){const p=state.player,dist=Math.max(Math.abs(e.x-p.x),Math.abs(e.y-p.y)),seen=los(e.x,e.y,p.x,p.y)&&dist<=8;
+  if(!seen){e.intent='move';continue}
+  e.dir=snapDir(p.x-e.x,p.y-e.y);
+  if(e.intent==='shoot'){/* 予告の次の手番に撃つ */
+   if(e.mode==='single')addBullet(e.x,e.y,e.dir,true,e.id);
+   else if(e.mode==='spread'){for(const off of[-1,0,1])addBullet(e.x,e.y,(e.dir+off+8)%8,true,e.id)}
+   else{addBullet(e.x,e.y,e.dir,true,e.id);const side=DIRS[(e.dir+2)%8];if(!solid(e.x+side[0],e.y+side[1]))addBullet(e.x+side[0],e.y+side[1],e.dir,true,e.id)}
+   e.intent='reload';e.cool=2;spawnParticles(e.x,.62,e.y,'#ffb3c2',10);continue}
+  if(e.cool>0){e.cool--;e.intent=e.cool?'reload':'move';
+   if(dist>3){const d=DIRS[snapDir(p.x-e.x,p.y-e.y)];const nx=e.x+d[0],ny=e.y+d[1];
+    if(!solid(nx,ny)&&!enemyAt(nx,ny)&&!(nx===p.x&&ny===p.y)){e.x=nx;e.y=ny}}
+   continue}
+  e.intent='shoot';log(e.name+'が口を開けた。次の手番に撃つ。');}}
+function endTurn(){state.turn++;moveBullets();enemyTurn();
+ if(state.chewing>0){state.chewing--;if(state.chewing===0){const c=state.pendingCorpse;
+   if(c){const icon={心臓:'🫀',肺:'🫁',目玉:'👁️',胃:'🍖',牙:'🦷'}[c.organ]||'🍖';
+    if(state.mouth.length<6){state.mouth.push({name:c.organ,icon,taste:c.taste});log('反芻して飲み込んだ：'+c.organ+'。銃が満足そうにゲップした！')}
+    else log('口の中がいっぱいで、ペッと吐き出した。');
+    spawnParticles(state.player.x,.7,state.player.y,'#b8f1cc',20);state.pendingCorpse=null;}}}
+ state.animUntil=performance.now()+settings.anim;syncHUD();}
+function canAct(){return performance.now()>=state.animUntil-30}
+function playerMove(dx,dy){if(!canAct())return false;const p=state.player,nx=p.x+dx,ny=p.y+dy;
+ if(solid(nx,ny)||enemyAt(nx,ny)){log('そちらは進めない。');return false}
+ if(dx&&dy&&(solid(p.x+dx,p.y)||solid(p.x,p.y+dy))){log('角は抜けられない。');return false}
+ p.x=nx;p.y=ny;if(MAP[ny][nx]==='S'&&!state.clear){state.clear=true;log('階段だ。スライスはここまで遊べる。')}
+ endTurn();return true}
+function rotate(step){state.player.dir=(state.player.dir+step+8)%8;syncHUD()}
+function aimEnemy(e){state.aim=e.id;state.player.dir=snapDir(e.x-state.player.x,e.y-state.player.y);
+ const path=aimPath(),hit=path.some(v=>v.hit);
+ log(hit?e.name+'を狙った。もう一度で撃つ。予想'+Math.round(stats().power)+'ダメージ。':e.name+'を狙ったが、この向きでは当たらない。床の通り道を見て。');syncHUD()}
+function shoot(){if(!canAct())return;const p=state.player;
+ if(state.chewing>0){log('咀嚼中は撃てない。歩くことはできる。');return}
+ if(p.ammo<=0){log('肉片が空だ。リロードしよう。');return}
+ p.ammo--;addBullet(p.x,p.y,p.dir,false,0);spawnParticles(p.x+DIRS[p.dir][0]*.4,.62,p.y+DIRS[p.dir][1]*.4,'#ffe66d',12);
+ log('肉片を吐き出した！');state.aim=null;endTurn();}
+function reload(){if(!canAct())return;if(state.chewing>0){log('咀嚼中はリロードできない。');return}
+ state.player.ammo=state.player.maxammo;log('腹から肉片を込め直した。');endTurn()}
+function waitTurn(){if(!canAct())return;log(state.chewing>0?'もぐもぐしながら待った。':'待った。');endTurn()}
+function eat(){if(!canAct())return;if(state.chewing>0){log('すでに咀嚼中。');return}
+ const c=corpseNear();if(!c){log('隣に食べられる死体がない。');return}
+ state.corpses=state.corpses.filter(v=>v!==c);state.pendingCorpse=c;state.chewing=3;state.shake=.7;
+ spawnParticles(c.x,.45,c.y,'#ffd9a0',26,1,1.8);log('グワッと丸呑み！ 咀嚼中は歩ける・撃てない。');endTurn();}
+function heal(){if(state.potions<=0){log('回復薬がない。');return}state.potions--;state.player.hp=Math.min(state.player.maxhp,state.player.hp+5);log('回復薬を食べた。HP+5。');endTurn()}
+/* ---------- stage geometry ---------- */
+let stageMeshes={};
+function patternedWall(g,x,z,dir,th){/* dir: normal facing into room */
+ const base=hex(th.wall),alt=hex(th.wall2),trim=hex(th.trim);
+ for(let iy=0;iy<8;iy++)for(let ix=0;ix<8;ix++){const u=-.5+(ix+.5)/8,v=iy/8,h=1/8;
+  let c=(ix+iy)%2?base:alt;
+  if(iy===0)c=trim;if(iy===7)c=trim;
+  if(state.theme===0&&iy===4&&(ix%3===0))c=hex('#e88ca0'); /* 住居の花柄 */
+  if(state.theme===1&&iy===5)c=hex('#7ab5a0'); /* 学校の掲示帯 */
+  if(state.theme===2&&iy%2===0)c=iy%4?hex('#dff4f2'):hex('#7fc4c9'); /* 銭湯タイル */
+  const t=.035;let bx=x,bz=z,bw,bd;
+  if(dir==='S'){bx=x+u;bz=z+.5-t/2;bw=1/8;bd=t}else if(dir==='N'){bx=x+u;bz=z-.5+t/2;bw=1/8;bd=t}
+  else if(dir==='E'){bx=x+.5-t/2;bz=z+u;bw=t;bd=1/8}else{bx=x-.5+t/2;bz=z+u;bw=t;bd=1/8}
+  g.box(bx,v*1.55,bz,bw,h*1.55,bd,c);}}
+function buildStage(theme){if(stageMeshes[theme])return stageMeshes[theme];const th=THEMES[theme],g=new Geo();
+ for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const ch=MAP[y][x];
+  if(ch==='#'){/* 見える面だけ壁紙を貼る */
+   if(!isWall(x,y+1))patternedWall(g,x,y,'S',th);if(!isWall(x,y-1))patternedWall(g,x,y,'N',th);
+   if(!isWall(x+1,y))patternedWall(g,x,y,'E',th);if(!isWall(x-1,y))patternedWall(g,x,y,'W',th);
+   g.box(x,1.55,y,1,.08,1,hex(th.trim));continue}
+  /* 床: テーマ別の板・畳・タイル */
+  for(let iz=0;iz<4;iz++)for(let ix=0;ix<4;ix++){let c=hex((ix+iz+x+y)%2?th.floorA:th.floorB);
+   if(theme===0&&iz===0)c=hex('#a87447');if(theme===1&&(ix===0||iz===0))c=hex('#8c9a7a');
+   if(theme===2&&(ix+iz)%3===0)c=hex('#ffffff');
+   g.box(x-.375+ix*.25,-.045,y-.375+iz*.25,.245,.045,.245,c);}
+  if((x===3&&y===8)||(x===14&&y===2)||(x===10&&y===7))g.box(x,0,y,.92,.018,.92,hex(th.rug));
+  /* 天井と梁とランプ */
+  g.box(x,1.72,y,1,.07,1,hex(th.ceil));
+  if(x%4===0)g.box(x,1.58,y,.16,.14,1,hex(th.beam));
+  if(x%5===2&&y%4===2){g.box(x,1.48,y,.34,.07,.34,hex(th.lamp));g.box(x,1.55,y,.08,.14,.08,hex(th.trim));}
+ }
+ const mesh=g.mesh();stageMeshes[theme]=mesh;return mesh}
+function dangerMesh(){const g=new Geo(),d=dangerSets(),path=aimPath();
+ const tile=(x,y,col,h=.025)=>g.box(x,0,y,.78,h,.78,col);
+ for(const k of d.lines){const[x,y]=k.split(',').map(Number);tile(x,y,hex('#8c4a5e'),.018)}
+ for(const k of d.second){const[x,y]=k.split(',').map(Number);tile(x,y,hex('#c96a7a'),.022)}
+ const blink=Math.floor(performance.now()/220)%2===0;
+ for(const k of d.next){const[x,y]=k.split(',').map(Number);tile(x,y,blink?hex('#ff2438'):hex('#c41028'),.035)}
+ for(const v of path)g.box(v.x,0,v.y,.46,.032,.46,v.hit?hex('#ffe66d'):hex('#54e0c7'));
+ return g.mesh()}
+function shadowMesh(x,z,r=.34){const g=new Geo();g.box(x,.012,z,r*2,.012,r*1.5,hex('#241426'));return g.mesh()}
+/* ---------- render ---------- */
+let cam={eye:[0,1,0],center:[0,0,0],vp:null,w:0,h:0};
+function resize(){const r=$('view').getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+ const scale=settings.res;canvas.width=Math.max(320,Math.round(r.width*dpr*scale));canvas.height=Math.max(240,Math.round(r.height*dpr*scale));
+ cam.w=canvas.width;cam.h=canvas.height;}
+addEventListener('resize',resize);
+function project(x,y,z){const m=cam.vp;if(!m)return null;const v=[x,y,z,1],o=[0,0,0,0];
+ for(let r=0;r<4;r++)o[r]=m[r]*v[0]+m[4+r]*v[1]+m[8+r]*v[2]+m[12+r]*v[3];
+ if(o[3]<=0.05)return null;const r=$('view').getBoundingClientRect();
+ return{x:(o[0]/o[3]*.5+.5)*r.width,y:(-o[1]/o[3]*.5+.5)*r.height,behind:false}}
+function render(now){requestAnimationFrame(render);if(!state)return;buildModels();
+ const p=state.player,dt=.16;
+ p.vx=lerp(p.vx,p.x,dt);p.vy=lerp(p.vy,p.y,dt);
+ let da=((p.dir-p.vdir+12)%8)-4;p.vdir=(p.vdir+da*.18+8)%8;
+ for(const e of state.enemies){e.vx=lerp(e.vx,e.x,dt);e.vy=lerp(e.vy,e.y,dt);e.flash=Math.max(0,e.flash-.06)}
+ for(const b of state.bullets){b.vx=lerp(b.vx,b.x,.28);b.vy=lerp(b.vy,b.y,.28)}
+ p.flash=Math.max(0,p.flash-.05);state.shake=Math.max(0,state.shake-.06);
+ resize();ensureFBO(canvas.width,canvas.height);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,canvas.width,canvas.height);
+ gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
+ const fog=hex(THEMES[state.theme].fog);gl.clearColor(fog[0]*.55,fog[1]*.55,fog[2]*.6,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const ang=p.vdir*Math.PI/4,fx=Math.sin(ang),fz=-Math.cos(ang);
+ let eye,center;
+ if(state.top){eye=[p.vx,11,p.vy+4.5];center=[p.vx,0,p.vy];}
+ else{let back=state.view==='fp'?0:settings.back;while(back>.45&&solid(Math.round(p.vx-fx*back),Math.round(p.vy-fz*back)))back-=.12;
+  const bob=Math.sin(now/280)*.018,shakeX=(Math.random()-.5)*state.shake*.05,shakeY=(Math.random()-.5)*state.shake*.04;
+  eye=[p.vx-fx*back+shakeX,settings.height+bob+shakeY,p.vy-fz*back];
+  const pitch=settings.pitch*Math.PI/180;
+  center=[eye[0]+fx*4,eye[1]-Math.tan(pitch)*4,eye[2]+fz*4];}
+ cam.eye=eye;cam.center=center;
+ const asp=canvas.width/canvas.height;
+ const proj=state.top?persp(55*Math.PI/180,asp,.1,40):persp(settings.fov*Math.PI/180/Math.max(asp,.72),asp,.05,40);
+ const view=look(eye,center,[0,1,0]),vp=mul(proj,view);cam.vp=vp;
+ const draw=(mesh,x,y,z,ry=0,s=1,flash=0,rx=0,rz=0,sy=null)=>{const model=modelMat(x,y,z,ry,s,sy??s,s,rx,rz);drawMesh(mesh,mul(vp,model),model,flash)};
+ draw(buildStage(state.theme),0,0,0,0,1);
+ const dm=dangerMesh();draw(dm,0,0,0,0,1);gl.deleteBuffer(dm.buf);
+ /* props */
+ const th=THEMES[state.theme];let pi=0;
+ for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(MAP[y][x]==='P'){draw(MODELS.pillar,x,0,y,0,.96)}
+  if(MAP[y][x]==='S')draw(MODELS.stairs,x,0,y,Math.PI,1);}
+ for(const [x,y] of [[1,1],[6,9],[18,1],[18,9],[9,6]]){const kind=th.prop[pi++%th.prop.length];draw(MODELS[kind],x,0,y,(x+y)%4*Math.PI/2,.92)}
+ /* corpses + taste particles */
+ const tasteCol=['','#7a8c6a','#9a9a9a','#f2ead8','#69c24f','#4a90d9','#9b6fe0','#f28c3d','#ffd23d','#e83d5e'];
+ for(const c of state.corpses){const sm=shadowMesh(c.x,c.y,.38);draw(sm,0,0,0);gl.deleteBuffer(sm.buf);
+  draw(MODELS[c.kind],c.x,.08,c.y,Math.PI/2,.92,0,Math.PI/2.25);
+  if(Math.random()<.25)spawnParticles(c.x,.35,c.y,tasteCol[c.taste],1,.15,.5);}
+ /* enemies */
+ for(const e of state.enemies){const sm=shadowMesh(e.vx,e.vy,.36);draw(sm,0,0,0);gl.deleteBuffer(sm.buf);
+  const open=e.intent==='shoot',bobY=e.kind==='bat'?.18+Math.sin(now/240+e.id)*.05:Math.abs(Math.sin(now/300+e.id))*.025;
+  const squash=open?1.04:1;
+  draw(MODELS[e.kind+(open?'Open':'')],e.vx,bobY,e.vy,e.dir*Math.PI/4,.96,e.flash,0,0,.96*squash);}
+ /* bullets: 目の高さ＋床の影 */
+ for(const b of state.bullets){const sm=shadowMesh(b.vx,b.vy,.16);draw(sm,0,0,0);gl.deleteBuffer(sm.buf);
+  draw(b.hostile?MODELS.meatFoe:MODELS.meatMine,b.vx,settings.bulletH-.14,b.vy,b.dir*Math.PI/4,.42);}
+ /* hero gun */
+ if(state.view!=='fp'||state.top){const sm=shadowMesh(p.vx,p.vy,.34);draw(sm,0,0,0);gl.deleteBuffer(sm.buf);
+  const chew=state.chewing>0;draw(chew?MODELS.gunChew:MODELS.gun,p.vx,.04+Math.sin(now/300)*.02,p.vy,ang,.72,p.flash);}
+ else{/* 一人称: 下中央に顎と銃身。カメラ基準で置く */
+  const rx2=-fz,rz2=fx,gx=eye[0]+fx*.95+rx2*.24,gz=eye[2]+fz*.95+rz2*.24,gy=eye[1]-.58+Math.sin(now/300)*.012;
+  draw(state.chewing>0?MODELS.gunChew:MODELS.gunOpen,gx,gy,gz,ang,.42,p.flash);}
+ /* particles as pixel cubes */
+ for(const pt of[...state.particles]){pt.life-=.016;pt.x+=pt.vx*.016;pt.y+=pt.vy*.016;pt.z+=pt.vz*.016;pt.vy-=2.2*.016;
+  if(pt.life<=0){state.particles=state.particles.filter(v=>v!==pt);continue}
+  const g=new Geo();g.box(0,0,0,.045,.045,.045,hex(pt.col));const m=g.mesh();draw(m,pt.x,pt.y,pt.z,now/200,1);gl.deleteBuffer(m.buf);}
+ /* post: ぼけ＋ブルーム風＋ディザ。切替式 */
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.disable(gl.DEPTH_TEST);
+ gl.useProgram(postProg);gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);
+ const loc=gl.getAttribLocation(postProg,'aP');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,fboTex);
+ gl.uniform1i(gl.getUniformLocation(postProg,'uTex'),0);gl.uniform2f(gl.getUniformLocation(postProg,'uRes'),canvas.width,canvas.height);
+ gl.uniform1f(gl.getUniformLocation(postProg,'uBlur'),settings.blur);gl.uniform1f(gl.getUniformLocation(postProg,'uTime'),now/1000);
+ gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ updateMarkers(now);}
+function updateMarkers(now){const box=$('markers');box.innerHTML='';const d=dangerSets();
+ $('dangerEdge').style.opacity=d.next.has(state.player.x+','+state.player.y)?(Math.floor(now/200)%2?1:.45):0;
+ for(const e of state.enemies){if(!los(e.x,e.y,state.player.x,state.player.y))continue;const pt=project(e.vx,1.12,e.vy);
+  if(!pt||pt.x<-40||pt.x>$('view').clientWidth+40){/* 縁の印 */
+   const rel=((e.dir-state.player.dir+12)%8)-4;const el=document.createElement('div');el.className='edge';
+   el.textContent=e.intent==='shoot'?'⚠':'●';el.style.color=e.intent==='shoot'?'#ffdf5d':'#ff8fab';
+   if(rel<0){el.style.left='8px';el.style.top='45%'}else if(rel>0){el.style.right='8px';el.style.top='45%'}
+   else{el.style.left='48%';el.style.bottom='22px'}box.appendChild(el);continue}
+  const el=document.createElement('div');el.className='marker'+(e.intent==='shoot'?' shoot':'');
+  el.style.left=pt.x+'px';el.style.top=pt.y+'px';
+  const icon=e.intent==='shoot'?'!':e.intent==='reload'?'↻':'…';
+  el.innerHTML='<span class="intent">'+icon+'</span>'+(state.aim===e.id?'<div class="dmg">'+Math.round(stats().power)+'</div>':'')+
+   '<div class="hp"><i style="width:'+(e.hp/e.maxhp*100)+'%"></i></div>';
+  box.appendChild(el);}
+ if(state.hitDir!==null&&now-state.hitT<450){const rel=((state.hitDir-state.player.dir+12)%8)-4;
+  const el=document.createElement('div');el.className='edge';el.textContent='💥';
+  if(rel<0){el.style.left='10px';el.style.top='40%'}else if(rel>0){el.style.right='10px';el.style.top='40%'}else{el.style.left='48%';el.style.bottom='24px'}
+  box.appendChild(el);}}
+function drawRadar(){const c=$('radar'),ctx=c.getContext('2d');if(!state)return;const p=state.player,d=dangerSets();
+ ctx.fillStyle='#17121f';ctx.fillRect(0,0,130,130);const cell=24,ox=5,oy=5;
+ for(let ry=-2;ry<=2;ry++)for(let rx=-2;rx<=2;rx++){/* 進行方向が上になるよう回す */
+  const dir=p.dir,fx=DIRS[dir][0],fy=DIRS[dir][1],right=[-fy,fx];
+  const wx=p.x+right[0]*rx-fx*ry,wy=p.y+right[1]*rx-fy*ry;
+  const px=ox+(rx+2)*cell,py=oy+(ry+2)*cell;
+  ctx.fillStyle=solid(wx,wy)?'#4a3a5e':'#f2d8b8';
+  if(d.lines.has(wx+','+wy))ctx.fillStyle='#c96a7a';
+  if(d.second.has(wx+','+wy))ctx.fillStyle='#e88ca0';
+  if(d.next.has(wx+','+wy))ctx.fillStyle='#ff2438';
+  ctx.fillRect(px+1,py+1,cell-2,cell-2);
+  const e=enemyAt(wx,wy);if(e){ctx.fillStyle=e.intent==='shoot'?'#ffe66d':'#e83d5e';ctx.beginPath();ctx.arc(px+cell/2,py+cell/2,7,0,7);ctx.fill()}
+  if(state.corpses.some(v=>v.x===wx&&v.y===wy)){ctx.fillStyle='#7a8c6a';ctx.fillRect(px+6,py+6,12,12)}
+  if(state.bullets.some(b=>b.x===wx&&b.y===wy)){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px+cell/2,py+cell/2,4,0,7);ctx.fill()}
+ }
+ ctx.fillStyle='#54e0c7';ctx.beginPath();const cx=ox+2.5*cell,cy=oy+2.5*cell;
+ ctx.moveTo(cx,cy-10);ctx.lineTo(cx-8,cy+8);ctx.lineTo(cx+8,cy+8);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#fff3d6';ctx.lineWidth=2;ctx.strokeRect(ox+2*cell+1,oy+2*cell+1,cell-2,cell-2);}
+/* ---------- input ---------- */
+function relMove(forward,right){const dir=state.player.dir,f=DIRS[dir],r=DIRS[(dir+2)%8];
+ playerMove(f[0]*forward+r[0]*right,f[1]*forward+r[1]*right)}
+addEventListener('keydown',e=>{if($('belly').classList.contains('on')){if(e.key==='Escape'||e.key.toLowerCase()==='b')closeBelly();return}
+ const k=e.key.toLowerCase();
+ if(k==='q')rotate(-1);else if(k==='e')rotate(1);
+ else if(k==='w'||e.key==='ArrowUp')relMove(1,0);else if(k==='s'||e.key==='ArrowDown')relMove(-1,0);
+ else if(k==='a'||e.key==='ArrowLeft')relMove(0,-1);else if(k==='d'||e.key==='ArrowRight')relMove(0,1);
+ else if(k===' '){e.preventDefault();waitTurn()}else if(k==='r')reload();else if(k==='f')eat();
+ else if(k==='b')openBelly();else if(k==='h')heal();else if(k==='`')$('dev').classList.toggle('on');
+ else if(k==='j'||k==='z'){if(state.aim)shoot();else{const e2=state.enemies.filter(v=>los(v.x,v.y,state.player.x,state.player.y)).sort((a,b)=>Math.hypot(a.x-state.player.x,a.y-state.player.y)-Math.hypot(b.x-state.player.x,b.y-state.player.y))[0];if(e2)aimEnemy(e2)}}
+ else if(k==='v')toggleView();});
+function toggleView(){state.view=state.view==='fp'?'back':'fp';state.top=false;log(state.view==='fp'?'一人称。銃の目の中。':'背後視点。自分の銃が見える。');syncHUD()}
+$('btnView').onclick=toggleView;
+$('btnBlur').onclick=()=>{settings.blur=settings.blur>0?0:.85;log(settings.blur?'背景のぼけ：入り（ディザ付き）。':'背景のぼけ：切り。');syncHUD()};
+$('btnStage').onclick=()=>{state.theme=(state.theme+1)%THEMES.length;log('ステージ：'+THEMES[state.theme].name+'。壁と天井も変わる。');syncHUD()};
+$('btnReload').onclick=reload;$('btnEat').onclick=eat;$('btnWait').onclick=waitTurn;$('btnHeal').onclick=heal;
+$('btnBelly').onclick=()=>openBelly();$('btnDev').onclick=()=>$('dev').classList.toggle('on');
+/* tap / swipe on view: 敵タップ=狙う→もう一度で撃つ、床タップ=歩く、スワイプ=45°回る */
+let pointer=null;
+canvas.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY,t:performance.now()};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointerup',e=>{if(!pointer)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer=null;
+ if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)){rotate(dx>0?1:-1);return}
+ const r=canvas.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+ /* 敵の当たり判定は見た目より広く */
+ let best=null,bd=1e9;for(const en of state.enemies){const pt=project(en.vx,.55,en.vy);if(!pt)continue;
+  const d=Math.hypot(pt.x-mx,pt.y-my);if(d<bd){bd=d;best=en}}
+ if(best&&bd<76){if(state.aim===best.id)shoot();else aimEnemy(best);return}
+ /* 床タップ: 画面の左右・上下から相対方向を決める */
+ const nx=(mx/r.width-.5)*2,ny=(my/r.height-.5)*2;
+ if(Math.abs(nx)<.22&&Math.abs(ny)<.22){waitTurn();return}
+ const fwd=ny<-.18?1:ny>.45?-1:0,right=nx>.30?1:nx<-.30?-1:0;
+ if(fwd||right)relMove(fwd,right);});
+canvas.addEventListener('wheel',e=>{e.preventDefault();rotate(e.deltaY>0?1:-1)},{passive:false});
+/* radar: 隣マス移動・中央待機 */
+$('radar').addEventListener('pointerdown',e=>{const r=$('radar').getBoundingClientRect();
+ const rx=Math.floor((e.clientX-r.left)/r.width*5)-2,ry=Math.floor((e.clientY-r.top)/r.height*5)-2;
+ if(rx===0&&ry===0){waitTurn();return}
+ if(Math.max(Math.abs(rx),Math.abs(ry))<=1)relMove(-ry,rx);});
+/* ---------- belly ---------- */
+let selectedMouth=null;
+function openBelly(mouthIdx=null){selectedMouth=mouthIdx;$('belly').classList.add('on');renderBelly()}
+function closeBelly(){$('belly').classList.remove('on');selectedMouth=null;syncHUD()}
+$('bellyClose').onclick=closeBelly;
+$('bellyAuto').onclick=()=>{for(let i=state.mouth.length-1;i>=0;i--){const o=state.mouth[i];
+ for(let y=0;y<5;y++)for(let x=0;x<7;x++)if(!state.belly.some(v=>v.x===x&&v.y===y)){state.belly.push({...o,x,y});state.mouth.splice(i,1);y=9;break}}
+ renderBelly();syncHUD();log('全部腹へ詰めた。')};
+function renderBelly(){const s=stats();$('bellyStats').textContent='威力 '+s.power+'　射程 '+s.range+'　装填 '+s.ammo+'　（右端＝銃口側で段が上がる）';
+ const grid=$('bellyGrid');grid.innerHTML='';const tasteCol=['','#7a8c6a','#9a9a9a','#f2ead8','#69c24f','#4a90d9','#9b6fe0','#f28c3d','#ffd23d','#e83d5e'];
+ for(let y=0;y<5;y++)for(let x=0;x<7;x++){const o=state.belly.find(v=>v.x===x&&v.y===y);
+  const d=document.createElement('div');d.className='cell'+(x===6?' muzzle':'');
+  if(o){d.style.background=tasteCol[o.taste];d.innerHTML=o.icon+'<small>'+o.name+'</small>'}
+  d.onclick=()=>{if(selectedMouth!==null&&!o){const m=state.mouth.splice(selectedMouth,1)[0];state.belly.push({...m,x,y});selectedMouth=null;renderBelly();syncHUD();log(m.name+'を腹に詰めた。撃ち味が変わる。')}
+   else if(o){log(o.name+'：美味しさ'+o.taste+'。右へ置くほど効く。')}};
+  grid.appendChild(d);}
+ /* 射撃の見本の帯 */
+ const c=$('sample'),ctx=c.getContext('2d');ctx.fillStyle='#2b1830';ctx.fillRect(0,0,700,86);
+ ctx.strokeStyle='#6a4a72';for(let i=0;i<=10;i++){ctx.beginPath();ctx.moveTo(70+i*58,8);ctx.lineTo(70+i*58,78);ctx.stroke()}
+ ctx.font='34px sans-serif';ctx.fillText('🔫',8,58);
+ for(let i=0;i<s.range;i++){ctx.font='24px sans-serif';ctx.fillText('🍖',78+i*58,42+Math.sin(i*1.4)*8)}
+ ctx.fillStyle='#ffd9a0';ctx.font='bold 15px sans-serif';ctx.fillText('射程 '+s.range+'　威力 '+s.power,78,76);}
+/* ---------- dev console ---------- */
+const DEV=[['back','後ろへ下がる量',0,1.8,.05],['fov','画角',70,115,1],['height','目の高さ',.55,1.35,.01],
+ ['pitch','見下ろし角',0,28,1],['blur','ぼけ',0,1,.05],['res','描画解像度',.45,1.25,.05],
+ ['anim','手番アニメms',0,420,10],['bulletH','弾の高さ',.18,.9,.01]];
+function buildDev(){const box=$('devRows');box.innerHTML='';
+ for(const [key,label,min,max,step] of DEV){const row=document.createElement('label');
+  row.innerHTML='<span>'+label+'</span>';const input=document.createElement('input');
+  input.type='range';input.min=min;input.max=max;input.step=step;input.value=settings[key];
+  const val=document.createElement('b');val.textContent=settings[key];
+  input.oninput=()=>{settings[key]=parseFloat(input.value);val.textContent=input.value;if(key==='back'&&settings.back>0&&state.view==='fp')state.view='back';syncHUD()};
+  row.append(input,val);box.appendChild(row);}}
+$('devTop').onclick=()=>{state.top=!state.top;log(state.top?'見下ろし。同じ盤面。':'一人称／背後へ戻った。');syncHUD()};
+$('devUnfair').onclick=()=>{state.unfair.push({turn:state.turn,x:state.player.x,y:state.player.y,dir:state.player.dir});
+ $('unfairLog').textContent='記録した：'+state.unfair.length+'件（手番'+state.turn+'）';log('今のは理不尽、を記録した。')};
+$('devReset').onclick=()=>{reset();buildDev()};
+$('devSave').onclick=()=>{localStorage.setItem('fpSettings2',JSON.stringify(settings));log('開発者の値を保存した。')};
+reset();buildDev();resize();requestAnimationFrame(render);
+window.__fp={get state(){return state},settings,reset,shoot,reload,eat,waitTurn,rotate,relMove,aimEnemy,toggleView,stats,dangerSets,
+ setTheme:i=>{state.theme=i;syncHUD()},setView:v=>{state.view=v;state.top=false;syncHUD()}};
+</script></body></html>
